@@ -1,0 +1,25 @@
+# Raw data: re-downloadable with script/download_data.py
+data/raw/*
+!data/raw/manifest.csv
+data/raw.zip
+# Re-downloadable with script/download_eea.py and script/download_miteco.py
+data/eea/*
+!data/eea/manifest.csv
+data/miteco/*
+!data/miteco/manifest.csv
+data/ref/estaciones/
+data/profile/
+
+# Duplicate year folders in the root (pending cleanup)
+/20[12][0-9]/
+
+# Power BI (.pbi holds local editor settings and the data cache)
+*.pbix
+**/.pbi/
+
+# Python
+__pycache__/
+.venv/
+
+# Claude Code (local settings)
+.claude/settings.local.json
