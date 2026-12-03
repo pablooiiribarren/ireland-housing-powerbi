@@ -1,0 +1,3 @@
+# Tested on Python 3.11.18 and 3.13 (2026-12-03)
+pandas==2.3.3
+numpy==2.3.4

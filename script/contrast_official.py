@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Compare PPR counts and medians with CSO official figures -> docs/contrast.md.
+
+Comparisons
+  A. Annual transaction volumes, national and by county
+     PPR rows  vs  CSO HPM02 Volume of Sales (Stamp Duty Event = Executions,
+     because PPR "Date of Sale" is the deed date entered on the stamp duty return).
+  B. Annual median price, national and Dublin
+     PPR (excl. Not Full Market Price)  vs  CSO HPA02 market median
+     (all buyers, and household buyers).
+  C. Naive PPR median index vs RPPI (HPM09), 2015 = 100, annual
+     Indicative only: shows how far a raw median drifts from a mix-adjusted index.
+
+Only complete calendar years present in both sources are compared.
+Usage: python script/contrast_official.py
+"""
+from __future__ import annotations
+
+import datetime as dt
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import (DOCS_DIR, PPR_CSV_DEFAULT, REF_DIR, jsonstat_to_df,  # noqa: E402
+                    load_jsonstat, load_ppr, md_table, month_code_to_period)
+
+
+def find_col(df: pd.DataFrame, *keywords: str) -> str:
+    for c in df.columns:
+        if not c.endswith("_code") and all(k.lower() in c.lower() for k in keywords):
+            return c
+    raise KeyError(f"no column matching {keywords} in {list(df.columns)}")
+
+
+def pick(df: pd.DataFrame, col: str, label: str) -> pd.DataFrame:
+    m = df[col].str.lower() == label.lower()
+    if not m.any():
+        raise KeyError(f"'{label}' not in {col}: {sorted(df[col].unique())[:30]}")
+    return df[m]
+
+
+def cso_monthly(table: str) -> pd.DataFrame:
+    df = jsonstat_to_df(load_jsonstat(REF_DIR / f"{table}.json"))
+    mcol = find_col(df, "month")
+    df["period"] = df[f"{mcol}_code"].map(month_code_to_period)
+    if df["period"].isna().any():
+        bad = df.loc[df["period"].isna(), f"{mcol}_code"].unique()[:5]
+        raise ValueError(f"{table}: unparsed month codes {bad}")
+    df["year"] = df["period"].map(lambda p: p.year)
+    return df
+
+
+def complete_years(periods: pd.Series) -> set[int]:
+    s = pd.Series(list(periods)).drop_duplicates()
+    counts = s.map(lambda p: p.year).value_counts()
+    return set(counts[counts == 12].index)
+
+
+def main() -> int:
+    for p in [PPR_CSV_DEFAULT, REF_DIR / "HPM02.json", REF_DIR / "HPA02.json", REF_DIR / "HPM09.json"]:
+        if not p.exists():
+            print(f"[FAIL] missing {p}. Run script/download_data.py first.")
+            return 1
+
+    ppr, _ = load_ppr(PPR_CSV_DEFAULT)
+    raw_cols = [c for c in ppr.columns if c in ("date_raw", "address", "postal_code", "eircode",
+                "county", "price_raw", "nfmp_raw", "vat_excl_raw", "description", "size_desc")]
+    ppr = ppr.dropna(subset=["sale_date", "price"])
+    ppr = ppr[~ppr.duplicated(subset=raw_cols, keep="first")]
+    ppr["year"] = ppr["sale_date"].dt.year
+    ppr["period"] = ppr["sale_date"].dt.to_period("M")
+    ppr["county_n"] = ppr["county"].str.strip().str.title()
+    today = dt.date.today()
+    ppr_complete = {y for y in ppr["year"].unique() if y < today.year}
+
+    out = ["# Contrast with official figures (CSO)\n",
+           f"Generated {dt.datetime.now().isoformat(timespec='seconds')} by `script/contrast_official.py`. "
+           "PPR rows exclude unparseable dates/prices and exact duplicates; nothing else is removed "
+           "unless stated.\n"]
+
+    # ---- A. Volumes ---------------------------------------------------------
+    h2 = cso_monthly("HPM02")
+    stat, county, status, event, buyer, sale = (find_col(h2, "statistic"), find_col(h2, "county"),
+        find_col(h2, "dwelling status"), find_col(h2, "stamp duty"), find_col(h2, "buyer"), find_col(h2, "type of sale"))
+    years = sorted((complete_years(h2["period"]) & ppr_complete))
+    base = pick(pick(h2, status, "All Dwelling Statuses"), buyer, "All Buyer Types")
+    vol = pick(base, stat, "Volume of Sales")
+
+    def cso_vol(ev: str, st: str) -> pd.DataFrame:
+        d = pick(pick(vol, event, ev), sale, st)
+        return d.groupby(["year", county])["value"].sum(min_count=1).unstack()
+
+    exec_all = cso_vol("Executions", "All Sale Types")
+    exec_mkt = cso_vol("Executions", "Market")
+    fil_all = cso_vol("Filings", "All Sale Types")
+    nat = pd.DataFrame({
+        "PPR all rows": ppr.groupby("year").size(),
+        "PPR excl. NFMP": ppr[ppr["nfmp"] != True].groupby("year").size(),  # noqa: E712
+        "CSO executions, all sale types": exec_all["All Counties"],
+        "CSO executions, market": exec_mkt["All Counties"],
+        "CSO filings, all sale types": fil_all["All Counties"],
+    }).loc[years]
+    nat["PPR all / CSO exec all (%)"] = nat["PPR all rows"] / nat["CSO executions, all sale types"] * 100
+    nat["PPR excl. NFMP / CSO exec market (%)"] = nat["PPR excl. NFMP"] / nat["CSO executions, market"] * 100
+
+    last_y = years[-1]
+    ppr_c = ppr[ppr["year"] == last_y].groupby("county_n").size()
+    cty = pd.DataFrame({"PPR all rows": ppr_c,
+                        "CSO executions, all sale types": exec_all.loc[last_y].drop("All Counties")})
+    cty["ratio %"] = cty["PPR all rows"] / cty["CSO executions, all sale types"] * 100
+    unmatched = sorted(set(ppr_c.index) ^ set(exec_all.columns.drop("All Counties")))
+    out += ["## A. Annual volumes\n",
+            "CSO table HPM02, Dwelling Status = All, Type of Buyer = All Buyer Types. "
+            "Executions are dated by deed date (comparable to PPR Date of Sale); filings by filing date.\n",
+            md_table(nat, floatfmt="{:,.1f}"),
+            f"\n### By county, {last_y}\n", md_table(cty.sort_values("ratio %"), floatfmt="{:,.1f}"),
+            f"\nCounty labels not matched between sources: {unmatched or 'none'}\n"]
+
+    # ---- B. Medians (annual table HPA02: true annual medians) --------------
+    a2 = jsonstat_to_df(load_jsonstat(REF_DIR / "HPA02.json"))
+    ycol = find_col(a2, "year")
+    a2["year"] = a2[f"{ycol}_code"].astype(int)
+    sa, ca, da, ea, ba, ta = (find_col(a2, "statistic"), find_col(a2, "county"), find_col(a2, "dwelling status"),
+                              find_col(a2, "stamp duty"), find_col(a2, "buyer"), find_col(a2, "type of sale"))
+    am = pick(pick(pick(pick(a2, sa, "Median Price"), da, "All Dwelling Statuses"), ea, "Executions"), ta, "Market")
+
+    def a2_med(buyer_label: str, county_label: str) -> pd.Series:
+        return pick(pick(am, ba, buyer_label), ca, county_label).set_index("year")["value"]
+
+    clean = ppr[ppr["nfmp"] != True]  # noqa: E712
+    yrs_b = [y for y in years if y in set(a2["year"])]
+    medtab = pd.DataFrame({
+        "PPR excl. NFMP, national": clean.groupby("year")["price"].median(),
+        "CSO market, all buyers, national": a2_med("All Buyer Types", "All Counties"),
+        "CSO market, households, national": a2_med("Household Buyer - All", "All Counties"),
+        "PPR excl. NFMP, Dublin": clean[clean["county_n"] == "Dublin"].groupby("year")["price"].median(),
+        "CSO market, all buyers, Dublin": a2_med("All Buyer Types", "Dublin"),
+        "CSO market, households, Dublin": a2_med("Household Buyer - All", "Dublin"),
+    }).loc[yrs_b]
+    medtab["national diff vs CSO all buyers (%)"] = (medtab.iloc[:, 0] / medtab.iloc[:, 1] - 1) * 100
+    medtab["Dublin diff vs CSO all buyers (%)"] = (medtab.iloc[:, 3] / medtab.iloc[:, 4] - 1) * 100
+    out += ["## B. Annual median price (€)\n",
+            "CSO table HPA02 (annual), Dwelling Status = All, Stamp Duty Event = Executions, "
+            "Type of Sale = Market.\n", md_table(medtab, floatfmt="{:,.0f}")]
+
+    # ---- C. Naive median index vs RPPI ------------------------------------
+    h9 = cso_monthly("HPM09")
+    s9, t9 = find_col(h9, "statistic"), find_col(h9, "type of residential")
+    rppi = h9[h9[s9].str.startswith("Residential Property Price Index")]
+    rows = []
+    for ppr_mask, rppi_label, name in [
+        (pd.Series(True, index=clean.index), "National - all residential properties", "National"),
+        (clean["county_n"] == "Dublin", "Dublin - all residential properties", "Dublin"),
+    ]:
+        r = pick(rppi, t9, rppi_label).groupby("year")["value"].mean()
+        m = clean[ppr_mask].groupby("year")["price"].median()
+        idx = pd.DataFrame({f"{name}: PPR median index": m / m.loc[2015] * 100,
+                            f"{name}: RPPI annual mean (2015=100)": r / r.loc[2015] * 100}).loc[years]
+        idx[f"{name}: gap (pts)"] = idx.iloc[:, 0] - idx.iloc[:, 1]
+        rows.append(idx)
+    out += ["## C. Naive PPR median index vs RPPI (2015 = 100), indicative\n",
+            "The RPPI is mix-adjusted (hedonic) and restricted to household market purchases; the PPR "
+            "median is not. The gap is a rough signal of composition effects plus scope differences, "
+            "**not** a measurement of the composition effect on its own.\n",
+            md_table(pd.concat(rows, axis=1), floatfmt="{:,.1f}")]
+
+    (DOCS_DIR / "contrast.md").write_text("\n".join(out), encoding="utf-8")
+    print(f"[OK] {DOCS_DIR / 'contrast.md'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

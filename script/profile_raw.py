@@ -1,0 +1,320 @@
+#!/usr/bin/env python3
+"""Profile the raw PPR CSV and write docs/profiling.md (+ docs/profiling_summary.json).
+
+Read-only on data/raw/. Individual addresses are NOT written to the docs
+(the register is public, but a public repo has no need to republish them);
+rows are referenced by `row_id`, the 1-based data-row number in the CSV.
+
+Usage
+  python script/profile_raw.py [--csv data/raw/PPR-ALL.csv] [--out docs/profiling.md]
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import (DOCS_DIR, PPR_CSV_DEFAULT, ROOT, load_ppr, md_table,  # noqa: E402
+                    normalise_address)
+
+CATEGORICAL = ["county", "nfmp_raw", "vat_excl_raw", "description", "size_desc"]
+# Words that suggest Irish-language text; detection also flags any non-ASCII.
+IRISH_HINTS = re.compile(r"\b(teach|árasán|arasan|cónaithe|nua|atháimhe|méadar|"
+                         r"níos|cearnach|idir|nó)\b", re.IGNORECASE)
+LOW_THRESHOLDS = [1_000, 10_000, 30_000, 50_000]
+HIGH_THRESHOLDS = [2_000_000, 5_000_000, 10_000_000]
+
+
+def pct(a, b):
+    return float("nan") if b == 0 else 100.0 * a / b
+
+
+def section(title: str, body: str) -> str:
+    return f"\n## {title}\n\n{body}\n"
+
+
+def profile(csv_path: Path, today: dt.date) -> tuple[str, dict]:
+    df, meta = load_ppr(csv_path)
+    enc = meta["encoding"]
+    n = len(df)
+    S: dict = {"rows": n, "csv": str(csv_path.name)}
+    out = [f"# PPR raw profiling\n\nGenerated {dt.datetime.now().isoformat(timespec='seconds')} "
+           f"by `script/profile_raw.py` from `{csv_path.name}` ({n:,} data rows).\n"
+           "Addresses are not reproduced; `row_id` = data-row number in the CSV.\n"]
+
+    # ---- 1. File, encoding, headers ---------------------------------------
+    body = [f"- Encoding detected: **{enc.encoding}** (UTF-8 BOM: {enc.has_utf8_bom}; "
+            f"bytes >= 0x80: {enc.bytes_ge_0x80:,}; byte 0x80 = cp1252 euro: {enc.euro_bytes_cp1252:,})"]
+    body += [f"- Note: {x}" for x in enc.notes]
+    body.append(f"- Headers in file: {meta['original_headers']}")
+    body.append(f"- Mapping: {meta['header_mapping']}")
+    body.append(f"- Unmapped headers: {meta['unmapped_headers'] or 'none'}")
+    body.append(f"- Optional columns absent: {meta['missing_optional'] or 'none'}")
+    S["encoding"] = enc.encoding
+    S["headers"] = meta["original_headers"]
+    out.append(section("1. File, encoding and headers", "\n".join(body)))
+
+    # ---- 2. Date and price formats ----------------------------------------
+    bad_date = df["sale_date"].isna()
+    p = df["price_raw"]
+    fmt = pd.Series("other", index=df.index)
+    fmt[p.str.fullmatch(r"€\d{1,3}(,\d{3})*\.\d{2}")] = "€#,###.## (euro sign, thousands comma, 2 decimals)"
+    fmt[p.str.fullmatch(r"\u0080\d{1,3}(,\d{3})*\.\d{2}")] = "\\x80#,###.## (cp1252 euro read as latin-1)"
+    fmt[p.str.fullmatch(r"\d{1,3}(,\d{3})*\.\d{2}")] = "#,###.## (no euro sign)"
+    fmt[p.str.fullmatch(r"\d+(\.\d+)?")] = "plain number"
+    fmt[p.str.strip() == ""] = "empty"
+    fmt_counts = fmt.value_counts().rename("rows").to_frame()
+    other_examples = p[fmt == "other"].drop_duplicates().head(10).tolist()
+    body = [f"- Dates not matching dd/mm/yyyy: **{bad_date.sum():,}**"
+            + (f" (examples: {df.loc[bad_date, 'date_raw'].head(5).tolist()})" if bad_date.any() else ""),
+            f"- Sale date range: {df['sale_date'].min():%Y-%m-%d} .. {df['sale_date'].max():%Y-%m-%d}",
+            f"- Sale dates after profiling date ({today}): {(df['sale_date'].dt.date > today).sum():,}",
+            f"- Sale dates before 2010-01-01: {(df['sale_date'] < '2010-01-01').sum():,}",
+            f"- Prices that failed to parse: **{df['price'].isna().sum():,}**",
+            "", "Price string formats:", "", md_table(fmt_counts, floatfmt="{:,.0f}")]
+    if other_examples:
+        body.append(f"\nExamples of 'other' price strings: {other_examples}")
+    S["bad_dates"] = int(bad_date.sum())
+    S["bad_prices"] = int(df["price"].isna().sum())
+    S["price_formats"] = fmt_counts["rows"].to_dict()
+    out.append(section("2. Date and price formats", "\n".join(body)))
+
+    df["year"] = df["sale_date"].dt.year.astype("Int64")
+
+    # ---- 3. Rows by year and county ---------------------------------------
+    by_year = df.groupby("year").size().rename("rows").to_frame()
+    by_county = df.groupby("county").size().rename("rows").sort_values(ascending=False).to_frame()
+    yc = df.pivot_table(index="county", columns="year", values="row_id", aggfunc="count", fill_value=0)
+    S["rows_by_year"] = {int(k): int(v) for k, v in by_year["rows"].items()}
+    S["rows_by_county"] = by_county["rows"].to_dict()
+    # Newest plausible sale date (future-dated rows are data errors, reported in section 2)
+    last = df.loc[df["sale_date"].dt.date <= today, "sale_date"].max()
+    recent = (df[df["sale_date"] > last - pd.DateOffset(months=15)]
+              .groupby(df["sale_date"].dt.to_period("M")).size().rename("rows").to_frame())
+    body = ["### By year", md_table(by_year, floatfmt="{:,.0f}"),
+            "\n### By county", md_table(by_county, floatfmt="{:,.0f}"),
+            "\n### County x year", md_table(yc, floatfmt="{:,.0f}"),
+            "\n### Last 15 months by sale month (filing lag: recent months fill in over time)",
+            md_table(recent, floatfmt="{:,.0f}")]
+    out.append(section("3. Rows by year and county", "\n".join(body)))
+
+    # ---- 4. Categorical values (incl. Irish text) -------------------------
+    body = []
+    S["categoricals"] = {}
+    for c in CATEGORICAL:
+        if c not in df.columns:
+            body.append(f"### `{c}`\n\nColumn absent.\n")
+            continue
+        vc = df[c].value_counts(dropna=False)
+        t = vc.rename("rows").to_frame()
+        t["non_ascii"] = [any(ord(ch) > 127 for ch in str(v)) for v in t.index]
+        t["irish_hint"] = [bool(IRISH_HINTS.search(str(v))) for v in t.index]
+        t.index = [repr(v) for v in t.index]
+        body.append(f"### `{c}` ({len(vc)} distinct)\n\n" + md_table(t, floatfmt="{:,.0f}"))
+        S["categoricals"][c] = {str(k): int(v) for k, v in vc.items()}
+    # Description of property by year (to see if labels change over time)
+    dy = df.pivot_table(index="description", columns="year", values="row_id", aggfunc="count", fill_value=0)
+    dy.index = [repr(v) for v in dy.index]
+    body.append("### `description` x year\n\n" + md_table(dy, floatfmt="{:,.0f}"))
+    # Postal code distincts (can be long; show top 40)
+    if "postal_code" in df.columns:
+        pc = df["postal_code"].value_counts().head(40).rename("rows").to_frame()
+        pc.index = [repr(v) for v in pc.index]
+        body.append(f"### `postal_code` (top 40 of {df['postal_code'].nunique()} distinct)\n\n"
+                    + md_table(pc, floatfmt="{:,.0f}"))
+    out.append(section("4. Categorical values (incl. possible Irish-language text)", "\n\n".join(body)))
+
+    # ---- 5. Coverage by year ----------------------------------------------
+    cov = pd.DataFrame({"rows": df.groupby("year").size()})
+    for c in ["postal_code", "eircode", "size_desc"]:
+        if c in df.columns:
+            filled = df[c].str.strip() != ""
+            cov[f"{c}_filled_%"] = df[filled].groupby("year").size().reindex(cov.index, fill_value=0) / cov["rows"] * 100
+    if "postal_code" in df.columns:
+        dub = df["county"].str.strip().str.lower() == "dublin"
+        cov["postal_code_filled_%_dublin"] = (
+            df[dub & (df["postal_code"].str.strip() != "")].groupby("year").size()
+            .reindex(cov.index, fill_value=0) / df[dub].groupby("year").size().reindex(cov.index) * 100)
+        cov["postal_code_filled_%_outside_dublin"] = (
+            df[~dub & (df["postal_code"].str.strip() != "")].groupby("year").size()
+            .reindex(cov.index, fill_value=0) / df[~dub].groupby("year").size().reindex(cov.index) * 100)
+    S["coverage_by_year"] = json.loads(cov.round(2).to_json(orient="index"))
+    out.append(section("5. Coverage of Postal Code / Eircode / Property Size Description by year",
+                       md_table(cov)))
+
+    # ---- 6. NFMP and VAT by year ------------------------------------------
+    g = df.groupby("year")
+    flags = pd.DataFrame({
+        "rows": g.size(),
+        "nfmp_yes_%": g["nfmp"].apply(lambda s: pct((s == True).sum(), len(s))),  # noqa: E712
+        "nfmp_unexpected": g["nfmp"].apply(lambda s: int(s.isna().sum())),
+        "vat_excl_yes_%": g["vat_excl"].apply(lambda s: pct((s == True).sum(), len(s))),  # noqa: E712
+        "vat_excl_unexpected": g["vat_excl"].apply(lambda s: int(s.isna().sum())),
+    })
+    cross = pd.crosstab(df["description"], df["vat_excl_raw"], dropna=False)
+    cross.index = [repr(v) for v in cross.index]
+    S["flags_by_year"] = json.loads(flags.round(3).to_json(orient="index"))
+    out.append(section("6. Not Full Market Price and VAT Exclusive by year",
+                       md_table(flags) + "\n\n### Description of property x VAT Exclusive\n\n"
+                       + md_table(cross, floatfmt="{:,.0f}")))
+
+    # ---- 7. Duplicates -----------------------------------------------------
+    raw_cols = [c for c in df.columns if c in
+                ("date_raw", "address", "postal_code", "eircode", "county", "price_raw",
+                 "nfmp_raw", "vat_excl_raw", "description", "size_desc")]
+    exact_mask = df.duplicated(subset=raw_cols, keep=False)
+    exact_excess = int(df.duplicated(subset=raw_cols, keep="first").sum())
+    df["addr_norm"] = normalise_address(df["address"])
+    k1 = ["sale_date", "county", "price", "addr_norm"]
+    nd1_mask = df.duplicated(subset=k1, keep=False) & ~exact_mask
+    nd1_excess = int(df.duplicated(subset=k1, keep="first").sum()) - exact_excess
+    # Same normalised address & price, different dates within 30 days
+    s2 = df[["row_id", "addr_norm", "price", "sale_date"]].dropna().sort_values(["addr_norm", "price", "sale_date"])
+    same = (s2["addr_norm"].eq(s2["addr_norm"].shift()) & s2["price"].eq(s2["price"].shift()))
+    gap = (s2["sale_date"] - s2["sale_date"].shift()).dt.days
+    nd2_pairs = int((same & (gap > 0) & (gap <= 30)).sum())
+    # Same normalised address & date, different price
+    s3 = df.dropna(subset=["sale_date"]).groupby(["addr_norm", "sale_date"])["price"].nunique()
+    nd3_groups = int((s3 > 1).sum())
+    S["duplicates"] = {"exact_rows_in_groups": int(exact_mask.sum()), "exact_excess_rows": exact_excess,
+                       "nd1_rows": int(nd1_mask.sum()), "nd1_excess_rows": int(nd1_excess),
+                       "nd2_pairs_same_addr_price_within_30d": nd2_pairs,
+                       "nd3_groups_same_addr_date_diff_price": nd3_groups}
+    body = [
+        "| Check | Result |", "|---|---|",
+        f"| Exact duplicates: rows in duplicate groups (all raw columns identical) | {int(exact_mask.sum()):,} |",
+        f"| Exact duplicates: excess rows (would be removed keeping one) | {exact_excess:,} |",
+        f"| Near-dup A: same date, county, price, normalised address; raw text differs: rows | {int(nd1_mask.sum()):,} |",
+        f"| Near-dup A: excess rows | {nd1_excess:,} |",
+        f"| Near-dup B: same normalised address and price, dates 1-30 days apart: pairs | {nd2_pairs:,} |",
+        f"| Near-dup C: same normalised address and date, different prices: groups | {nd3_groups:,} |",
+        "",
+        "Normalised address = upper case, non-alphanumerics to spaces, whitespace collapsed. "
+        "B and C are candidates for amended returns or data-entry errors; they need manual review "
+        "before any rule is applied.",
+    ]
+    out.append(section("7. Duplicates (exact and near)", "\n".join(body)))
+
+    # ---- 8. Possible bulk sales -------------------------------------------
+    bk = df.dropna(subset=["sale_date", "price"]).groupby(["sale_date", "price", "county"]).agg(
+        rows=("row_id", "size"), addrs=("addr_norm", "nunique"),
+        nfmp=("nfmp", lambda s: int((s == True).sum())), first_row=("row_id", "min"))  # noqa: E712
+    bulk = bk[(bk["rows"] >= 2) & (bk["addrs"] >= 2)].copy()
+    bulk_rows = int(bulk["rows"].sum())
+    bins = pd.cut(bulk["rows"], [1, 2, 5, 10, 50, np.inf], labels=["2", "3-5", "6-10", "11-50", ">50"])
+    dist = bulk.groupby(bins, observed=False).agg(groups=("rows", "size"), rows=("rows", "sum"))
+    dist.index.name = "group size"
+    top = bulk.sort_values("rows", ascending=False).head(15).reset_index()
+    top["sale_date"] = top["sale_date"].dt.strftime("%Y-%m-%d")
+    bulk_year = bulk.reset_index().assign(year=lambda d: d["sale_date"].dt.year).groupby("year")["rows"].sum()
+    S["bulk"] = {"groups": int(len(bulk)), "rows": bulk_rows,
+                 "rows_in_groups_ge3": int(bulk.loc[bulk["rows"] >= 3, "rows"].sum()),
+                 "by_size": json.loads(dist.to_json(orient="index"))}
+    body = [f"Definition: same sale date, same price and same county, with **at least 2 distinct "
+            f"normalised addresses**. Groups: **{len(bulk):,}**; rows involved: **{bulk_rows:,}** "
+            f"({pct(bulk_rows, n):.2f}% of all rows).",
+            "",
+            "Caveat: two unrelated homes can sell for the same round price on the same day in a big "
+            "county (e.g. Dublin at €350,000). Groups of 2 are therefore weak evidence; groups of 3+ "
+            "and high prices are stronger evidence of a single multi-unit transaction.",
+            "", "### By group size", md_table(dist, floatfmt="{:,.0f}"),
+            "\n### Rows in candidate groups by year", md_table(bulk_year.rename("rows").to_frame(), floatfmt="{:,.0f}"),
+            "\n### 15 largest groups", md_table(top, index=False, floatfmt="{:,.0f}")]
+    out.append(section("8. Possible bulk (multi-unit) sales", "\n".join(body)))
+    df["bulk_candidate"] = df.set_index(["sale_date", "price", "county"]).index.isin(bulk.index)
+
+    # ---- 9. Extreme prices -------------------------------------------------
+    q = df.groupby("year")["price"].quantile([0.001, 0.01, 0.5, 0.99, 0.999]).unstack()
+    q.columns = ["P0.1", "P1", "P50", "P99", "P99.9"]
+    q["min"] = df.groupby("year")["price"].min()
+    q["max"] = df.groupby("year")["price"].max()
+    thr = pd.DataFrame(index=q.index)
+    for t in LOW_THRESHOLDS:
+        thr[f"< €{t:,}"] = df[df["price"] < t].groupby("year").size().reindex(q.index, fill_value=0)
+    for t in HIGH_THRESHOLDS:
+        thr[f"> €{t:,}"] = df[df["price"] > t].groupby("year").size().reindex(q.index, fill_value=0)
+    cols = ["row_id", "sale_date", "county", "price", "description", "nfmp_raw", "bulk_candidate"]
+    lo = df.nsmallest(15, "price")[cols].copy()
+    hi = df.nlargest(15, "price")[cols].copy()
+    for t in (lo, hi):
+        t["sale_date"] = t["sale_date"].dt.strftime("%Y-%m-%d")
+    low_nfmp = df[df["price"] < 10_000]["nfmp"].eq(True).mean() * 100 if (df["price"] < 10_000).any() else float("nan")
+    S["extremes"] = {"lt": {str(t): int((df["price"] < t).sum()) for t in LOW_THRESHOLDS},
+                     "gt": {str(t): int((df["price"] > t).sum()) for t in HIGH_THRESHOLDS}}
+    body = ["### Percentiles by year (€)", md_table(q, floatfmt="{:,.0f}"),
+            "\n### Rows beyond thresholds by year", md_table(thr, floatfmt="{:,.0f}"),
+            f"\nShare of rows under €10,000 flagged Not Full Market Price: {low_nfmp:.1f}%",
+            "\n### 15 lowest prices", md_table(lo, index=False, floatfmt="{:,.0f}"),
+            "\n### 15 highest prices", md_table(hi, index=False, floatfmt="{:,.0f}")]
+    out.append(section("9. Extreme prices (both tails)", "\n".join(body)))
+
+    # ---- 10. Candidate rule impact ----------------------------------------
+    cutoff = (last.to_period("M") - 1).to_timestamp()  # first day of the month before the latest
+    rules = [
+        ("R1 unparseable date or price", df["sale_date"].isna() | df["price"].isna()),
+        ("R2 sale date before 2010 or after profiling date", (df["sale_date"] < "2010-01-01") | (df["sale_date"].dt.date > today)),
+        ("R3 exact duplicate (excess copies)", df.duplicated(subset=raw_cols, keep="first")),
+        ("R4 Not Full Market Price = Yes", df["nfmp"] == True),  # noqa: E712
+        ("R5 bulk candidate (same date+price+county, >=2 addresses)", df["bulk_candidate"]),
+        ("R5b bulk candidate, group size >= 3", pd.Series(df.set_index(["sale_date", "price", "county"]).index.isin(bulk[bulk["rows"] >= 3].index), index=df.index)),
+        ("R6 price < €10,000", df["price"] < 10_000),
+        ("R6b price < €30,000", df["price"] < 30_000),
+        ("R7 price > €5,000,000", df["price"] > 5_000_000),
+        ("R8 sale in the latest 2 months of data (incomplete, filing lag)", df["sale_date"] >= cutoff),
+        ("R9 unexpected NFMP/VAT flag value", df["nfmp"].isna() | df["vat_excl"].isna()),
+    ]
+    imp = pd.DataFrame({"rows": [int(m.fillna(False).sum()) for _, m in rules]},
+                       index=[r for r, _ in rules])
+    imp["% of all"] = imp["rows"] / n * 100
+    # Sequential (cumulative) application for the price-measure set R1-R7, R8 shown separately
+    remaining = pd.Series(True, index=df.index)
+    seq = []
+    for name, m in rules[:9]:
+        if name.startswith(("R5b", "R6b")):
+            continue
+        hit = remaining & m.fillna(False)
+        seq.append((name, int(hit.sum())))
+        remaining &= ~m.fillna(False)
+    seq_df = pd.DataFrame(seq, columns=["rule (applied in order)", "rows removed at this step"])
+    S["rule_impact"] = imp["rows"].to_dict()
+    S["rule_sequential"] = dict(seq)
+    S["rows_after_price_rules"] = int(remaining.sum())
+    body = ["Rows each candidate rule would touch (rules overlap; nothing is applied here):", "",
+            md_table(imp, floatfmt="{:,.2f}"),
+            "\nApplied in sequence (R1, R2, R3, R4, R5, R6, R7):", "",
+            md_table(seq_df, index=False),
+            f"\nRows remaining for price measures: **{int(remaining.sum()):,}** of {n:,}."
+            f" R8 cutoff: sales on or after {cutoff:%Y-%m-%d}."]
+    out.append(section("10. Impact of candidate cleaning rules", "\n".join(body)))
+
+    return "\n".join(out), S
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--csv", type=Path, default=PPR_CSV_DEFAULT)
+    ap.add_argument("--out", type=Path, default=DOCS_DIR / "profiling.md")
+    ap.add_argument("--today", type=str, default=None, help="override profiling date (YYYY-MM-DD)")
+    args = ap.parse_args()
+    if not args.csv.exists():
+        print(f"[FAIL] {args.csv} not found. Run script/download_data.py first.")
+        return 1
+    today = dt.date.fromisoformat(args.today) if args.today else dt.date.today()
+    md, summary = profile(args.csv, today)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(md, encoding="utf-8")
+    summ_path = args.out.with_name(args.out.stem + "_summary.json")
+    summ_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
+    print(f"[OK] {args.out} and {summ_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
