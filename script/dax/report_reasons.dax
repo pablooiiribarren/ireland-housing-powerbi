@@ -1,2 +1,2 @@
 EVALUATE
-SUMMARIZECOLUMNS ( fact_sale[exclusion_reason], "sales", [Sales (analysis years)] )
+SUMMARIZECOLUMNS ( fact_sale[exclusion_label], "sales", [Sales (analysis years)] )

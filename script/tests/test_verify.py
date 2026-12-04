@@ -221,8 +221,8 @@ EXPECTED_TEXT = {
     "pooled_counties": "* Cork: new and second-hand sales are pooled (too few sales of one type in some year). "
                        "All are among the 2 counties with the fewest included sales in 2016 (4 to 4). "
                        "Do not read their rank as a finding, including Cork's first place.",
-    "data": "25 of 30 register records enter the price measures. In Dublin the three bulk-sale rules "
-            "differ by at most 108.3% in any year (2016).",
+    "data": "25 of 30 register records from 2015–2016 enter the price measures. In Dublin the three bulk-sale "
+            "rules differ by at most 108.3% in any year (2016).",
     "pooled": "New and second-hand sales are pooled in Cork (too few sales of one type in some year).",
 }
 MANIFEST = {"files": [
@@ -251,6 +251,13 @@ def part3(E: dict) -> None:
         check(f"report text: {name}", R["texts"][name] == text, R["texts"][name])
     check("register rows and duplicates", (R["register_rows"], R["duplicates_removed"]) == (32, 2),
           (R["register_rows"], R["duplicates_removed"]))
+    labels = sorted(x["exclusion_label"] for x in verify.report_tables(E)["report_reasons"])
+    check("reason labels carry the euro sign", labels
+          == ["Below €25,000", "Bulk sale (R5b)", "Included", "Not full market price"], labels)
+    inside = verify.compute(register(), rppi_doc(), years=[2015], min_n=0)["report"]["texts"]["data"]
+    # by hand, 2015 only: Dublin 5 of 6 records included, the rest 7 of 7
+    check("data subtitle counts the report years only",
+          inside.startswith("12 of 13 register records from 2015–2015"), inside)
     check("axis bounds", (R["axis_min"], R["axis_max"]) == (50, 200), (R["axis_min"], R["axis_max"]))
     check("county colours", (R["county"]["Dublin"]["colour"], R["county"]["Cork"]["colour"])
           == ("#0072B2", "#D55E00"))

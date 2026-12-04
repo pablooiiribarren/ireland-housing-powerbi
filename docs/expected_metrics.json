@@ -3213,7 +3213,7 @@
    "mix": "Raw median change 2015 to 2025: Dublin +63.7%, rest of Ireland +137.4%. Raw minus mix-adjusted: Dublin -1.8 points, rest of Ireland +13.5 points.",
    "counties": "2025 stratified index (2015 = 100): Dublin 165.6, rank 26 of 26 counties. Median of the counties: 234.9.",
    "pooled_counties": "* Leitrim, Longford, Monaghan, Offaly: new and second-hand sales are pooled (too few sales of one type in some year). All are among the 6 counties with the fewest included sales in 2025 (405 to 732). Do not read their rank as a finding, including Longford's first place.",
-   "data": "732,622 of 819,668 register records enter the price measures. In Dublin the three bulk-sale rules differ by at most 9.8% in any year (2015).",
+   "data": "560,815 of 628,926 register records from 2015–2025 enter the price measures. In Dublin the three bulk-sale rules differ by at most 9.8% in any year (2015).",
    "pooled": "New and second-hand sales are pooled in Leitrim, Longford, Monaghan, Offaly (too few sales of one type in some year)."
   },
   "register_rows": 820884,

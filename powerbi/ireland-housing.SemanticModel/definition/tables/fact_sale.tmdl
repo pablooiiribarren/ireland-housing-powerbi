@@ -386,8 +386,12 @@ table fact_sale
 		lineageTag: f40206cb-c022-4ff0-8479-c8bfd95a6fbf
 
 	measure 'Data Subtitle' =
-			VAR Included = CALCULATE ( [Included Sales], REMOVEFILTERS () )
-			VAR Records = CALCULATE ( [Sales], REMOVEFILTERS () )
+			VAR Included =
+			    CALCULATE ( [Included Sales], REMOVEFILTERS (), dim_date[is_annual_comparison_year] = TRUE () )
+			VAR Records =
+			    CALCULATE ( [Sales], REMOVEFILTERS (), dim_date[is_annual_comparison_year] = TRUE () )
+			VAR FirstYear =
+			    CALCULATE ( MIN ( dim_date[year] ), REMOVEFILTERS (), dim_date[is_annual_comparison_year] = TRUE () )
 			VAR Spread =
 			    CALCULATETABLE (
 			        ADDCOLUMNS ( VALUES ( dim_date[year] ), "@d", [Bulk Rule Max Difference %] ),
@@ -400,7 +404,8 @@ table fact_sale
 			VAR LargestYear = MAXX ( FILTER ( Spread, [@d] = Largest ), dim_date[year] )
 			RETURN
 			    FORMAT ( Included, "#,0", "en-IE" ) & " of " & FORMAT ( Records, "#,0", "en-IE" )
-			        & " register records enter the price measures. In Dublin the three bulk-sale rules differ by at most "
+			        & " register records from " & FirstYear & "–" & [Report Year]
+			        & " enter the price measures. In Dublin the three bulk-sale rules differ by at most "
 			        & FORMAT ( Largest * 100, "0.0", "en-IE" ) & "% in any year (" & LargestYear & ")."
 		displayFolder: Report\Text
 		lineageTag: 1b5c91d9-0c22-43d9-b1ef-dd5f5b09fd5e
@@ -609,6 +614,12 @@ table fact_sale
 		lineageTag: df4f2e17-efe4-4573-9952-825f40563d08
 		summarizeBy: none
 		sourceColumn: stratum
+
+	/// Display text of exclusion_reason for the report (euro sign). A calculated column, so the Power Query step is not touched.
+	column exclusion_label = SWITCH ( fact_sale[exclusion_reason], "Below EUR 25,000", "Below €25,000", fact_sale[exclusion_reason] )
+		dataType: string
+		lineageTag: 5110b436-897f-4866-bd2f-637f0c6152be
+		summarizeBy: none
 
 	partition fact_sale = m
 		mode: import

@@ -55,6 +55,8 @@ STATUS = {
 }
 ADDRESS_CHARS = frozenset("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZÁÉÍÓÚ")
 REASONS = ("Included", "Not full market price", "Bulk sale (R5b)", "Below EUR 25,000")
+# what the report shows (dim column fact_sale[exclusion_label]); the query's own value stays as it is
+REASON_LABELS = {"Below EUR 25,000": "Below €25,000"}
 AREAS = ("Dublin", "Rest of Ireland", "Ireland")
 RPPI_SERIES = {
     "Dublin": "Dublin - all residential properties",
@@ -282,8 +284,7 @@ def compute(rows: list[list[str]], rppi_doc: dict, years: list[int] = YEARS,
     # no report figures when the last year has no sales to describe
     report = None
     if all(annual[a][str(years[-1])]["stratified_index"] is not None for a in ("Dublin", "Rest of Ireland")):
-        report = report_block(annual, county_table, sensitivity, merged, years, counts, len(sales),
-                              sum(s["included"] for s in sales))
+        report = report_block(annual, county_table, sensitivity, merged, years, counts)
 
     sizes = [len(v) for (k, y), v in by_stratum.items()]
     all_cells = [len(by_stratum.get((k, y), [])) for k in area_strata["Ireland"] for y in years]
@@ -333,7 +334,7 @@ def pooled_note(merged: list[str], latest: dict, top: str, year: str) -> str | N
 
 
 def report_block(annual: dict, county: dict, sensitivity: dict, merged: list[str], years: list[int],
-                 counts: dict, fact_rows: int, included_rows: int) -> dict:
+                 counts: dict) -> dict:
     last, base = str(years[-1]), BASE_YEAR
     areas = {}
     for area in ("Dublin", "Rest of Ireland"):
@@ -375,7 +376,9 @@ def report_block(annual: dict, county: dict, sensitivity: dict, merged: list[str
         "counties": f"{last} stratified index ({base} = 100): Dublin {number(ranked['Dublin'], 1)}, rank {rank} of "
                     f"{len(ranked)} counties. Median of the counties: {number(statistics.median(ranked.values()), 1)}.",
         "pooled_counties": pooled_note(merged, latest, top, last),
-        "data": f"{number(included_rows, 0)} of {number(fact_rows, 0)} register records enter the price measures. "
+        "data": f"{number(counts['reason_in_years']['Included'], 0)} of "
+                f"{number(sum(counts['reason_in_years'].values()), 0)} register records from {base}–{last} "
+                "enter the price measures. "
                 f"In Dublin the three bulk-sale rules differ by at most {number(spread[worst_year] * 100, 1)}% "
                 f"in any year ({worst_year}).",
         "pooled": f"New and second-hand sales are pooled in {', '.join(merged)} "
@@ -419,7 +422,7 @@ def report_tables(E: dict) -> dict[str, list[dict]]:
                            "rest_stratified": E["annual"]["Rest of Ireland"][y]["stratified_index"],
                            "dublin_rppi": E["annual"]["Dublin"][y]["rppi"],
                            "rest_rppi": E["annual"]["Rest of Ireland"][y]["rppi"]} for y in E["annual"]["Dublin"]],
-        "report_reasons": [{"exclusion_reason": k, "sales": v}
+        "report_reasons": [{"exclusion_label": REASON_LABELS.get(k, k), "sales": v}
                            for k, v in E["rows"]["reason_in_years"].items()],
         "report_sources": R.get("sources", []),
     }
@@ -451,7 +454,7 @@ def uncovered_measures(report_dir: Path, dax_dir: Path) -> list[str]:
 KEYS = {"reasons": ("exclusion_reason",), "totals": (), "by_year": ("year",), "strata": ("stratum",),
         "annual": ("area", "year"), "county": ("county", "year"), "sensitivity": ("area", "year"),
         "report_cards": (), "report_areas": ("area",), "report_county": ("county",), "report_series": ("year",),
-        "report_reasons": ("exclusion_reason",), "report_sources": ("sort_order",)}
+        "report_reasons": ("exclusion_label",), "report_sources": ("sort_order",)}
 
 
 def expected_tables(E: dict) -> dict[str, list[dict]]:
