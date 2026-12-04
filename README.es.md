@@ -46,6 +46,8 @@ Los números de los visuales siguen el formato regional de quien abre el informe
 
 ## Fuentes de datos y licencias
 
+El código de este repositorio (scripts, DAX, Power Query y definición del informe) tiene [licencia MIT](LICENSE). La licencia no cubre los datos: los datos del registro, y las cifras y capturas que los reproducen, siguen bajo las condiciones de reutilización de la PSRA, y los datos de la CSO bajo CC BY 4.0, descritas más abajo.
+
 ### Residential Property Price Register (PPR)
 
 Fuente: Residential Property Price Register, © Property Services Regulatory Authority (PSRA). [Web del registro](https://www.propertypriceregister.ie/website/npsra/pprweb.nsf/page/ppr-home-en).
