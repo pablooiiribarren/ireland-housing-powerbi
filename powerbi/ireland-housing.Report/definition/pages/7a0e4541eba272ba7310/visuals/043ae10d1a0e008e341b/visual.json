@@ -3,7 +3,7 @@
   "name": "043ae10d1a0e008e341b",
   "position": {
     "x": 20,
-    "y": 276,
+    "y": 284,
     "z": 4000,
     "width": 380,
     "height": 232,
@@ -23,11 +23,11 @@
                       "Entity": "fact_sale"
                     }
                   },
-                  "Property": "exclusion_reason"
+                  "Property": "exclusion_label"
                 }
               },
-              "queryRef": "fact_sale.exclusion_reason",
-              "nativeQueryRef": "exclusion_reason",
+              "queryRef": "fact_sale.exclusion_label",
+              "nativeQueryRef": "exclusion_label",
               "displayName": "Reason"
             },
             {
