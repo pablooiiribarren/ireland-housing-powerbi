@@ -709,6 +709,7 @@ README_CONSTANTS = {
     "30": "smallest stratum (definition 12)",
     "25000": "price floor (definition 4)",
     "4.0": "CC BY 4.0",
+    "256": "SHA-256",
     "1.0.0": "release version",
     "3.11": "Python version used",
     "3.11.9": "Python version used",
@@ -747,14 +748,34 @@ def readme_blocks(E: dict, manifest: dict, lang: str) -> dict[str, str]:
         return "".join("| " + " | ".join(row) + " |\n" for row in lines)
 
     area = ["", "Dublín" if es else "Dublin", "Resto de Irlanda" if es else "Rest of Ireland"]
-    labels = ([f"Mediana de precio, {last}", f"Cambio de la mediana bruta, {base}–{last}",
-               "Cambio del índice estratificado (mezcla fija)", "Cambio del RPPI de la CSO",
-               "Mediana bruta menos estratificado (puntos)", "Estratificado menos RPPI (puntos)"] if es else
-              [f"Median price, {last}", f"Raw median change, {base}–{last}", "Mix-adjusted (stratified) change",
-               "CSO RPPI change", "Raw median minus mix-adjusted (points)", "Mix-adjusted minus RPPI (points)"])
-    fields = [("median", eur), ("median_change", pct), ("stratified_change", pct), ("rppi_change", pct),
-              ("mix_effect", pts), ("remaining_gap", pts)]
-    blocks = {"results": table(area, [[label, fmt(d[k]), fmt(r[k])] for label, (k, fmt) in zip(labels, fields)])}
+    keys = ("Dublin", "Rest of Ireland")
+
+    def rise(key, name):
+        """The main rule's rise, with the range over the three rules."""
+        values = [v[name] for v in R["rules"][key].values()]
+        link = "a" if es else "to"
+        return f"{pct(R['areas'][key][name])} ({pct(min(values))} {link} {pct(max(values))})"
+
+    def words(phrase):
+        """range_phrase() in the README's language."""
+        if not es:
+            return phrase
+        numbers = [localise(x, lang) for x in re.findall(r"[0-9][0-9,]*\.[0-9]", phrase)]
+        if " below to " in phrase:
+            return f"de {numbers[0]} por debajo a {numbers[1]} por encima"
+        side = "encima" if phrase.endswith("above") else "debajo"
+        return f"de {numbers[0]} a {numbers[1]} por {side}"
+
+    gaps = {k: differences(R["rules"], k) for k in keys}
+    labels = ([f"Mediana de precio, {last} (R5b)", f"Subida de la mediana bruta, {base}–{last}",
+               "Subida del índice estratificado (mezcla fija)", "Subida del RPPI de la CSO",
+               "Estratificado frente a mediana bruta (puntos)", "Estratificado frente a RPPI (puntos)"] if es else
+              [f"Median price, {last} (R5b)", f"Raw median rise, {base}–{last}", "Mix-adjusted (stratified) rise",
+               "CSO RPPI rise", "Mix-adjusted against raw median (points)", "Mix-adjusted against RPPI (points)"])
+    columns = [[eur(R["areas"][k]["median"]), rise(k, "median_change"), rise(k, "stratified_change"),
+                pct(R["areas"][k]["rppi_change"]), words(gaps[k]["mix_range"]), words(gaps[k]["rppi_range"])]
+               for k in keys]
+    blocks = {"results": table(area, [list(row) for row in zip(labels, *columns)])}
 
     county = R["county"]
     ranked = {c: v["stratified_index"] for c, v in county.items()}
@@ -764,20 +785,31 @@ def readme_blocks(E: dict, manifest: dict, lang: str) -> dict[str, str]:
     among = sum(v["included"] <= max(pooled_n) for v in county.values())
     names = ", ".join(merged)
     top = max(ranked, key=ranked.get)
-    mid = statistics.median(ranked.values())
+    by_rule = R["county_rules"].values()
+    ranks = sorted({v["rank"] for v in by_rule})
+
+    def span(key):
+        return (n(min(v[key] for v in by_rule), 1), n(max(v[key] for v in by_rule), 1))
+
+    low, high = span("dublin")
+    mid_low, mid_high = span("median")
     if es:
-        text = (f"En el índice estratificado de {last} ({base} = 100), Dublín está en {n(ranked['Dublin'], 1)}, puesto "
-                f"{rank} de {len(ranked)} condados; la mediana de los condados es {n(mid, 1)}.\n")
+        place = (f"puesto {ranks[0]} de {len(ranked)} condados con las tres" if len(ranks) == 1
+                 else f"puesto {ranks[0]} a {ranks[-1]} de {len(ranked)} condados")
+        text = (f"En el índice estratificado de {last} ({base} = 100), con las tres reglas de bloque, Dublín está "
+                f"entre {low} y {high}, {place}; la mediana de los condados va de {mid_low} a {mid_high}.\n")
         if merged:
-            first = f", incluido el primer puesto de {top}" if top in merged else ""
+            first = f", incluido el primer puesto de {top} con R5b" if top in merged else ""
             text += (f"En {names} la vivienda nueva y la de segunda mano van juntas (demasiado pocas ventas de un tipo "
                      f"en algún año); están entre los {among} condados con menos ventas incluidas en {last} "
                      f"(de {n(min(pooled_n))} a {n(max(pooled_n))}). Su puesto no debe leerse como un hallazgo{first}.\n")
     else:
-        text = (f"In the {last} stratified index ({base} = 100) Dublin stands at {n(ranked['Dublin'], 1)}, rank "
-                f"{rank} of {len(ranked)} counties; the median of the counties is {n(mid, 1)}.\n")
+        place = (f"rank {ranks[0]} of {len(ranked)} counties under each" if len(ranks) == 1
+                 else f"rank {ranks[0]} to {ranks[-1]} of {len(ranked)} counties")
+        text = (f"In the {last} stratified index ({base} = 100), over the three bulk-sale rules, Dublin stands "
+                f"between {low} and {high}, {place}; the median of the counties runs from {mid_low} to {mid_high}.\n")
         if merged:
-            first = f", including {top}'s first place" if top in merged else ""
+            first = f", including {top}'s first place under R5b" if top in merged else ""
             text += (f"In {names} new and second-hand sales are pooled (too few sales of one type in some year); they "
                      f"are among the {among} counties with the fewest included sales in {last} "
                      f"({n(min(pooled_n))} to {n(max(pooled_n))}). Do not read their rank as a finding{first}.\n")
@@ -827,13 +859,10 @@ def readme_blocks(E: dict, manifest: dict, lang: str) -> dict[str, str]:
     for area_key, area_name in zip(("Dublin", "Rest of Ireland"), area[1:]):
         for rule, rule_name in names_by_rule:
             v = R["rules"][area_key][rule]
-            rule_rows.append([area_name, rule_name, pct(v["median_change"]), pct(v["stratified_change"]),
-                              pts(v["remaining_gap"])])
+            rule_rows.append([area_name, rule_name, pct(v["median_change"]), pct(v["stratified_change"])])
     rule_table = table(
-        ["Zona", "Regla", f"Mediana bruta, {base}–{last}", "Estratificado", "Estratificado menos RPPI (puntos)"]
-        if es else
-        ["Area", "Rule", f"Raw median, {base}–{last}", "Mix-adjusted", "Mix-adjusted minus RPPI (points)"],
-        rule_rows)
+        ["Zona", "Regla", f"Mediana bruta, {base}–{last}", "Estratificado"] if es else
+        ["Area", "Rule", f"Raw median, {base}–{last}", "Mix-adjusted"], rule_rows)
     blocks["sensitivity"] = rule_table + "\n" + (
         (f"El índice estratificado usa {count['Ireland']} estratos: {count['Dublin']} en Dublín y "
          f"{count['Rest of Ireland']} en el resto.\nEn Dublín, las medianas con las tres reglas de bloque difieren "

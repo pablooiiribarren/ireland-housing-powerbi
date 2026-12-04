@@ -351,6 +351,13 @@ def part5(E: dict) -> None:
     check("README: Dublin median in each language", "| €500,000 |" in en and "| 500.000 € |" in es, es[:300])
     check("README: signed percentage in Spanish", "+12,0 %" in es, es[:600])
 
+    check("README: gaps are ranges in words, in each language",
+          "54.7 below to 32.0 above" in en and "from 54,7 below" not in es
+          and "de 54,7 por debajo a 32,0 por encima" in es and "de 34,6 a 36,6 por encima" in es, es[:900])
+    check("README: no single signed gap anywhere in the blocks", all(
+        x not in en for x in ("+5.5", "-54.7", "+34.6", "minus RPPI", "minus mix-adjusted")), en[:900])
+    check("README: rises show the main rule and the range", "+12.0% (+12.0% to +12.0%)" in en, en[:900])
+
     def problems(a, b):
         return verify.check_readmes({"en": a, "es": b}, E, manifest)
 

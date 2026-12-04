@@ -4,7 +4,7 @@
 - Informe de Power BI con datos públicos de compraventas de vivienda en Irlanda, contrastados con el índice oficial de precios.
 - Estado completo del proyecto (fuentes, decisiones, validaciones, pendientes): `docs/estado_proyecto.md`. **Léelo entero antes de cualquier cambio.**
 - Informe en **inglés** (público de Irlanda). README en inglés y `README.es.md` como traducción completa; cualquier cambio en un README se aplica también en el otro.
-- Rutas: datos brutos `data/raw/`, referencia `data/ref/`, scripts `script/`, proyecto Power BI `powerbi/`.
+- Rutas: datos brutos `data/raw/`, copia sin direcciones `data/derived/` (fuera de git), referencia `data/ref/`, scripts `script/`, proyecto Power BI `powerbi/`.
 
 ## Forma de trabajar
 1. Antes de cambiar el modelo o el informe: `git commit` del estado actual.
@@ -38,13 +38,15 @@ Tomadas por Claude por delegación de Pablo (2026-12-04). Son obligatorias (moti
 4. **Umbral bajo de precio:** R6c: se excluyen de las medidas de precio las ventas de menos de 25.000 €, mínimo de una venta de mercado según la CSO (RPPI Technical Paper, tabla 2: https://www.cso.ie/en/media/csoie/methods/residentialpropertypriceindex/RPPI_Technical_Paper.pdf).
 5. **Geografía:** condado.
 6. **Datos de referencia:** se versionan en git `data/ref/HPM09.json`, `HPQ01.json` y `HPA02.json`; HPM02 y HPM05 solo constan en el manifiesto. También se versionan `data/ref/rppi_hpm09.csv` y `cso_hpa02.csv` (los genera `script/prepare_ref.py`).
-7. **Reproducibilidad:** al publicar, el zip del PPR usado se adjunta como asset de una Release.
+7. **Reproducibilidad:** al publicar, la Release lleva una copia derivada del PPR usado **sin direcciones ni Eircode** (`PPR-ALL-no-addresses.zip`: fecha, condado, precio bruto, NFMP, IVA, descripción, tamaño, un hash SHA-256 de la dirección y el Eircode tal cual para R3 y otro de la dirección normalizada para R3b y R5/R5b), generada por `script/make_release_data.py`. El modelo lee esa copia. Ninguna dirección ni Eircode en el repo ni en la Release.
 8. **Duplicados:** R3 (filas idénticas en todas las columnas): se deja una. R3b (misma fecha, condado, precio y dirección normalizada): se deja una, la marcada Not Full Market Price si la hay y si no la primera del fichero. Los casi duplicados B (misma dirección y precio a 1–30 días) y C (misma dirección y fecha, precios distintos) no tienen regla: son una limitación. Los grupos de bloque se forman después de R3 y R3b.
 9. **R4:** las ventas Not Full Market Price quedan fuera de las medidas de precio y dentro de los recuentos.
 10. **R7:** los precios altos no se excluyen.
 11. **R8:** no hay gráficos mensuales después de 2025-12.
 12. **Estratos pequeños:** si un condado tiene menos de 30 ventas incluidas en la vivienda nueva o de segunda mano en algún año de 2015–2025, su vivienda nueva se une a la de segunda mano en todos los años.
 13. **Pesos del índice estratificado:** número de ventas incluidas de cada estrato en 2015, base fija.
+14. **Lo que se afirma:** la diferencia con el RPPI y el efecto de la mezcla se publican como rango entre las tres reglas de bloque (sin regla, R5b, R5), nunca como cifra única ni con signo. Solo son afirmaciones principales las que se cumplen con las tres.
+15. **Licencia:** MIT para el código (`LICENSE`); los datos mantienen sus condiciones (PSRA y CC BY 4.0).
 
 ## Publicación
 - Repositorio público; autoría de los commits con la dirección noreply de GitHub.
