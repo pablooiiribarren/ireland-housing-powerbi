@@ -1,0 +1,5 @@
+EVALUATE
+CALCULATETABLE (
+    SUMMARIZECOLUMNS ( fact_sale[stratum], "weight", [Included Sales] ),
+    dim_date[year] = 2015
+)

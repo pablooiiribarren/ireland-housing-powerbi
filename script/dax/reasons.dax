@@ -1,0 +1,6 @@
+EVALUATE
+SUMMARIZECOLUMNS (
+    fact_sale[exclusion_reason],
+    "all_years", [Sales],
+    "in_years", CALCULATE ( [Sales], dim_date[is_annual_comparison_year] = TRUE () )
+)

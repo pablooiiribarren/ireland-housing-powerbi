@@ -1,0 +1,11 @@
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_geography[county],
+    dim_date[year],
+    CALCULATETABLE ( VALUES ( dim_date[year] ), dim_date[is_annual_comparison_year] = TRUE () ),
+    "sales", [Sales] + 0,
+    "included", [Included Sales] + 0,
+    "median", [Median Price],
+    "median_index", [Median Index (2015=100)],
+    "stratified_index", [Stratified Index (2015=100)]
+)

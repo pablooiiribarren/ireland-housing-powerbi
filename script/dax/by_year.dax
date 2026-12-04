@@ -1,0 +1,2 @@
+EVALUATE
+SUMMARIZECOLUMNS ( dim_date[year], "sales", [Sales] )

@@ -2,6 +2,10 @@
 """Second, independent computation of every figure the model has to reproduce.
 
   python script/verify.py expected     raw data -> docs/expected_metrics.json
+  python script/verify.py compare      export the model's values with DAX (Power BI Desktop open
+                                       with the project) -> docs/model_export.json, compare them with
+                                       the expected values, then check that injected errors are caught
+  python script/verify.py compare --no-export    compare the last export again
 
 Standard library only. It deliberately imports nothing from common.py or
 profile_raw.py: parsing, rules, strata and indices are written again here (and
@@ -12,13 +16,16 @@ Tests: script/tests/test_verify.py.
 from __future__ import annotations
 
 import argparse
+import copy
 import csv
 import datetime as dt
 import hashlib
 import io
 import itertools
 import json
+import math
 import statistics
+import subprocess
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -27,6 +34,9 @@ ROOT = Path(__file__).resolve().parent.parent
 PPR_CSV = ROOT / "data" / "raw" / "PPR-ALL.csv"
 HPM09 = ROOT / "data" / "ref" / "HPM09.json"
 EXPECTED = ROOT / "docs" / "expected_metrics.json"
+EXPORT = ROOT / "docs" / "model_export.json"
+EXPORT_SCRIPT = ROOT / "script" / "export_measures.ps1"
+TOLERANCE = 1e-9        # relative; counts and euro medians must match exactly in practice
 
 # ------------------------------------------------------------ definitions
 YEARS = list(range(2015, 2026))
@@ -273,6 +283,141 @@ def compute(rows: list[list[str]], rppi_doc: dict, years: list[int] = YEARS,
     }
 
 
+# ------------------------------------------------------------ comparison with the model
+KEYS = {"reasons": ("exclusion_reason",), "totals": (), "by_year": ("year",), "strata": ("stratum",),
+        "annual": ("area", "year"), "county": ("county", "year"), "sensitivity": ("area", "year")}
+
+
+def expected_tables(E: dict) -> dict[str, list[dict]]:
+    """The expected values, shaped like the DAX query results in script/dax/."""
+    r = E["rows"]
+    return {
+        "reasons": [{"exclusion_reason": k, "all_years": v, "in_years": r["reason_in_years"][k]}
+                    for k, v in r["reason_all_years"].items()],
+        "totals": [{"fact_rows": r["fact_sale"], **r["flags"], "new": r["status"]["New"],
+                    "second_hand": r["status"]["Second-hand"], "included_over_5m": r["included_over_5m"],
+                    "unmatched_date": 0, "unmatched_county": 0, "unmatched_status": 0}],
+        "by_year": [{"year": int(y), "sales": n} for y, n in r["by_year"].items()],
+        "strata": [{"stratum": k.replace("|", " | "), "weight": v}
+                   for k, v in E["strata"]["base_weights"].items()],
+        "annual": [{"area": a, "year": int(y), **v} for a, ys in E["annual"].items() for y, v in ys.items()],
+        "county": [{"county": c, "year": int(y), **v} for c, ys in E["county"].items() for y, v in ys.items()],
+        "sensitivity": [{"area": a, "year": int(y),
+                         **{f"{m}_{rule.lower()}": v[rule][m] for rule in ("none", "R5b", "R5")
+                            for m in ("n", "median")}}
+                        for a, ys in E["sensitivity"].items() for y, v in ys.items()],
+    }
+
+
+def same(expected, actual) -> bool:
+    if expected is None or actual is None:
+        return expected is None and actual is None
+    if isinstance(expected, str):
+        return expected == actual
+    return math.isclose(expected, actual, rel_tol=TOLERANCE, abs_tol=TOLERANCE)
+
+
+def compare(E: dict, export: dict) -> tuple[list[str], int]:
+    """Every expected value against the model's, both ways. Returns (differences, values compared)."""
+    diffs: list[str] = []
+    compared = 0
+    for table, rows in expected_tables(E).items():
+        if table not in export:
+            diffs.append(f"{table}: missing from the export")
+            continue
+        keys = KEYS[table]
+        actual: dict = {}
+        for row in export[table]:
+            k = tuple(row.get(c) for c in keys)
+            if k in actual:
+                diffs.append(f"{table} {k}: duplicated row")
+            actual[k] = row
+        for row in rows:
+            k = tuple(row[c] for c in keys)
+            got = actual.pop(k, None)
+            if got is None:
+                diffs.append(f"{table} {k}: row missing in the model")
+                continue
+            for column, value in row.items():
+                if column in keys:
+                    continue
+                compared += 1
+                if column not in got or not same(value, got[column]):
+                    diffs.append(f"{table} {k} {column}: expected {value}, model {got.get(column, 'absent')}")
+        diffs += [f"{table} {k}: row not expected" for k in actual]
+    return diffs, compared
+
+
+def self_test(E: dict, export: dict) -> list[str]:
+    """Inject errors into a copy of a passing export; return those the comparison misses."""
+    def first_number(table, column):
+        def change(x):
+            row = next(r for r in x[table] if r.get(column) is not None)
+            row[column] += 1
+        return change
+
+    def blank(x):
+        next(r for r in x["annual"] if r.get("rppi") is not None)["rppi"] = None
+
+    def tiny(x):
+        row = next(r for r in x["annual"] if r.get("stratified_index") is not None)
+        row["stratified_index"] *= 1 + 1e-6
+
+    def relabel(x):
+        x["strata"][0]["stratum"] += " (changed)"
+
+    mutations = {
+        "included count + 1": first_number("reasons", "all_years"),
+        "fact rows + 1": first_number("totals", "fact_rows"),
+        "a year's row count + 1": first_number("by_year", "sales"),
+        "stratum weight + 1": first_number("strata", "weight"),
+        "annual median + 1 euro": first_number("annual", "median"),
+        "stratified index x (1 + 1e-6)": tiny,
+        "RPPI blanked": blank,
+        "county median + 1 euro": first_number("county", "median"),
+        "sensitivity median + 1 euro": first_number("sensitivity", "median_r5"),
+        "row removed": lambda x: x["county"].pop(),
+        "row added": lambda x: x["annual"].append({**x["annual"][0], "year": 2099}),
+        "stratum renamed": relabel,
+        "table removed": lambda x: x.pop("sensitivity"),
+    }
+    missed = []
+    for name, change in mutations.items():
+        bad = copy.deepcopy(export)
+        change(bad)
+        if not compare(E, bad)[0]:
+            missed.append(name)
+    return missed
+
+
+def run_compare(export: bool) -> int:
+    E = json.loads(EXPECTED.read_text(encoding="utf-8"))
+    stale = [p for p, h in E["meta"]["inputs"].items() if (ROOT / p).exists() and sha256(ROOT / p) != h]
+    if stale:
+        print(f"[FAIL] expected_metrics.json was computed from other versions of {stale}")
+        return 1
+    if export:
+        EXPORT.unlink(missing_ok=True)
+        done = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                               str(EXPORT_SCRIPT), "-Out", str(EXPORT)], timeout=600)
+        if done.returncode != 0 or not EXPORT.exists():
+            print("[FAIL] could not export from the model")
+            return 1
+    result = json.loads(EXPORT.read_text(encoding="utf-8-sig"))
+    diffs, n = compare(E, result)
+    for d in diffs[:40]:
+        print(f"[FAIL] {d}")
+    print(f"{n:,} values compared, {len(diffs)} differences")
+    if diffs:
+        return 1
+    missed = self_test(E, result)
+    if missed:
+        print(f"[FAIL] injected errors not detected: {missed}")
+        return 1
+    print("[OK]   model matches docs/expected_metrics.json; 13 injected errors all detected")
+    return 0
+
+
 # ------------------------------------------------------------ command line
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -294,9 +439,10 @@ def write_expected() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["expected"])
-    ap.parse_args(argv)
-    return write_expected()
+    ap.add_argument("command", choices=["expected", "compare"])
+    ap.add_argument("--no-export", action="store_true", help="compare the last export again")
+    args = ap.parse_args(argv)
+    return write_expected() if args.command == "expected" else run_compare(not args.no_export)
 
 
 if __name__ == "__main__":

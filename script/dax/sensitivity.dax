@@ -1,0 +1,22 @@
+DEFINE
+    VAR ComparisonYears = CALCULATETABLE ( VALUES ( dim_date[year] ), dim_date[is_annual_comparison_year] = TRUE () )
+    VAR ByArea =
+        SUMMARIZECOLUMNS (
+            dim_geography[area], dim_date[year], ComparisonYears,
+            "n_none", [Sales (No Bulk Rule)], "median_none", [Median Price (No Bulk Rule)],
+            "n_r5b", [Included Sales], "median_r5b", [Median Price],
+            "n_r5", [Sales (R5 Rule)], "median_r5", [Median Price (R5 Rule)]
+        )
+    VAR Ireland =
+        ADDCOLUMNS (
+            ComparisonYears,
+            "n_none", [Sales (No Bulk Rule)], "median_none", [Median Price (No Bulk Rule)],
+            "n_r5b", [Included Sales], "median_r5b", [Median Price],
+            "n_r5", [Sales (R5 Rule)], "median_r5", [Median Price (R5 Rule)]
+        )
+
+EVALUATE
+UNION (
+    SELECTCOLUMNS ( ByArea, "area", dim_geography[area], "year", dim_date[year], "n_none", [n_none], "median_none", [median_none], "n_r5b", [n_r5b], "median_r5b", [median_r5b], "n_r5", [n_r5], "median_r5", [median_r5] ),
+    SELECTCOLUMNS ( Ireland, "area", "Ireland", "year", dim_date[year], "n_none", [n_none], "median_none", [median_none], "n_r5b", [n_r5b], "median_r5b", [median_r5b], "n_r5", [n_r5], "median_r5", [median_r5] )
+)

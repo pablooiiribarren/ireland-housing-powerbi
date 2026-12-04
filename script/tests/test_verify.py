@@ -146,6 +146,62 @@ def part1() -> dict:
     return E
 
 
+def export_like(E: dict) -> dict:
+    """What a correct model export looks like for expected values E (format fixed here)."""
+    r, c = E["rows"], E["rows"]["flags"]
+    return {
+        "reasons": [{"exclusion_reason": k, "all_years": v, "in_years": r["reason_in_years"][k]}
+                    for k, v in r["reason_all_years"].items()],
+        "totals": [{"fact_rows": r["fact_sale"], **c, "new": r["status"]["New"],
+                    "second_hand": r["status"]["Second-hand"], "included_over_5m": r["included_over_5m"],
+                    "unmatched_date": 0, "unmatched_county": 0, "unmatched_status": 0}],
+        "by_year": [{"year": int(y), "sales": n} for y, n in r["by_year"].items()],
+        "strata": [{"stratum": k.replace("|", " | "), "weight": v}
+                   for k, v in E["strata"]["base_weights"].items()],
+        "annual": [{"area": a, "year": int(y), **v} for a, ys in E["annual"].items() for y, v in ys.items()],
+        "county": [{"county": c_, "year": int(y), **v} for c_, ys in E["county"].items() for y, v in ys.items()],
+        "sensitivity": [{"area": a, "year": int(y), "n_none": v["none"]["n"], "median_none": v["none"]["median"],
+                         "n_r5b": v["R5b"]["n"], "median_r5b": v["R5b"]["median"], "n_r5": v["R5"]["n"],
+                         "median_r5": v["R5"]["median"]} for a, ys in E["sensitivity"].items()
+                        for y, v in ys.items()],
+    }
+
+
+def row(export: dict, table: str, **keys) -> dict:
+    return next(r for r in export[table] if all(r[k] == v for k, v in keys.items()))
+
+
+def part2(E: dict) -> None:
+    good = export_like(E)
+    diffs, n = verify.compare(E, good)
+    check("compare: correct export passes", not diffs and n > 100, f"{len(diffs)} diffs, {n} values {diffs[:2]}")
+    noise = copy.deepcopy(good)
+    row(noise, "annual", area="Dublin", year=2016)["stratified_index"] *= 1 + 1e-12
+    check("compare: floating-point noise passes", not verify.compare(E, noise)[0])
+
+    def broken(name, change):
+        bad = copy.deepcopy(good)
+        change(bad)
+        diffs, _ = verify.compare(E, bad)
+        check(f"compare detects: {name}", len(diffs) >= 1, diffs[:1])
+
+    broken("median off by 1 euro", lambda b: row(b, "annual", area="Dublin", year=2016).update(median=500_001))
+    broken("one sale missing", lambda b: row(b, "reasons", exclusion_reason="Included").update(all_years=24))
+    broken("index off by 0.001", lambda b: row(b, "annual", area="Dublin", year=2016).update(
+        stratified_index=112.001))
+    broken("blank where a value is expected", lambda b: row(b, "annual", area="Dublin", year=2016).update(rppi=None))
+    broken("value where blank is expected", lambda b: row(b, "sensitivity", area="Dublin", year=2016).update(
+        median_r5=None))
+    broken("county row missing", lambda b: b["county"].remove(row(b, "county", county="Cork", year=2016)))
+    broken("extra row", lambda b: b["annual"].append(dict(row(b, "annual", area="Dublin", year=2016), year=2030)))
+    broken("table missing", lambda b: b.pop("strata"))
+    broken("stratum merged differently", lambda b: row(b, "strata", stratum="Cork | All").update(
+        stratum="Cork | New"))
+    broken("unmatched fact rows", lambda b: b["totals"][0].update(unmatched_county=3))
+    broken("duplicated row", lambda b: b["by_year"].append(dict(b["by_year"][0])))
+    check("self-test of the comparison passes", verify.self_test(E, good) == [], verify.self_test(E, good))
+
+
 def main() -> int:
     if verify is None:
         check("verify module exists", False)

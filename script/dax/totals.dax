@@ -1,0 +1,14 @@
+EVALUATE
+ROW (
+    "fact_rows", [Sales],
+    "is_nfmp", CALCULATE ( [Sales], fact_sale[is_nfmp] = TRUE () ),
+    "is_bulk_r5b", CALCULATE ( [Sales], fact_sale[is_bulk_r5b] = TRUE () ),
+    "is_bulk_r5", CALCULATE ( [Sales], fact_sale[is_bulk_r5] = TRUE () ),
+    "is_below_25k", CALCULATE ( [Sales], fact_sale[is_below_25k] = TRUE () ),
+    "new", CALCULATE ( [Sales], dim_property[dwelling_status] = "New" ),
+    "second_hand", CALCULATE ( [Sales], dim_property[dwelling_status] = "Second-hand" ),
+    "included_over_5m", CALCULATE ( [Included Sales], fact_sale[price_eur] > 5000000 ),
+    "unmatched_date", COUNTROWS ( FILTER ( fact_sale, ISBLANK ( RELATED ( dim_date[date] ) ) ) ) + 0,
+    "unmatched_county", COUNTROWS ( FILTER ( fact_sale, ISBLANK ( RELATED ( dim_geography[county] ) ) ) ) + 0,
+    "unmatched_status", COUNTROWS ( FILTER ( fact_sale, ISBLANK ( RELATED ( dim_property[dwelling_status] ) ) ) ) + 0
+)
