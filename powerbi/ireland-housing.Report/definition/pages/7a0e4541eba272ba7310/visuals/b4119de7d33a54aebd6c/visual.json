@@ -53,7 +53,18 @@
               {
                 "textRuns": [
                   {
-                    "value": "• VAT on new dwellings: register prices are meant to exclude it (some records say otherwise) and are shown as registered; CSO prices include it, so new-dwelling price levels are not comparable.",
+                    "value": "• VAT on new dwellings: register prices are meant to exclude it (some records say otherwise) and are shown as registered; CSO prices include it, so new-dwelling price levels are not comparable. It also moves the raw median change.",
+                    "textStyle": {
+                      "fontSize": "10pt",
+                      "color": "#252423"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "• Bulk sales are identified by a rule of judgement, not verified; it also leaves out some ordinary sales.",
                     "textStyle": {
                       "fontSize": "10pt",
                       "color": "#252423"
@@ -97,7 +108,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Price measures leave out sales marked Not Full Market Price, bulk sales (R5b) and prices below €25,000.",
+                    "value": "Price measures leave out sales marked Not Full Market Price, probable bulk sales (R5b) and prices below €25,000.",
                     "textStyle": {
                       "fontSize": "10pt",
                       "color": "#252423"

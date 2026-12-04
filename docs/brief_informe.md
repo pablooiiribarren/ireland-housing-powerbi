@@ -24,7 +24,7 @@ El color solo distingue las dos zonas. Las series de una misma zona se distingue
 - Toda cifra que venga de una sola regla lo dice (R5b).
 - Cada cifra de resultado sale de una medida; ninguna está escrita a mano. Los subtítulos son frases generadas por medidas.
 - Sin segmentadores: cada página responde sin elegir nada.
-- Cada visual lleva texto alternativo.
+- Cada gráfico, tabla y tarjeta lleva texto alternativo.
 - Los dos gráficos que se comparan lado a lado comparten eje.
 - Pie en las cuatro páginas, como en el proyecto de Navarra: atribución a la PSRA y a la CSO con licencia o condiciones y fecha de descarga, cambios hechos a los datos y «Independent analysis, not endorsed by the PSRA or the CSO». Es texto fijo: `script/verify.py report` comprueba que es igual en todas las páginas y que las fechas son las del manifiesto.
 

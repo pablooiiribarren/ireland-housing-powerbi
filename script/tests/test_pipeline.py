@@ -413,7 +413,7 @@ def chance_tests() -> None:
                    (2, 1, 200000, "E"), (3, 1, 100500, "F"), (3, 1, 100500, "G"), (4, 1, 300000, "H"),
                    (4, 1, 300000, "H")])
     got = profile_raw.chance_estimate(fixed, reps=2)
-    observed = {"round_pairs": 1, "pairs": 2, "groups_of_3": 1, "rows_3plus": 3}
+    observed = {"round_pairs": 1, "not_round_pairs": 1, "pairs": 2, "groups_of_3": 1, "rows_3plus": 3}
     check("8b chance: observed groups", got["observed"] == observed, str(got["observed"]))
     check("8b chance: unchanged when every price in a month is equal", got["all"] == observed, str(got["all"]))
     check("8b chance: groups of 3+ left out of the second variant",
@@ -422,6 +422,29 @@ def chance_tests() -> None:
     got = profile_raw.chance_estimate(mixed, reps=4000)
     check("8b chance: expected number of pairs under shuffling", abs(got["all"]["pairs"] - 2 / 3) < 0.05,
           str(got["all"]))
+
+
+def robustness_tests() -> None:
+    """Second route of the sensitivities, same hand-worked cases as test_verify.py."""
+    import pandas as pd
+    import profile_raw
+    if not hasattr(profile_raw, "robustness_estimate"):
+        check("sensitivities exist in the second script", False)
+        return
+    rows = [("Cork", syn.SECOND, 2015, 100), ("Cork", syn.SECOND, 2015, 100), ("Cork", syn.NEW, 2015, 200),
+            ("Cork", syn.SECOND, 2025, 150), ("Cork", syn.SECOND, 2025, 150), ("Cork", syn.NEW, 2025, 400),
+            ("Cork", syn.NEW, 2025, 400), ("Cork", syn.NEW, 2025, 999999),
+            ("Dublin", syn.SECOND, 2015, 100), ("Dublin", syn.NEW, 2015, 100), ("Dublin", syn.SECOND, 2025, 200),
+            ("Dublin", syn.NEW, 2025, 100)]
+    d = pd.DataFrame([{"county": c, "description": s, "year": y, "price": p * 1000.0, "nfmp": False,
+                       "bulk_r5b": p == 999999, "bulk_r5": p == 999999} for c, s, y, p in rows])
+    got = profile_raw.robustness_estimate(d, set(), [2015, 2025])
+    rest, dub = got["Rest of Ireland"], got["Dublin"]
+    close = lambda a, b: abs(a - b) < 1e-9
+    check("sensitivities: VAT", close(rest["vat"]["R5b"]["median_change"], 2.02)
+          and close(dub["vat"]["R5b"]["median_change"], 156.75 / 106.75 - 1), str(got))
+    check("sensitivities: value weights", close(rest["value_weighted_change"], 0.75), str(rest))
+    check("sensitivities: bulk share", rest["bulk_share"] == {"New": 25.0, "Second-hand": 0.0}, str(rest))
 
 
 def main() -> int:
@@ -512,6 +535,7 @@ def main() -> int:
         fix_tests(tmp)
         phase1_tests(tmp)
         chance_tests()
+        robustness_tests()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

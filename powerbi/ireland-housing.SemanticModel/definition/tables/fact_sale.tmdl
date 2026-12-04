@@ -85,7 +85,7 @@ table fact_sale
 		displayFolder: Index
 		lineageTag: 5658e647-d6c4-400e-a79c-7cb989328510
 
-	/// Median Index minus Stratified Index: the part of the median's change due to the observable mix (county and new/second-hand).
+	/// Median Index minus Stratified Index: how far the median moves differently once the county and new/second-hand mix is held fixed. Its size depends on the weighting and on how VAT on new homes is counted.
 	measure 'Mix Gap (pts)' =
 			VAR Raw = [Median Index (2015=100)]
 			VAR Strat = [Stratified Index (2015=100)]
@@ -381,11 +381,9 @@ table fact_sale
 	measure 'Mix Subtitle' =
 			VAR y = [Report Year]
 			RETURN
-			    "2015 to " & y & ", range over three bulk-sale rules. Mix-adjusted change against raw median change, in points: Dublin "
-			        & CALCULATE ( [Mix-adjusted vs Raw (three rules)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Dublin" )
-			        & "; rest of Ireland "
+			    "2015 to " & y & ", range over three bulk-sale rules. Mix-adjusted change against raw median change, in points: rest of Ireland "
 			        & CALCULATE ( [Mix-adjusted vs Raw (three rules)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Rest of Ireland" )
-			        & "."
+			        & ". In Dublin, which of the two is higher depends on how VAT on new homes is counted."
 		displayFolder: Report\Text
 		lineageTag: 6dba623c-ba4d-4230-a6cf-8a3b4879374b
 
@@ -484,7 +482,7 @@ table fact_sale
 			            & Among & " counties with the fewest included sales in " & y & " ("
 			            & FORMAT ( Fewest, "#,0", "en-IE" ) & " to " & FORMAT ( Most, "#,0", "en-IE" )
 			            & "). Do not read their rank as a finding"
-			            & IF ( TopIsPooled, ", including " & MAXX ( Top1, dim_geography[county] ) & "'s first place" )
+			            & IF ( TopIsPooled, ", including " & MAXX ( Top1, dim_geography[county] ) & "'s first place under R5b" )
 			            & "."
 			    )
 		displayFolder: Report\Text
@@ -852,7 +850,7 @@ table fact_sale
 		sourceColumn: stratum
 
 	/// Display text of exclusion_reason for the report (euro sign). A calculated column, so the Power Query step is not touched.
-	column exclusion_label = SWITCH ( fact_sale[exclusion_reason], "Below EUR 25,000", "Below €25,000", fact_sale[exclusion_reason] )
+	column exclusion_label = SWITCH ( fact_sale[exclusion_reason], "Below EUR 25,000", "Below €25,000", "Bulk sale (R5b)", "Probable bulk sale (R5b)", fact_sale[exclusion_reason] )
 		dataType: string
 		lineageTag: 5110b436-897f-4866-bd2f-637f0c6152be
 		summarizeBy: none

@@ -1,6 +1,6 @@
 # PPR raw profiling
 
-Generated 2026-12-04T18:14:07 by `script/profile_raw.py` from `PPR-ALL.csv` (820,884 data rows).
+Generated 2026-12-04T18:39:58 by `script/profile_raw.py` from `PPR-ALL.csv` (820,884 data rows).
 Addresses are not reproduced; `row_id` = data-row number in the CSV.
 
 
@@ -426,14 +426,15 @@ Largest max diff, National: 1.6%
 Largest max diff, Dublin: 9.8%
 
 ### Groups expected by chance
-Records after R3 and R3b. Groups: same date, price and county with different addresses. Prices are shuffled among the records of the same county, month and dwelling status (mean of 3 shuffles). This assumes that, within a county, month and status, which price falls on which day is arbitrary.
+Records after R3 and R3b. Groups: same date, price and county with different addresses. Prices are shuffled among the records of the same county, month and dwelling status (mean of 20 shuffles). This assumes that, within a county, month and status, which price falls on which day is arbitrary.
 
 |  | observed | by chance, all rows shuffled | by chance, groups of 3+ left out |
 |---|---|---|---|
-| groups of exactly 2, both prices round | 28,921 | 28,286 | 24,366 |
-| groups of exactly 2 | 33,043 | 32,762 | 26,103 |
-| groups of exactly 3 | 4,524 | 4,266 | 2,253 |
-| rows in groups of 3 or more | 46,440 | 21,822 | 7,841 |
+| groups of exactly 2, both prices round | 28,921 | 28,358 | 24,325 |
+| groups of exactly 2, neither price round | 2,900 | 3,008 | 574 |
+| groups of exactly 2 | 33,043 | 32,813 | 26,054 |
+| groups of exactly 3 | 4,524 | 4,214 | 2,206 |
+| rows in groups of 3 or more | 46,440 | 21,766 | 7,661 |
 
 
 ## 9. Extreme prices (both tails)

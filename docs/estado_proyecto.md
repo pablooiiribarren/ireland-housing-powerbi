@@ -143,7 +143,7 @@ P2 (dónde ha subido más, con distritos de Dublín) y P3 (peso y precio de la v
 
 Como se ha construido (`powerbi/ireland-housing.SemanticModel/definition`):
 - Parámetro `DataFolder`: ruta absoluta de `data/`. **Hay que cambiarlo al clonar** (documentarlo en el README).
-- 7 tablas, 7 relaciones de un solo sentido y 30 medidas; `dim_date` marcada como tabla de fechas; sin fecha automática. Cultura del modelo `en-IE` (fase 2; solo se pudo cambiar abriendo el proyecto sin la caché `.pbi`, §10). Los textos dinámicos usan `FORMAT(…, "en-IE")`; los visuales numéricos siguen el formato regional de quien mira (§12).
+- 7 tablas, 7 relaciones de un solo sentido y 30 medidas; `dim_date` marcada como tabla de fechas; sin fecha automática (30 medidas eran las de la fase 1; hoy son 75). Cultura del modelo `en-IE` (fase 2; solo se pudo cambiar abriendo el proyecto sin la caché `.pbi`, §10). Los textos dinámicos usan `FORMAT(…, "en-IE")`; los visuales numéricos siguen el formato regional de quien mira (§12).
 - `fact_sale` no carga la dirección; lleva además `dwelling_status`, `county` y `stratum`.
 - `dim_geography` **no** tiene la región RPPI: ninguna medida la necesita (se usan las series de Dublín, nacional sin Dublín y nacional).
 - `fact_cso_transactions`: solo condados (sin «All Counties»), *Executions* y *All Buyer Types*.
@@ -153,9 +153,9 @@ Añadido en la fase 2 (sin cambiar las consultas ni las 30 medidas anteriores):
 - Tabla `dim_source` (consulta nueva sobre `data/manifest.json`, sin relaciones): fuente, atribución, licencia, fecha de descarga y filas del fichero del PPR.
 - Columna calculada `dim_geography[county_label]`: nombre del condado, con asterisco si sus dos estados están unidos en un estrato.
 - Columna calculada `fact_sale[exclusion_label]` (fase 3): `exclusion_reason` con «€» en vez de «EUR», para no tocar la consulta.
-- 35 medidas en `fact_sale`, carpeta `Report`: cifras del último año de comparación por zona, textos de los subtítulos, color de condado, límites comunes de los ejes y filas descargadas / duplicadas. En total 8 tablas y 65 medidas.
+- 35 medidas en `fact_sale`, carpeta `Report`: cifras del último año de comparación por zona, textos de los subtítulos, color de condado, límites comunes de los ejes y filas descargadas / duplicadas. Al cerrar la fase 2 eran 8 tablas y 65 medidas; la fase 3 añadió 10 de sensibilidad (hoy 75).
 
-Diseño previsto:
+Diseño previsto al aprobar la fase 0 (histórico; lo construido es lo de arriba):
 
 | Tabla | Tipo | Granularidad | Contenido |
 |---|---|---|---|
@@ -259,7 +259,7 @@ Decisiones tomadas por Claude por delegación de Pablo (2026-12-04). Obligatoria
 **3. Ventas en bloque: R5b (≥3 filas) como regla principal; sin regla y R5 como sensibilidad en la página de metodología.**
 - Motivo (redactado de nuevo el 04/12/2026, decisión 16): la mayoría de las parejas puede salir por azar (79–99 %; 84–98 % de las redondas), así que excluirlas quitaría sobre todo ventas normales (inferido). La elección importa en Dublín (hasta 9,8 % en la mediana, 2015), por eso se publica la sensibilidad.
 - Descartadas: R5 (≥2) como principal (112.891 filas marcadas frente a 46.947); no aplicar regla, que dejaría el precio total de un lote repetido en varias direcciones (aviso de la PSRA, §1.1).
-- Límite: las parejas no redondas parecen en su mayoría no casuales (17–20 % por azar en la estimación aparte de §6) y con R5b se quedan. La decisión original se tomó con una lectura errónea del control (corregida en §6); la estimación por dos vías (§11) apunta en el mismo sentido.
+- Límite: las parejas no redondas parecen en su mayoría no casuales (el azar explica un 20 % sin los grupos de 3 o más; hasta un 103 % barajando todo, variante que sobrestima) y con R5b se quedan. La decisión original se tomó con una lectura errónea del control (corregida en §6). Calculado por dos vías (§11).
 
 **4. Umbral bajo de precio: R6c, se excluye < 25.000 €.**
 - Motivo: es el mínimo de una venta de mercado según la CSO (RPPI Technical Paper, tabla 2: https://www.cso.ie/en/media/csoie/methods/residentialpropertypriceindex/RPPI_Technical_Paper.pdf): un criterio externo y citable.
@@ -320,12 +320,12 @@ Decisiones 8–15, tomadas por Claude por delegación de Pablo (2026-12-04), al 
 Decisiones del 04/12/2026 posteriores a la revisión independiente (Claude en el chat, por delegación; la licencia, de Pablo):
 
 **16. R5b se mantiene como regla principal.**
-- **Motivo vigente (Pablo, 04/12/2026), apoyado en §8b:** las parejas son sobre todo coincidencias, así que R5 quita sobre todo ventas normales; R5b quita los grupos de 3 o más, que se toman por carteras, que el RPPI (solo compras de hogares) tampoco cubre. La primera parte se infiere del cálculo (§11, «Motivo de R5b»); la segunda es un juicio con límites, escritos en los README.
+- **Motivo vigente (Pablo, 04/12/2026, precisado tras la segunda revisión), apoyado en §8b:** las parejas son sobre todo coincidencias, así que R5 quita sobre todo ventas normales; R5b quita los grupos de 3 o más, que se toman por carteras compradas por empresas, fondos u organismos, que el RPPI (solo compras de hogares) no cubre. La formulación inicial («carteras u otras compras de varias viviendas, que el RPPI tampoco cubre») decía más que la CSO: el RPPI excluye a los no hogares, no las compras de varias viviendas, y cada vivienda de una declaración múltiple cuenta como unidad (§1). La primera parte se infiere del cálculo; la segunda es un juicio. R5b deja fuera el 14,6 % de la vivienda nueva de Dublín frente al 7,3 % de la de segunda mano (8,6 % y 2,8 % en el resto).
 - Motivo retirado: que R5b ajustara mejor al ámbito del RPPI por quedar su mediana más cerca de la mediana CSO de hogares. `contrast.md` F solo lo sostenía en parte (en Dublín R5b gana a «sin regla» en los 11 años, pero R5 queda aún más cerca en el total; en el total nacional no se cumple en 2020 ni en 2022–2025). `contrast.md` F se conserva como contraste.
 
 **17. La diferencia con el RPPI y el efecto de la mezcla se publican como rango entre las tres reglas.**
 - Motivo: su tamaño, y en el caso del RPPI cuál queda por encima, dependen de una elección que los datos no resuelven. Solo son afirmaciones principales las que se cumplen con las tres.
-- Cómo: sin signos, en palabras («6,0 por debajo a 3,5 por encima»). El sentido del efecto de la mezcla (por debajo fuera de Dublín, por encima en Dublín) sí se dice porque se cumple con las tres reglas. Dublín sube menos que el resto y queda 26.º de 26 condados con las tres.
+- Cómo: sin signos, en palabras («6,0 por debajo a 3,5 por encima»). El sentido del efecto de la mezcla se afirma **solo fuera de Dublín** (se mantiene con las tres reglas, con el IVA sumado a la nueva y con pesos por valor). En Dublín no se afirma: con IVA se invierte (segunda revisión, §11). Su tamaño no es una cifra única: va de unos 13 a 25 puntos según la comprobación. Dublín sube menos que el resto y queda 26.º de 26 condados con las tres reglas.
 - Siguen apareciendo, etiquetadas como R5b y junto a su rango, las subidas, las medianas y las series de los gráficos.
 
 **18. Licencia MIT para el código** (`LICENSE`, «Copyright (c) 2026 pablooiiribarren», igual que en navarra-air-quality-powerbi; decidido por Pablo). Los datos mantienen sus condiciones. El nombre que figuró antes sigue en el historial de git.
@@ -471,6 +471,29 @@ Comprobación cruzada: 33.043 parejas y 46.440 filas son los que dan los indicad
 2. Revisión independiente de la presentación nueva y del motivo de R5b, si Pablo la pide.
 3. Revisión manual de una muestra de casi duplicados (§6).
 
+### Segunda revisión independiente (2026-12-04, commit `bf53335`)
+Un agente de Claude nuevo, sin el contexto de la sesión y sin modificar el repositorio, recalculó las cifras principales con su propio código: **coinciden**. Los problemas estaban en lo que se afirmaba a partir de ellas.
+
+| Hallazgo | Qué se ha hecho |
+|---|---|
+| **Bloqueante.** «En Dublín el índice subió algo más que la mediana» cambia de signo al sumar el IVA a la vivienda nueva (comprobado: mediana +65,8 %, índice +65,6 %). | Se retira la afirmación (README, frase y textos de las páginas 2 y 4, decisión 17). Sensibilidades al IVA y a la ponderación calculadas por dos vías (`verify.robustness`, `profile_raw.robustness_estimate`) y publicadas. Las medidas siguen con precios del registro: no se puede saber el tipo de IVA de cada vivienda. |
+| El motivo de R5b atribuía a la CSO que excluye las compras de varias viviendas. | Corregido en README y decisión 16; añadido el peso de R5b sobre la vivienda nueva. |
+| El tamaño del efecto de la mezcla se presentaba como una medida única. | Redacción cambiada; tabla «Hasta dónde llega el efecto de la mezcla». |
+| Se omitían las parejas no redondas y se decía que las dos vías las respaldaban sin calcularlas. | Calculadas por las dos vías (20 % a 103 %), publicadas como indicio en contra, y dicho que barajar todo sobrestima el azar. |
+| El informe presentaba la regla de bloques como hecho y el aviso de IVA solo hablaba de niveles. | Etiqueta «Probable bulk sale (R5b)», dos avisos en «Limits» y uno en la página 2. |
+| Recuentos por regla, pesos por valor e IVA sin comprobación automática. | `verify.py readme` compara ahora recuentos, azar y sensibilidades entre las dos vías. |
+| Con otros datos, `report` y `readme` fallan y el README no lo decía; el calendario acaba el 31/12/2026. | Dicho en los README. **El calendario no se cambia:** es una consulta de Power Query y cambiarla exige rehacer sus anotaciones; queda como limitación. |
+| La frase sobre la revisión previa a publicar estaba desfasada. | Actualizada. |
+| `verify.py readme` no ligaba la exportación a la versión del modelo; `compare` omitía una entrada ausente; los errores introducidos no tocaban las tablas del informe. | La exportación guarda el sha256 de las definiciones y `readme` lo compara; una entrada ausente falla; 5 errores introducidos más. |
+| `README_CONSTANTS` admite números pequeños en cualquier contexto y no mira cifras en letra; en `test_verify.py` la «exportación correcta» sintética se construye con la misma función que lo esperado. | **No se corrige:** distinguirlo exigiría entender cada frase; dicho como limitación en los README. La comparación real se hace contra el modelo en Desktop. |
+| Tarjetas de frase sin texto alternativo; brief; docstring de `download_data.py`; partes obsoletas de este documento; nota de la página 3 sin «under R5b»; RPPI «2015 = 100». | Corregidos. |
+| `contrast.md` F y la página 4 redondean distinto la misma mediana (diferencia de 1 €). | **No se corrige:** la mediana cae en medio euro y cada vía redondea a su manera; las cifras publicadas son las de `verify.py`. |
+| Los JSON de la CSO en `data/ref/` incluyen el nombre y contacto de una persona de la CSO como metadato oficial. | **No se cambia:** es metadato publicado por la CSO y quitarlo rompería los sha256. |
+| El historial de git conserva el nombre completo en la licencia anterior. | **No se cambia:** reescribir el historial es irreversible; decisión de Pablo. |
+| Los rangos de azar salían de 3 barajados. | Ahora 20; algunos enteros cambian en 1 punto. |
+
+El revisor no pudo leer las condiciones de la PSRA (bloqueo de la web), no abrió Desktop, no descargó datos ni revisó línea a línea `profile_raw.py`, `test_pipeline.py`, `synthetic.py` ni el esquema PBIR.
+
 ## 12. Informe: diseño y motivos
 
 (Los README siguen la fase 3: las cifras de resultado van en bloques que genera `verify.py readme --write`; para cambiar una cifra se cambia el dato o el código, nunca el README a mano. Los números en español usan formato español.)
@@ -490,6 +513,6 @@ Comprobación cruzada: 33.043 parejas y 46.440 filas son los que dan los indicad
 | Tema propio mínimo (`IrelandHousing-….json`): solo apaga la franja de botones que el tema base pone en las tablas | Mostraba «Filtro (n)» en el idioma de Desktop y tapaba filas. El esquema no admite la propiedad en el visual | Dejarlo |
 | Texto «qué se puede y qué no se puede afirmar» en la página 2, según §4 | La diferencia con el RPPI no mide por sí sola la composición | — |
 
-Fase 3 (revisión del chat sobre las capturas): el subtítulo de la página 4 cuenta 2015–2025, como la tabla de motivos (antes mezclaba el total de todos los años, que ya está en «Whole download»). La medida `Data Subtitle` es la única que se ha modificado. Las capturas de `docs/screenshots/` van recortadas al lienzo.
+Fase 3 (revisión del chat sobre las capturas): el subtítulo de la página 4 cuenta 2015–2025, como la tabla de motivos (antes mezclaba el total de todos los años, que ya está en «Whole download»). La medida `Data Subtitle` es la única que se ha modificado. Las capturas (hoy en `docs/img/`) van recortadas al lienzo.
 
 No verificado: la información sobre herramientas y el texto alternativo (están en la definición, no se ven en capturas), el informe en vista de lectura o en el servicio, y el contraste de color con un simulador de daltonismo.

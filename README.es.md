@@ -36,10 +36,11 @@ Las ventas que parecen compras en bloque se pueden tratar de tres formas: sin re
 ## Respuesta corta
 
 - Entre 2015 y 2025 **los precios subieron mucho menos en Dublín que en el resto de Irlanda**. Se cumple en la mediana bruta y en el índice de mezcla fija con cada una de las tres reglas, y en el índice de la CSO.
-- **Fuera de Dublín, parte de la subida de la mediana es mezcla:** el índice de mezcla fija subió menos que la mediana bruta con las tres reglas. En Dublín subió algo más que la mediana, y allí el ajuste solo puede fijar la mezcla entre nueva y segunda mano, porque Dublín es un solo condado.
+- **Fuera de Dublín, parte de la subida de la mediana es mezcla:** el índice de mezcla fija subió menos que la mediana bruta con las tres reglas, sumando el IVA a la vivienda nueva y ponderando los estratos por valor. El sentido se mantiene en esas comprobaciones; el tamaño no ([hasta dónde llega](#hasta-dónde-llega-el-efecto-de-la-mezcla)).
+- **En Dublín no se afirma ningún sentido:** con los precios del registro el índice subió algo más que la mediana, pero al sumar el IVA a la vivienda nueva se invierte. Allí el ajuste solo puede fijar la mezcla de nueva y segunda mano, porque Dublín es un único condado.
 - **No se afirma ninguna diferencia entre el índice de mezcla fija y el RPPI:** cuál de los dos queda por encima depende de la regla de bloques.
 
-Las subidas son las de la regla usada (R5b), con el rango de las tres reglas entre paréntesis. Las dos últimas filas dan solo el rango.
+Las subidas son las de la regla usada (R5b), con el rango de las tres reglas entre paréntesis. Las dos últimas filas dan solo el rango. Todas usan los precios del registro, que anota la vivienda nueva sin IVA.
 
 <!-- figures:results -->
 |  | Dublín | Resto de Irlanda |
@@ -58,6 +59,22 @@ Las subidas son las de la regla usada (R5b), con el rango de las tres reglas ent
 En el índice estratificado de 2025 (2015 = 100), con las tres reglas de bloque, Dublín está entre 164,6 y 174,1, puesto 26 de 26 condados con las tres; la mediana de los condados va de 231,9 a 237,6.
 En Leitrim, Longford, Monaghan, Offaly la vivienda nueva y la de segunda mano van juntas (demasiado pocas ventas de un tipo en algún año); están entre los 6 condados con menos ventas incluidas en 2025 (de 405 a 732). Su puesto no debe leerse como un hallazgo, incluido el primer puesto de Longford con R5b.
 <!-- /figures:counties -->
+
+### Hasta dónde llega el efecto de la mezcla
+
+La diferencia entre el índice de mezcla fija y la mediana bruta depende de cómo se construya. Estas comprobaciones no se usan en el resto del informe; las dos últimas filas muestran cuánta más vivienda nueva que de segunda mano deja fuera la regla de bloques.
+
+<!-- figures:robustness -->
+|  | Dublín | Resto de Irlanda |
+| --- | --- | --- |
+| Estratificado frente a mediana bruta, precios del registro (puntos, tres reglas) | de 1,4 a 1,8 por encima | de 13,4 a 17,6 por debajo |
+| Lo mismo con un 13,5 % de IVA sumado a la vivienda nueva (tres reglas) | de 0,3 a 4,3 por debajo | de 18,7 a 25,3 por debajo |
+| Lo mismo con estratos ponderados por valor, precios del registro (R5b) | 1,7 por encima | 21,4 por debajo |
+| Subida de la mediana bruta con IVA sumado (R5b) | +65,8 % | +146,0 % |
+| Subida del estratificado con ponderación por valor (R5b) | +65,4 % | +116,0 % |
+| Parte de la vivienda nueva que R5b deja fuera, 2015–2025 | 14,6 % | 8,6 % |
+| Parte de la de segunda mano que R5b deja fuera, 2015–2025 | 7,3 % | 2,8 % |
+<!-- /figures:robustness -->
 
 ### Con cada regla de ventas en bloque
 
@@ -198,16 +215,19 @@ Los datos se transforman en Power Query. `dim_source` no tiene relaciones. Los p
 ### Ventas en bloque
 
 - R5b deja fuera los grupos de ventas con la misma fecha, precio y condado, por el juicio de que muchas son compras en bloque en las que el registro puede mostrar en cada dirección un total o un precio repartido. No está verificado: el registro no marca las ventas en bloque y no se ha revisado a mano ninguna muestra. La mayoría de las filas que excluye son de segunda mano con precios que podría tener una sola vivienda, así que también quedan fuera algunas coincidencias normales.
-- **Por qué R5b y no R5.** La regla más estricta, R5, deja fuera también los grupos de exactamente 2. El azar por sí solo produciría la mayoría (tabla de abajo), sobre todo a precios redondos, así que inferimos que R5 quitaría sobre todo ventas normales. R5b quita solo los grupos de 3 o más, y la mayoría de sus filas superan lo que da el azar. Entendemos que esos grupos son sobre todo compras de carteras u otras compras de varias viviendas, que el índice de la CSO, limitado a compras de hogares, tampoco incluye.
-- **Hasta dónde llega ese motivo.** El último paso es un juicio, no algo que muestre el registro: no dice quién compra. Muchos grupos de exactamente 3 podrían ser coincidencias, y algunos grupos pueden ser viviendas nuevas vendidas a hogares al mismo precio el mismo día, que el índice sí incluye. La estimación supone que, dentro de un condado, mes y estado de la vivienda, es arbitrario qué precio cae en qué día. Los rangos de abajo abarcan dos formas de calcularlo: barajar todas las ventas, o apartar antes las ventas en grupos de 3 o más.
+- **Por qué R5b y no R5.** La regla más estricta, R5, deja fuera también los grupos de exactamente 2. El azar por sí solo produciría la mayoría (tabla de abajo), sobre todo a precios redondos, así que inferimos que R5 quitaría sobre todo ventas normales. R5b quita solo los grupos de 3 o más, y la mayoría de sus filas superan lo que da el azar. Entendemos que esos grupos son sobre todo carteras compradas por empresas, fondos u organismos públicos. El índice de la CSO cubre solo compras de hogares, así que esas compras quedan fuera de él.
+- **Hasta dónde llega ese motivo.** El último paso es un juicio, no algo que muestre el registro: no dice quién compra. La compra de varias viviendas por un hogar sí cuenta en el índice de la CSO. Muchos grupos de exactamente 3 podrían ser coincidencias, y algunos grupos pueden ser viviendas nuevas vendidas a hogares al mismo precio el mismo día. Además, R5b pesa más sobre la vivienda nueva que sobre la de segunda mano ([tabla](#hasta-dónde-llega-el-efecto-de-la-mezcla)).
+- **En contra.** Las parejas en las que ningún precio es redondo se comportan de otra forma: apartando del barajado los grupos de 3 o más, el azar explica solo una pequeña parte, lo que indica que muchas no son coincidencias. R5b las conserva.
+- **Sobre la estimación.** Supone que, dentro de un condado, mes y estado de la vivienda, es arbitrario qué precio cae en qué día. Los rangos de abajo abarcan dos formas de calcularlo: barajar todas las ventas, o apartar antes las ventas en grupos de 3 o más. La primera deja que los grupos grandes alimenten el azar y por eso lo sobrestima, en algunas filas por encima de lo observado.
 - Como los datos no resuelven la elección, las diferencias con la mediana bruta y con el RPPI solo se publican como rango de las tres reglas.
 
 <!-- figures:chance -->
 | Mismo día, precio y condado | En los datos | Esperable por azar |
 | --- | --- | --- |
 | Grupos de exactamente 2, ambos precios redondos | 28.921 | entre el 84 % y el 98 % |
+| Grupos de exactamente 2, ningún precio redondo | 2.900 | entre el 20 % y el 103 % |
 | Grupos de exactamente 2 | 33.043 | entre el 79 % y el 99 % |
-| Grupos de exactamente 3 | 4.524 | entre el 50 % y el 94 % |
+| Grupos de exactamente 3 | 4.524 | entre el 49 % y el 93 % |
 | Filas en grupos de 3 o más | 46.440 | entre el 17 % y el 47 % |
 <!-- /figures:chance -->
 
@@ -217,31 +237,33 @@ Para cada estrato (condado × nueva o segunda mano) y año se toma la mediana de
 
 ### Contraste con el índice oficial
 
-Las series del RPPI usadas son "Dublin - all residential properties" y "National excluding Dublin - all residential properties" (tabla HPM09). El valor anual es la media de los doce valores mensuales, con 2015 = 100.
+Las series del RPPI usadas son "Dublin - all residential properties" y "National excluding Dublin - all residential properties" (tabla HPM09). El valor anual es la media de los doce valores mensuales. La base de la CSO es 2015 = 100 y las series no se rebasan.
 
-- **Mezcla fija frente a mediana bruta** es el efecto de la mezcla observable (condado y nueva o segunda mano).
+- **Mezcla fija frente a mediana bruta** es cuánto se mueve de forma distinta la mediana al fijar con este método la mezcla de condado y de nueva o segunda mano. No es una medida única del efecto de la mezcla: el tamaño cambia con las ponderaciones y con el IVA.
 - **Mezcla fija frente a RPPI** es lo que queda: cosas que el registro no anota, diferencias de ámbito y de método y el tratamiento de las ventas en bloque.
 
 Los recuentos y las medianas del registro se contrastaron además con las tablas de transacciones de la CSO. Las tablas están en `docs/contrast.md` (en inglés); qué explicaciones se sostienen se analiza en `docs/estado_proyecto.md`. Los bloques A a E de ese fichero solo quitan duplicados exactos y filas Not Full Market Price; el bloque F aplica las reglas anteriores y pone las medianas con las tres reglas junto a las de la CSO, para todos los compradores y para hogares. No decide qué regla es la correcta.
 
 ## Limitaciones
 
-Se puede decir: cómo cambió la mediana de las ventas incluidas en Dublín, en el resto del país y en cada condado; cómo cambió el RPPI oficial en Dublín y en el país sin Dublín; y cuánto difiere el cambio de la mediana al fijar la mezcla de condado y de nueva o segunda mano, como rango de las tres reglas de bloque.
+Se puede decir: cómo cambió la mediana de las ventas incluidas en Dublín, en el resto del país y en cada condado; cómo cambió el RPPI oficial en Dublín y en el país sin Dublín; y que fuera de Dublín la mediana subió más que con la mezcla de condado y de nueva o segunda mano fija.
 
-No se puede decir: si el índice de mezcla fija subió más o menos que el RPPI; que la diferencia con el RPPI sea un efecto composición, porque también difieren la superficie, el tipo de vivienda, la calificación energética, el tipo de comprador y el método de la CSO; por qué subieron los precios; ni nada sobre el precio por metro cuadrado o sobre ámbitos menores que el condado.
+No se puede decir: si el índice de mezcla fija subió más o menos que el RPPI; el tamaño del efecto de la mezcla como cifra única, ni su sentido en Dublín; que la diferencia con el RPPI sea un efecto composición, porque también difieren la superficie, el tipo de vivienda, la calificación energética, el tipo de comprador y el método de la CSO; por qué subieron los precios; ni nada sobre el precio por metro cuadrado o sobre ámbitos menores que el condado.
 
 - El registro no distingue casas de pisos y no tiene un campo de superficie utilizable.
 - No dice quién compró (hogar, empresa u organismo público). El RPPI cubre solo compras de hogares a precio de mercado.
 - Los precios de la vivienda nueva deberían ir sin IVA, con excepciones en los datos, y se usan tal como figuran. Los niveles de precio de la CSO incluyen IVA, así que en vivienda nueva no son comparables.
-- El peso de la vivienda nueva creció, sobre todo fuera de Dublín, y casi toda figura sin IVA. Añadírselo subiría el cambio de la mediana bruta y, con él, el efecto aparente de la mezcla.
+- El peso de la vivienda nueva creció, sobre todo fuera de Dublín, y casi toda figura sin IVA. Esto cambia la subida de la mediana bruta y su diferencia con el índice de mezcla fija.
 - Falta el Eircode en la mayor parte del periodo y las direcciones son texto libre.
 - En Dublín el índice solo fija la mezcla entre nueva y segunda mano; en los condados con los estratos unidos esa mezcla no queda fijada.
 - La regla de ventas en bloque es un juicio no verificado, y el tamaño de las cifras principales depende de ella.
-- El índice pondera los estratos por su número de ventas de 2015. Ponderarlos por valor da una subida menor fuera de Dublín y, por tanto, un efecto de la mezcla mayor; Dublín apenas cambia.
+- El índice pondera los estratos por su número de ventas de 2015. Ponderarlos por valor da una subida menor fuera de Dublín y, por tanto, un efecto de la mezcla mayor.
+- El calendario del modelo acaba el 31 de diciembre de 2026: para usar ventas posteriores hay que ampliarlo en `dim_date` y en `script/verify.py`.
+- La comprobación automática de las cifras de los README mira los bloques de cifras y los dígitos del resto; no revisa los números escritos con letra ni si una frase se sigue de sus cifras.
 - Algunos posibles duplicados no se pueden resolver y se conservan. No se ha revisado a mano una muestra.
 - Los últimos meses del registro están incompletos porque las ventas se declaran después de la escritura.
 - El informe se comprobó con consultas y capturas; el uso interactivo no se probó a mano.
-- Antes de publicar, un agente de Claude aparte, sin el contexto del trabajo, revisó el repositorio. No es una revisión hecha por una persona.
+- Agentes de Claude aparte, sin el contexto del trabajo, revisaron el repositorio dos veces; los hallazgos de la segunda revisión y qué se hizo con cada uno están en `docs/estado_proyecto.md`. No es una revisión hecha por una persona.
 
 ## Abrir y reproducir
 
@@ -305,6 +327,7 @@ Los ficheros publicados son estos:
 - **La PSRA actualiza el registro cada semana.** Una descarga posterior no coincidirá en `PPR-ALL.csv`, **y entonces las cifras pueden ser distintas de las publicadas aquí.** Que este proyecto sepa, la PSRA no ofrece versiones anteriores.
 - La CSO también revisa sus tablas. Un sha256 distinto significa que el editor ha revisado o añadido datos.
 - El pie del informe lleva como texto fijo la fecha de descarga de los ficheros publicados. Con datos más nuevos, la tabla de la página 4 muestra tu fecha y el pie no.
+- Con ficheros distintos de los publicados, `verify.py report` y `verify.py readme` fallan, porque el pie y las cifras de los README son de esos ficheros.
 
 ### 4. Apuntar el modelo a tus datos
 
@@ -338,10 +361,10 @@ git diff --stat docs/expected_metrics.json       # no output: identical to the p
 - No comprueba el dibujo (colores, disposición, etiquetas cortadas): eso se hizo mirando capturas.
 
 <!-- figures:validation -->
-`verify.py compare` compara 2.235 valores del modelo con los calculados desde los datos brutos (0 diferencias en la última exportación, `docs/model_export.json`) y comprueba que detecta 17 errores introducidos a propósito.
+`verify.py compare` compara 2.235 valores del modelo con los calculados desde los datos brutos (0 diferencias en la última exportación, `docs/model_export.json`) y comprueba que detecta 22 errores introducidos a propósito.
 <!-- /figures:validation -->
 
-- Los recuentos por regla de limpieza salen además iguales en un segundo script, `script/profile_raw.py`.
+- `readme` comprueba además que los recuentos por regla de limpieza, la estimación del azar y las comprobaciones del efecto de la mezcla salen iguales en un segundo script, `script/profile_raw.py`, y que la definición del modelo es la de la última exportación.
 - Las filas que eliminan R3 y R3b por separado solo se contrastan entre los dos scripts, porque el modelo recibe los datos después de ambas reglas.
 - Las pruebas de los scripts usan datos sintéticos: `.venv\Scripts\python script\tests\test_pipeline.py` y `.venv\Scripts\python script\tests\test_verify.py`.
 

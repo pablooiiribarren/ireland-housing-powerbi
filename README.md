@@ -36,10 +36,11 @@ Sales that look like bulk purchases can be handled in three ways: no rule, the r
 ## Short answer
 
 - Between 2015 and 2025 **prices rose much less in Dublin than in the rest of Ireland**. This holds for the raw median and for the mix-adjusted index under each of the three rules, and for the CSO's index.
-- **Outside Dublin, part of the rise in the median is mix:** the mix-adjusted index rose less than the raw median under all three rules. In Dublin it rose slightly more than the median, and there the adjustment can only hold the new and second-hand mix, because Dublin is a single county.
+- **Outside Dublin, part of the rise in the median is mix:** the mix-adjusted index rose less than the raw median under all three rules, with VAT added to new homes and with the strata weighted by value. The direction holds in those checks; the size does not ([how far it holds](#how-far-the-mix-effect-holds)).
+- **In Dublin no direction is claimed:** with register prices the index rose slightly more than the median, but adding VAT to new homes turns that round. There the adjustment can only hold the new and second-hand mix, because Dublin is a single county.
 - **No difference between the mix-adjusted index and the RPPI is claimed:** which of the two is higher depends on the bulk-sale rule.
 
-Rises are those of the rule used (R5b), with the range over the three rules in brackets. The last two rows give the range only.
+Rises are those of the rule used (R5b), with the range over the three rules in brackets. The last two rows give the range only. All use register prices, which record new homes without VAT.
 
 <!-- figures:results -->
 |  | Dublin | Rest of Ireland |
@@ -58,6 +59,22 @@ Rises are those of the rule used (R5b), with the range over the three rules in b
 In the 2025 stratified index (2015 = 100), over the three bulk-sale rules, Dublin stands between 164.6 and 174.1, rank 26 of 26 counties under each; the median of the counties runs from 231.9 to 237.6.
 In Leitrim, Longford, Monaghan, Offaly new and second-hand sales are pooled (too few sales of one type in some year); they are among the 6 counties with the fewest included sales in 2025 (405 to 732). Do not read their rank as a finding, including Longford's first place under R5b.
 <!-- /figures:counties -->
+
+### How far the mix effect holds
+
+The gap between the mix-adjusted index and the raw median depends on how it is built. These checks are not used elsewhere in the report; the last two rows show how much more of the new homes than of the second-hand ones the bulk-sale rule leaves out.
+
+<!-- figures:robustness -->
+|  | Dublin | Rest of Ireland |
+| --- | --- | --- |
+| Mix-adjusted against raw median, register prices (points, three rules) | 1.4 to 1.8 above | 13.4 to 17.6 below |
+| The same with 13.5% VAT added to new homes (three rules) | 0.3 to 4.3 below | 18.7 to 25.3 below |
+| The same with strata weighted by value, register prices (R5b) | 1.7 above | 21.4 below |
+| Raw median rise with VAT added (R5b) | +65.8% | +146.0% |
+| Mix-adjusted rise with value weights (R5b) | +65.4% | +116.0% |
+| Share of new homes that R5b leaves out, 2015–2025 | 14.6% | 8.6% |
+| Share of second-hand homes that R5b leaves out, 2015–2025 | 7.3% | 2.8% |
+<!-- /figures:robustness -->
 
 ### Under each bulk-sale rule
 
@@ -198,16 +215,19 @@ The data are transformed in Power Query. `dim_source` has no relationships. Pric
 ### Bulk sales
 
 - R5b leaves out groups of sales with the same date, price and county, on the judgement that many are bulk purchases where the register may show a total or an apportioned price on each address. This is not verified: the register does not mark bulk sales and no sample was checked by hand. Most rows it leaves out are second-hand at prices a single dwelling could have, so some ordinary coincidences are left out too.
-- **Why R5b and not R5.** The stricter rule R5 also leaves out groups of exactly 2. Chance alone would produce most of them (table below), above all at round prices, so we infer that R5 would remove mostly ordinary sales. R5b removes only groups of 3 or more, and most of their rows are more than chance gives. We take those groups to be mainly portfolio or other multi-unit purchases, which the CSO index, covering household purchases only, leaves out too.
-- **How far that reason goes.** The last step is a judgement, not something the register shows: it does not say who bought. Many groups of exactly 3 could be coincidences, and some groups may be new homes sold to households at the same price on the same day, which the index does cover. The estimate assumes that, within a county, month and dwelling status, which price falls on which day is arbitrary. The ranges below run over two ways of doing it: shuffling every sale, or leaving out first the sales in groups of 3 or more.
+- **Why R5b and not R5.** The stricter rule R5 also leaves out groups of exactly 2. Chance alone would produce most of them (table below), above all at round prices, so we infer that R5 would remove mostly ordinary sales. R5b removes only groups of 3 or more, and most of their rows are more than chance gives. We take those groups to be mainly portfolios bought by companies, funds or public bodies. The CSO index covers household purchases only, so such purchases are outside it.
+- **How far that reason goes.** The last step is a judgement, not something the register shows: it does not say who bought. A purchase of several homes by a household does count in the CSO index. Many groups of exactly 3 could be coincidences, and some groups may be new homes sold to households at the same price on the same day. R5b also weighs more on new homes than on second-hand ones ([table](#how-far-the-mix-effect-holds)).
+- **Evidence against.** Pairs where neither price is round look different: with the groups of 3 or more left out of the shuffle, chance explains only a small part of them, which argues that many are not coincidences. R5b keeps them.
+- **About the estimate.** It assumes that, within a county, month and dwelling status, which price falls on which day is arbitrary. The ranges below run over two ways of doing it: shuffling every sale, or leaving out first the sales in groups of 3 or more. The first lets large groups feed chance and so overstates it, in some rows beyond what is observed.
 - Because the choice is not settled by the data, differences with the raw median and with the RPPI are published only as ranges over the three rules.
 
 <!-- figures:chance -->
 | Same date, price and county | In the data | Expected by chance |
 | --- | --- | --- |
 | Groups of exactly 2, both prices round | 28,921 | 84% to 98% |
+| Groups of exactly 2, neither price round | 2,900 | 20% to 103% |
 | Groups of exactly 2 | 33,043 | 79% to 99% |
-| Groups of exactly 3 | 4,524 | 50% to 94% |
+| Groups of exactly 3 | 4,524 | 49% to 93% |
 | Rows in groups of 3 or more | 46,440 | 17% to 47% |
 <!-- /figures:chance -->
 
@@ -217,31 +237,33 @@ For each stratum (county × new or second-hand) and year, the median of the incl
 
 ### Comparison with the official index
 
-The RPPI series used are "Dublin - all residential properties" and "National excluding Dublin - all residential properties" (table HPM09). The annual value is the mean of the twelve monthly values, with 2015 = 100.
+The RPPI series used are "Dublin - all residential properties" and "National excluding Dublin - all residential properties" (table HPM09). The annual value is the mean of the twelve monthly values. The CSO's base is 2015 = 100 and the series are not rebased.
 
-- **Mix-adjusted against raw median** is the effect of observable mix (county and new or second-hand).
+- **Mix-adjusted against raw median** is how far the median moves differently once county and new or second-hand mix is held fixed with this method. It is not a unique measure of the effect of mix: the size changes with the weights and with VAT.
 - **Mix-adjusted against RPPI** is what is left: things the register does not record, differences in scope and method, and the handling of bulk sales.
 
 Register counts and medians were also checked against the CSO transaction tables. The tables are in `docs/contrast.md`; which explanations hold is discussed in `docs/estado_proyecto.md` (in Spanish). Blocks A to E of that file only remove exact duplicates and Not Full Market Price rows; block F applies the rules above and sets the medians under the three rules beside the CSO's, for all buyers and for households. It does not settle which rule is right.
 
 ## Limitations
 
-What can be said: how the median of included sales changed in Dublin, in the rest of the country and in each county; how the official RPPI changed in Dublin and in the country without Dublin; and how much the change in the median differs once the county and new or second-hand mix is held fixed, as a range over the three bulk-sale rules.
+What can be said: how the median of included sales changed in Dublin, in the rest of the country and in each county; how the official RPPI changed in Dublin and in the country without Dublin; and that outside Dublin the median rose more than it did with the county and new or second-hand mix held fixed.
 
-What cannot be said: whether the mix-adjusted index rose more or less than the RPPI; that the difference with the RPPI is a composition effect, since size, dwelling type, energy rating, type of buyer and the CSO's method also differ; why prices rose; or anything about price per square metre or areas smaller than a county.
+What cannot be said: whether the mix-adjusted index rose more or less than the RPPI; the size of the effect of mix as a single figure, or its direction in Dublin; that the difference with the RPPI is a composition effect, since size, dwelling type, energy rating, type of buyer and the CSO's method also differ; why prices rose; or anything about price per square metre or areas smaller than a county.
 
 - The register does not distinguish houses from apartments and has no usable floor area.
 - It does not say who bought (household, company or public body). The RPPI covers household purchases at market price only.
 - Prices of new homes are meant to exclude VAT, with exceptions in the data, and are used as registered. CSO price levels include VAT, so they are not comparable for new homes.
-- The share of new homes grew, most outside Dublin, and almost all are recorded without VAT. Adding it would raise the change in the raw median and with it the apparent effect of mix.
+- The share of new homes grew, most outside Dublin, and almost all are recorded without VAT. This changes the raw median rise and its gap to the mix-adjusted index.
 - Eircode is missing for most of the period and addresses are free text.
 - In Dublin the index only holds the new and second-hand mix fixed; in the counties with pooled strata that mix is not held fixed.
 - The bulk-sale rule is an unverified judgement and the size of the headline figures depends on it.
-- The index weights strata by their number of sales in 2015. Weighting them by value gives a smaller rise outside Dublin and so a larger effect of mix; Dublin barely changes.
+- The index weights strata by their number of sales in 2015. Weighting them by value gives a smaller rise outside Dublin and so a larger effect of mix.
+- The calendar of the model ends on 31 December 2026: to use later sales it has to be extended in `dim_date` and in `script/verify.py`.
+- The automatic check of the README figures looks at the figure blocks and at digits elsewhere; it does not check numbers written in words or whether a sentence follows from its figures.
 - Some possible duplicates cannot be resolved and are kept. No sample was checked by hand.
 - The latest months of the register are incomplete because sales are declared after closing.
 - The report was checked with queries and screenshots; interactive use was not tested by hand.
-- Before publication a separate Claude agent, without the context of the work, reviewed the repository. This is not a review by a person.
+- Separate Claude agents, without the context of the work, reviewed the repository twice; the findings of the second review and what was done about each are in `docs/estado_proyecto.md`. This is not a review by a person.
 
 ## Open and reproduce
 
@@ -305,6 +327,7 @@ The published files are these:
 - **The PSRA updates the register every week.** A download made later will not match `PPR-ALL.csv`, **and the figures may then differ from the ones published here.** Previous versions are not offered by the PSRA as far as this project knows.
 - The CSO revises its tables too. A different sha256 means the publisher revised or added data.
 - The report footer carries the download date of the published files as fixed text. With newer data, the table on page 4 shows your date and the footer does not.
+- With files other than the published ones, `verify.py report` and `verify.py readme` fail, because the footer and the figures of the READMEs belong to those files.
 
 ### 4. Point the model to your copy of the data
 
@@ -338,10 +361,10 @@ git diff --stat docs/expected_metrics.json       # no output: identical to the p
 - It does not check drawing (colours, layout, truncated labels): that was done by looking at screenshots.
 
 <!-- figures:validation -->
-`verify.py compare` compares 2,235 values from the model with the ones computed from the raw data (0 differences in the last export, `docs/model_export.json`) and checks that it detects 17 errors injected on purpose.
+`verify.py compare` compares 2,235 values from the model with the ones computed from the raw data (0 differences in the last export, `docs/model_export.json`) and checks that it detects 22 errors injected on purpose.
 <!-- /figures:validation -->
 
-- The counts per cleaning rule also come out the same in a second script, `script/profile_raw.py`.
+- `readme` also checks that the counts per cleaning rule, the chance estimate and the checks on the mix effect come out the same in a second script, `script/profile_raw.py`, and that the model definition is the one of the last export.
 - The rows removed by R3 and R3b separately are only checked between the two scripts, because the model receives the data after both rules.
 - Tests of the scripts use synthetic data: `.venv\Scripts\python script\tests\test_pipeline.py` and `.venv\Scripts\python script\tests\test_verify.py`.
 

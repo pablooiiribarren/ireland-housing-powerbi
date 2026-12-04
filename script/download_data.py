@@ -26,7 +26,7 @@ Usage
   python script/download_data.py --ppr-file X    # register a PPR-ALL.zip downloaded by hand
   python script/download_data.py --skip-cso      # PPR only; keeps the CSO entries of the manifest
   python script/download_data.py --verify-only   # re-hash local files against the manifest
-Only the Python standard library is used.
+Needs the packages of requirements.txt (common.py imports pandas).
 """
 from __future__ import annotations
 

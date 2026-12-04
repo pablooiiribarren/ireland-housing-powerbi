@@ -49,7 +49,7 @@ def vat_aware_round(price: pd.Series, status: pd.Series) -> pd.Series:
     return ((status == "second-hand") & (price % 1000 == 0)) | ((status == "new") & new_round)
 
 
-def chance_estimate(d: pd.DataFrame, reps: int = 3, seed: int = 100) -> dict:
+def chance_estimate(d: pd.DataFrame, reps: int = 20, seed: int = 100) -> dict:
     """Same-date, same-price, same-county groups in the data and as expected by chance. Prices are shuffled
     within county x month x dwelling status, keeping their round / not round class. "all" shuffles every
     row; "without_3plus" first takes out the rows of observed groups of 3 or more. Second route of the
@@ -64,7 +64,8 @@ def chance_estimate(d: pd.DataFrame, reps: int = 3, seed: int = 100) -> dict:
         g = t.groupby(keys).agg(n=("round", "size"), rounds=("round", "sum"), addrs=("addr_norm", "nunique"))
         g = g[(g["n"] >= 2) & (g["addrs"] >= 2)]
         two = g["n"] == 2
-        return {"round_pairs": int((two & (g["rounds"] == 2)).sum()), "pairs": int(two.sum()),
+        return {"round_pairs": int((two & (g["rounds"] == 2)).sum()),
+                "not_round_pairs": int((two & (g["rounds"] == 0)).sum()), "pairs": int(two.sum()),
                 "groups_of_3": int((g["n"] == 3).sum()), "rows_3plus": int(g.loc[g["n"] >= 3, "n"].sum())}
 
     size = d.groupby(keys)["round"].transform("size")
@@ -84,6 +85,52 @@ def chance_estimate(d: pd.DataFrame, reps: int = 3, seed: int = 100) -> dict:
                 total[k] += v
         result[name] = {k: v / reps for k, v in total.items()}
     return result
+
+
+def robustness_estimate(d: pd.DataFrame, merged: set, years: list) -> dict:
+    """Second route of the sensitivities of verify.py: rises with 13.5% VAT added to new homes under the three
+    bulk rules, the stratified rise with value weights (rule R5b) and the share of new and second-hand sales
+    that R5b leaves out. d: county, description, year, price, nfmp, bulk_r5b, bulk_r5 (after R3 and R3b)."""
+    base, last = years[0], years[-1]
+    d = d[d["year"].isin(years) & ~d["nfmp"].fillna(False).astype(bool) & (d["price"] >= 25_000)].copy()
+    d["status"] = dwelling_status(d["description"])
+    d["area"] = np.where(d["county"] == "Dublin", "Dublin", "Rest of Ireland")
+    d["stratum"] = d["county"] + "|" + np.where(d["county"].isin(merged), "All", d["status"].astype(str))
+    d["with_vat"] = d["price"] * np.where(d["status"] == "new", 1.135, 1.0)
+
+    def change(t: pd.DataFrame, column: str, by_value: bool = False):
+        by = t[t["year"].isin([base, last])].groupby(["stratum", "year"])[column]
+        med = by.median().unstack()
+        weight = (by.sum() if by_value else by.size()).unstack()[base]
+        used = weight.dropna().index
+        whole = t.groupby("year")[column].median()
+        index = float((weight[used] * med.loc[used, last] / med.loc[used, base]).sum() / weight[used].sum())
+        return float(whole[last] / whole[base] - 1), index - 1
+
+    out = {}
+    for area in ("Dublin", "Rest of Ireland"):
+        mine = d[d["area"] == area]
+        result = {"vat": {}}
+        for rule, flag in (("none", None), ("R5b", "bulk_r5b"), ("R5", "bulk_r5")):
+            kept = mine if flag is None else mine[~mine[flag]]
+            raw, strat = change(kept, "with_vat")
+            result["vat"][rule] = {"median_change": raw, "stratified_change": strat}
+        result["value_weighted_change"] = change(mine[~mine["bulk_r5b"]], "price", by_value=True)[1]
+        result["bulk_share"] = {name: float(100 * mine.loc[mine["status"] == key, "bulk_r5b"].mean())
+                                for name, key in (("New", "new"), ("Second-hand", "second-hand"))}
+        out[area] = result
+    return out
+
+
+def merged_strata(d: pd.DataFrame, years: list, smallest: int = 30) -> set:
+    """Counties where new or second-hand has under `smallest` included sales in some year."""
+    inc = d[d["year"].isin(years) & ~d["nfmp"].fillna(False).astype(bool) & (d["price"] >= 25_000) & ~d["bulk_r5b"]]
+    status = dwelling_status(inc["description"])
+    counties = sorted(d["county"].unique())
+    cells = inc.groupby([inc["county"], status, inc["year"]]).size()
+    full = pd.MultiIndex.from_product([counties, ["new", "second-hand"], years])
+    cells = cells.reindex(full, fill_value=0)
+    return {c for c in counties if (cells.loc[c] < smallest).any()}
 
 
 def bulk_diagnostics(df: pd.DataFrame, bulk: pd.DataFrame, exact_excess: pd.Series) -> tuple[str, dict]:
@@ -409,7 +456,8 @@ def profile(csv_path: Path, today: dt.date) -> tuple[str, dict]:
            .reindex(df.index, fill_value=False).astype(bool))
     deduped = df[~exact_excess_mask & ~r3b]
     S["chance"] = chance = chance_estimate(deduped)
-    names = {"round_pairs": "groups of exactly 2, both prices round", "pairs": "groups of exactly 2",
+    names = {"round_pairs": "groups of exactly 2, both prices round",
+             "not_round_pairs": "groups of exactly 2, neither price round", "pairs": "groups of exactly 2",
              "groups_of_3": "groups of exactly 3", "rows_3plus": "rows in groups of 3 or more"}
     chance_table = [{"": names[k], "observed": f"{v:,}",
                      "by chance, all rows shuffled": f"{chance['all'][k]:,.0f}",
@@ -418,8 +466,15 @@ def profile(csv_path: Path, today: dt.date) -> tuple[str, dict]:
     diag_body += ("\n\n### Groups expected by chance\n"
                   "Records after R3 and R3b. Groups: same date, price and county with different addresses. "
                   "Prices are shuffled among the records of the same county, month and dwelling status "
-                  "(mean of 3 shuffles). This assumes that, within a county, month and status, which price "
+                  "(mean of 20 shuffles). This assumes that, within a county, month and status, which price "
                   "falls on which day is arbitrary.\n\n" + md_table(pd.DataFrame(chance_table), index=False))
+    group = deduped.groupby(["sale_date", "price", "county"])
+    size, addrs = group["row_id"].transform("size"), group["addr_norm"].transform("nunique")
+    flagged = deduped.assign(year=deduped["sale_date"].dt.year, bulk_r5b=(size >= 3) & (addrs >= 2),
+                             bulk_r5=(size >= 2) & (addrs >= 2))
+    years = list(range(2015, 2026))
+    if {2015, 2025} <= set(flagged["year"].dropna()) and (flagged["county"] == "Dublin").any():
+        S["robustness"] = robustness_estimate(flagged, merged_strata(flagged, years), years)
     out.append(section("8b. Bulk-sale diagnostics", diag_body))
 
     # ---- 9. Extreme prices -------------------------------------------------

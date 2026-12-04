@@ -691,21 +691,68 @@
   "chance": {
     "observed": {
       "round_pairs": 28921,
+      "not_round_pairs": 2900,
       "pairs": 33043,
       "groups_of_3": 4524,
       "rows_3plus": 46440
     },
     "all": {
-      "round_pairs": 28285.666666666668,
-      "pairs": 32762.0,
-      "groups_of_3": 4265.666666666667,
-      "rows_3plus": 21822.0
+      "round_pairs": 28358.15,
+      "not_round_pairs": 3007.6,
+      "pairs": 32812.6,
+      "groups_of_3": 4214.5,
+      "rows_3plus": 21765.75
     },
     "without_3plus": {
-      "round_pairs": 24366.333333333332,
-      "pairs": 26103.0,
-      "groups_of_3": 2253.0,
-      "rows_3plus": 7840.666666666667
+      "round_pairs": 24325.2,
+      "not_round_pairs": 574.0,
+      "pairs": 26054.5,
+      "groups_of_3": 2205.9,
+      "rows_3plus": 7661.25
+    }
+  },
+  "robustness": {
+    "Dublin": {
+      "vat": {
+        "none": {
+          "median_change": 0.783928142857143,
+          "stratified_change": 0.7407774958072344
+        },
+        "R5b": {
+          "median_change": 0.6583747762852405,
+          "stratified_change": 0.6556220774603514
+        },
+        "R5": {
+          "median_change": 0.6483870967741936,
+          "stratified_change": 0.6457416678807735
+        }
+      },
+      "value_weighted_change": 0.6541989459856083,
+      "bulk_share": {
+        "New": 14.631690810448012,
+        "Second-hand": 7.334068947069248
+      }
+    },
+    "Rest of Ireland": {
+      "vat": {
+        "none": {
+          "median_change": 1.537878787878788,
+          "stratified_change": 1.2844183878461468
+        },
+        "R5b": {
+          "median_change": 1.4596182085168867,
+          "stratified_change": 1.237395087804129
+        },
+        "R5": {
+          "median_change": 1.4094219591836734,
+          "stratified_change": 1.222096716556571
+        }
+      },
+      "value_weighted_change": 1.1604746443534077,
+      "bulk_share": {
+        "New": 8.570146784617757,
+        "Second-hand": 2.7512196865450256
+      }
     }
   },
   "extremes": {

@@ -165,7 +165,7 @@ def export_like(E: dict) -> dict:
                          "n_r5b": v["R5b"]["n"], "median_r5b": v["R5b"]["median"], "n_r5": v["R5"]["n"],
                          "median_r5": v["R5"]["median"]} for a, ys in E["sensitivity"].items()
                         for y, v in ys.items()],
-        **{k: v for k, v in verify.expected_tables(E).items() if k.startswith("report_")},
+        **{k: v for k, v in verify.expected_tables(E).items() if k.startswith("report_") or k == "tables"},
     }
 
 
@@ -174,6 +174,10 @@ def row(export: dict, table: str, **keys) -> dict:
 
 
 def part2(E: dict) -> None:
+    # a source row and a table count, so that every injected error has something to change
+    E["report"].setdefault("sources", [{"sort_order": 1, "source": "s", "attribution": "a", "licence": "l",
+                                        "downloaded": "d"}])
+    E.setdefault("tables", {"dim_date": 1})
     good = export_like(E)
     diffs, n = verify.compare(E, good)
     check("compare: correct export passes", not diffs and n > 100, f"{len(diffs)} diffs, {n} values {diffs[:2]}")
@@ -223,7 +227,7 @@ EXPECTED_TEXT = {
                 "rank 2 of 3 counties under each; median of the counties 112.0 to 112.0.",
     "pooled_counties": "* Cork: new and second-hand sales are pooled (too few sales of one type in some year). "
                        "All are among the 2 counties with the fewest included sales in 2016 (4 to 4). "
-                       "Do not read their rank as a finding, including Cork's first place.",
+                       "Do not read their rank as a finding, including Cork's first place under R5b.",
     "data": "25 of 30 register records from 2015–2016 enter the price measures. Mix-adjusted rise by bulk-sale "
             "rule: Dublin +12.0% to +12.0%, rest +11.6% to +27.1%.",
     "pooled": "New and second-hand sales are pooled in Cork (too few sales of one type in some year).",
@@ -282,7 +286,7 @@ def part3(E: dict) -> None:
         + [f"{m}_{r}" for m in ("raw", "adj", "gap") for r in ("none", "r5b", "r5")]), sorted(row_))
     labels = sorted(x["exclusion_label"] for x in verify.report_tables(E)["report_reasons"])
     check("reason labels carry the euro sign", labels
-          == ["Below €25,000", "Bulk sale (R5b)", "Included", "Not full market price"], labels)
+          == ["Below €25,000", "Included", "Not full market price", "Probable bulk sale (R5b)"], labels)
     inside = verify.compute(register(), rppi_doc(), years=[2015], min_n=0)["report"]["texts"]["data"]
     # by hand, 2015 only: Dublin 5 of 6 records included, the rest 7 of 7
     check("data subtitle counts the report years only",
@@ -346,9 +350,9 @@ def part5(E: dict) -> None:
                            "downloaded_at_utc": "2026-12-04T00:00:00+00:00", "sha256": "def"}]}
     E["tables"] = {"fact_sale": 819668, "fact_rppi": 4560, "fact_cso_transactions": 3744, "dim_date": 8035,
                    "dim_geography": 26, "dim_property": 2, "dim_rppi_series": 20, "dim_source": 3}
-    E["chance"] = {"observed": {"round_pairs": 2000, "pairs": 4000, "groups_of_3": 100, "rows_3plus": 1000},
-                   "all": {"round_pairs": 1960, "pairs": 3960, "groups_of_3": 94, "rows_3plus": 470},
-                   "without_3plus": {"round_pairs": 1680, "pairs": 3160, "groups_of_3": 50, "rows_3plus": 170}}
+    E["chance"] = {"observed": {"not_round_pairs": 100, "round_pairs": 2000, "pairs": 4000, "groups_of_3": 100, "rows_3plus": 1000},
+                   "all": {"not_round_pairs": 104, "round_pairs": 1960, "pairs": 3960, "groups_of_3": 94, "rows_3plus": 470},
+                   "without_3plus": {"not_round_pairs": 21, "round_pairs": 1680, "pairs": 3160, "groups_of_3": 50, "rows_3plus": 170}}
 
     def readme(lang):
         blocks = verify.readme_blocks(E, manifest, lang)
@@ -497,7 +501,7 @@ def part8() -> None:
              sale(3, 1, 100500, "f"), sale(3, 1, 100500, "g"),                           # a pair, not round
              sale(4, 1, 300000, "h"), sale(4, 1, 300000, "h")]                           # one address: not a group
     got = verify.chance_groups(fixed, reps=2)
-    observed = {"pairs": 2, "round_pairs": 1, "groups_of_3": 1, "rows_3plus": 3}
+    observed = {"pairs": 2, "round_pairs": 1, "not_round_pairs": 1, "groups_of_3": 1, "rows_3plus": 3}
     check("chance: observed groups", got["observed"] == observed, got["observed"])
     check("chance: unchanged when every price in a month is equal", got["all"] == observed, got["all"])
     check("chance: groups of 3+ left out of the second variant",
@@ -512,9 +516,9 @@ def part8() -> None:
     if not hasattr(verify, "chance_agreement"):
         check("chance: agreement check exists", False)
         return
-    base = {"observed": {"pairs": 100, "round_pairs": 80, "groups_of_3": 10, "rows_3plus": 40},
-            "all": {"pairs": 98, "round_pairs": 78, "groups_of_3": 9, "rows_3plus": 18},
-            "without_3plus": {"pairs": 80, "round_pairs": 67, "groups_of_3": 5, "rows_3plus": 7}}
+    base = {"observed": {"pairs": 100, "round_pairs": 80, "not_round_pairs": 5, "groups_of_3": 10, "rows_3plus": 40},
+            "all": {"pairs": 98, "round_pairs": 78, "not_round_pairs": 5, "groups_of_3": 9, "rows_3plus": 18},
+            "without_3plus": {"pairs": 80, "round_pairs": 67, "not_round_pairs": 1, "groups_of_3": 5, "rows_3plus": 7}}
     check("chance: two equal routes agree", verify.chance_agreement(base, base) == [])
     near = {**base, "all": {**base["all"], "pairs": 98.9}}
     check("chance: under 1 point apart is agreement", verify.chance_agreement(base, near) == [])
@@ -524,6 +528,61 @@ def part8() -> None:
     check("chance: injected difference in an observed count is caught",
           any("observed" in p for p in verify.chance_agreement(base, other)))
     check("chance: a missing second route is caught", verify.chance_agreement(base, None) != [])
+
+
+def part9(tmp: Path) -> None:
+    """Fixes from the second review: sensitivities worked out by hand, agreement, model hash."""
+    needed = ("robustness", "robustness_agreement", "rules_agreement", "model_hash")
+    missing = [n for n in needed if not hasattr(verify, n)]
+    if missing:
+        check("review fixes exist", False, str(missing))
+        return
+
+    def sale(area, county, status, year, price, bulk=False):
+        return {"area": area, "county": county, "status": status, "year": year, "price": float(price),
+                "nfmp": False, "below": False, "bulk_r5": bulk, "bulk_r5b": bulk, "included": not bulk}
+
+    cork = [sale("Rest of Ireland", "Cork", s, y, p) for s, y, p in
+            (("Second-hand", 2015, 100), ("Second-hand", 2015, 100), ("New", 2015, 200),
+             ("Second-hand", 2025, 150), ("Second-hand", 2025, 150), ("New", 2025, 400), ("New", 2025, 400))]
+    cork.append(sale("Rest of Ireland", "Cork", "New", 2025, 999, bulk=True))
+    dublin = [sale("Dublin", "Dublin", s, y, p) for s, y, p in
+              (("Second-hand", 2015, 100), ("New", 2015, 100), ("Second-hand", 2025, 200), ("New", 2025, 100))]
+    got = verify.robustness(cork + dublin, set(), [2015, 2025])
+    rest, dub = got["Rest of Ireland"], got["Dublin"]
+    close = lambda a, b: abs(a - b) < 1e-9
+    check("VAT: raw median rise with 13.5% on new homes", close(rest["vat"]["R5b"]["median_change"], 2.02)
+          and close(dub["vat"]["R5b"]["median_change"], 156.75 / 106.75 - 1), got)
+    check("VAT: a stratum ratio does not change", close(rest["vat"]["R5b"]["stratified_change"], 2 / 3), rest)
+    check("VAT: with no rule the bulk sale counts", rest["vat"]["none"]["median_change"] > 2.02, rest)
+    check("value weights", close(rest["value_weighted_change"], 0.75) and close(dub["value_weighted_change"], 0.5), got)
+    check("bulk share by dwelling status", rest["bulk_share"] == {"New": 25.0, "Second-hand": 0.0}, rest)
+
+    check("two equal routes of the sensitivities agree", verify.robustness_agreement(got, got) == [])
+    other = json.loads(json.dumps(got))
+    other["Dublin"]["vat"]["R5"]["median_change"] += 0.001
+    check("an injected difference in a sensitivity is caught", len(verify.robustness_agreement(got, other)) == 1)
+    check("a missing second route is caught", verify.robustness_agreement(got, None) != [])
+
+    rows = {"removed_R3": 3, "removed_R3b": 1,
+            "reason_all_years": {"Not full market price": 5, "Bulk sale (R5b)": 4, "Below EUR 25,000": 2}}
+    seq = {"R1 x": 0, "R3 exact": 3, "R3b near": 1, "R4 NFMP": 5, "R5b bulk": 4, "R6c price": 2}
+    check("rule counts of the two scripts agree", verify.rules_agreement(rows, seq) == [])
+    check("a different rule count is caught", len(verify.rules_agreement(rows, {**seq, "R4 NFMP": 6})) == 1)
+
+    model = tmp / "model" / "tables"
+    model.mkdir(parents=True)
+    (model / "t.tmdl").write_bytes(b"measure a = 1\n")
+    first = verify.model_hash(model.parent)
+    (model / "t.tmdl").write_bytes(b"measure a = 1\r\n")
+    check("model hash ignores line endings", verify.model_hash(model.parent) == first)
+    (model / "t.tmdl").write_bytes(b"measure a = 2\n")
+    check("model hash changes with a measure", verify.model_hash(model.parent) != first)
+
+    names = " ".join(verify.injected_errors())
+    check("errors are injected into every report table too",
+          all(w in names for w in ("area figure", "rules table", "reason count", "source row", "row count of a table")),
+          names)
 
 
 def main() -> int:
@@ -544,6 +603,8 @@ def main() -> int:
                 part5(E)
                 part7()
                 part8()
+                with tempfile.TemporaryDirectory() as t:
+                    part9(Path(t))
                 with tempfile.TemporaryDirectory() as t:
                     part6(Path(t))
             except Exception as e:  # noqa: BLE001

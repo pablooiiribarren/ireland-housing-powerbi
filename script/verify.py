@@ -60,7 +60,7 @@ STATUS = {
 ADDRESS_CHARS = frozenset("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZÁÉÍÓÚ")
 REASONS = ("Included", "Not full market price", "Bulk sale (R5b)", "Below EUR 25,000")
 # what the report shows (dim column fact_sale[exclusion_label]); the query's own value stays as it is
-REASON_LABELS = {"Below EUR 25,000": "Below €25,000"}
+REASON_LABELS = {"Below EUR 25,000": "Below €25,000", "Bulk sale (R5b)": "Probable bulk sale (R5b)"}
 AREAS = ("Dublin", "Rest of Ireland", "Ireland")
 RPPI_SERIES = {
     "Dublin": "Dublin - all residential properties",
@@ -168,9 +168,83 @@ def rppi_annual(doc: dict) -> dict[tuple[str, int], float]:
     return {k: sum(v) / len(v) for k, v in months.items() if len(v) == 12}
 
 
+# ------------------------------------------------------------ sensitivities published beside the results
+VAT_NEW = 1.135       # VAT added to new homes, which the register records without it
+
+
+def robustness(sales: list[dict], merged: set[str], years: list[int]) -> dict:
+    """Per area: rises with VAT added to new homes (three rules), the stratified rise with value weights
+    instead of counts (main rule), and the share of new and second-hand sales that R5b leaves out."""
+    base, last = BASE_YEAR, years[-1]
+    inside = [s for s in sales if s["year"] in set(years) and not s["nfmp"] and not s["below"]]
+    out: dict = {}
+    for area in ("Dublin", "Rest of Ireland"):
+        mine = [s for s in inside if s["area"] == area]
+        result: dict = {"vat": {}}
+        for rule, flag in (("none", None), ("R5b", "bulk_r5b"), ("R5", "bulk_r5")):
+            kept = [s for s in mine if flag is None or not s[flag]]
+            for vat in ((True, False) if rule == "R5b" else (True,)):
+                prices: dict = defaultdict(list)
+                whole: dict = defaultdict(list)
+                for s in kept:
+                    price = s["price"] * (VAT_NEW if vat and s["status"] == "New" else 1)
+                    prices[(stratum(s, merged), s["year"])].append(price)
+                    whole[s["year"]].append(price)
+                strata = sorted({k for (k, y) in prices if y == base})
+                complete = all((k, last) in prices for k in strata) and strata and whole[last]
+                if vat:
+                    result["vat"][rule] = {
+                        "median_change": median(whole[last]) / median(whole[base]) - 1 if complete else None,
+                        "stratified_change": stratified_index(prices, strata, last) / 100 - 1 if complete else None}
+                else:       # value weights, register prices
+                    total = sum(sum(prices[(k, base)]) for k in strata)
+                    result["value_weighted_change"] = (sum(
+                        sum(prices[(k, base)]) * median(prices[(k, last)]) / median(prices[(k, base)])
+                        for k in strata) / total - 1) if complete else None
+        result["bulk_share"] = {}
+        for status in ("New", "Second-hand"):
+            group = [s for s in mine if s["status"] == status]
+            result["bulk_share"][status] = 100 * sum(s["bulk_r5b"] for s in group) / len(group) if group else None
+        out[area] = result
+    return out
+
+
+def _flat(node, prefix=""):
+    if not isinstance(node, dict):
+        return {prefix: node}
+    return {k: v for key, value in node.items() for k, v in _flat(value, f"{prefix}/{key}").items()}
+
+
+def robustness_agreement(first: dict, second: dict | None) -> list[str]:
+    if not second:
+        return ["no second computation of the sensitivities: run script/profile_raw.py"]
+    a, b = _flat(first), _flat(second)
+    return [f"sensitivity {k}: {a.get(k)} against {b.get(k)}" for k in sorted(set(a) | set(b))
+            if k not in a or k not in b or not same(a[k], b[k])]
+
+
+def rules_agreement(rows: dict, sequential: dict | None) -> list[str]:
+    """Rows removed by each cleaning rule, here and in profile_raw.py."""
+    if not sequential:
+        return ["no rule counts from script/profile_raw.py"]
+    other = {name.split()[0]: n for name, n in sequential.items()}
+    removed = rows["reason_all_years"]
+    mine = {"R3": rows["removed_R3"], "R3b": rows["removed_R3b"], "R4": removed["Not full market price"],
+            "R5b": removed["Bulk sale (R5b)"], "R6c": removed["Below EUR 25,000"]}
+    return [f"rule {k}: {v} rows here, {other.get(k)} in profile_raw.py" for k, v in mine.items() if other.get(k) != v]
+
+
+def model_hash(definition: Path) -> str:
+    """Of the tables and queries of the model, whatever the line endings."""
+    digest = hashlib.sha256()
+    for path in sorted(definition.glob("tables/*.tmdl")) + sorted(definition.glob("expressions.tmdl")):
+        digest.update(path.name.encode() + path.read_bytes().replace(bytes([13, 10]), bytes([10])))
+    return digest.hexdigest()
+
+
 # ------------------------------------------------------------ how many bulk-looking groups chance would give
-CHANCE_REPS = 3
-CHANCE_ROWS = ("round_pairs", "pairs", "groups_of_3", "rows_3plus")
+CHANCE_REPS = 20
+CHANCE_ROWS = ("round_pairs", "not_round_pairs", "pairs", "groups_of_3", "rows_3plus")
 
 
 def round_price(price: float, status: str) -> bool:
@@ -193,6 +267,7 @@ def _tally(items) -> Counter:
         if len(group) == 2:
             out["pairs"] += 1
             out["round_pairs"] += all(is_round for _, is_round in group)
+            out["not_round_pairs"] += not any(is_round for _, is_round in group)
         else:
             out["rows_3plus"] += len(group)
             out["groups_of_3"] += len(group) == 3
@@ -434,10 +509,11 @@ def compute(rows: list[list[str]], rppi_doc: dict, years: list[int] = YEARS,
                                   "counties": len(index), "median": statistics.median(index.values())}
 
     county_table = {c: block(("county", c), strata_of[c]) for c in counties}
+    robust = robustness(sales, merged_set, years)
     # no report figures when the last year has no sales to describe
     report = None
     if all(annual[a][str(years[-1])]["stratified_index"] is not None for a in ("Dublin", "Rest of Ireland")):
-        report = report_block(annual, county_table, by_rule, county_rules, merged, years, counts)
+        report = report_block(annual, county_table, by_rule, county_rules, merged, years, counts, robust)
 
     sizes = [len(v) for (k, y), v in by_stratum.items()]
     all_cells = [len(by_stratum.get((k, y), [])) for k in area_strata["Ireland"] for y in years]
@@ -454,6 +530,7 @@ def compute(rows: list[list[str]], rppi_doc: dict, years: list[int] = YEARS,
         "annual": annual,
         "county": county_table,
         "sensitivity": sensitivity,
+        "robustness": robust,
         "report": report,
     }
 
@@ -480,7 +557,7 @@ def pooled_note(merged: list[str], latest: dict, top: str, year: str) -> str | N
         return None
     n = [latest[c]["included"] for c in merged]
     among = sum(v["included"] <= max(n) for v in latest.values())
-    first = f", including {top}'s first place" if top in merged else ""
+    first = f", including {top}'s first place under R5b" if top in merged else ""
     return (f"* {', '.join(merged)}: new and second-hand sales are pooled (too few sales of one type in some year). "
             f"All are among the {among} counties with the fewest included sales in {year} "
             f"({number(min(n), 0)} to {number(max(n), 0)}). Do not read their rank as a finding{first}.")
@@ -511,8 +588,23 @@ def differences(rules: dict, area: str) -> dict[str, str]:
             "rppi_range": range_phrase([v["remaining_gap"] for v in values])}
 
 
+def mix_sentence(by_rule: dict, robust: dict, base: int, last: str) -> str:
+    """No direction is stated for Dublin when adding VAT to new homes turns it round."""
+    def gaps(rules):
+        return [v["stratified_change"] - v["median_change"] for v in rules.values()
+                if v["stratified_change"] is not None and v["median_change"] is not None]
+    registered, vat = gaps(by_rule["Dublin"]), gaps(robust["Dublin"]["vat"])
+    turns = bool(registered and vat) and min(registered) > 0 and min(vat) < 0
+    start = f"{base} to {last}, range over three bulk-sale rules. Mix-adjusted change against raw median change, "
+    rest = differences(by_rule, "Rest of Ireland")["mix_range"]
+    if turns:
+        return (start + f"in points: rest of Ireland {rest}. In Dublin, which of the two is higher depends on "
+                "how VAT on new homes is counted.")
+    return start + f"in points: Dublin {differences(by_rule, 'Dublin')['mix_range']}; rest of Ireland {rest}."
+
+
 def report_block(annual: dict, county: dict, by_rule: dict, county_rules: dict, merged: list[str],
-                 years: list[int], counts: dict) -> dict:
+                 years: list[int], counts: dict, robust: dict) -> dict:
     last, base = str(years[-1]), BASE_YEAR
     areas = {}
     for area in ("Dublin", "Rest of Ireland"):
@@ -554,9 +646,7 @@ def report_block(annual: dict, county: dict, by_rule: dict, county_rules: dict, 
                                     by_rule["Rest of Ireland"][k]["stratified_change"]) for k in by_rule["Dublin"]])
                     + f" (Dublin {span('Dublin')}, rest {span('Rest of Ireland')}). CSO price index (RPPI): "
                     f"{signed(d['rppi_change'], True)} and {signed(r['rppi_change'], True)}.",
-        "mix": f"{base} to {last}, range over three bulk-sale rules. Mix-adjusted change against raw median change, "
-               f"in points: Dublin {differences(by_rule, 'Dublin')['mix_range']}; rest of Ireland "
-               f"{differences(by_rule, 'Rest of Ireland')['mix_range']}.",
+        "mix": mix_sentence(by_rule, robust, base, last),
         "counties": f"{last} stratified index ({base} = 100), range over three bulk-sale rules: Dublin "
                     f"{county_span('dublin')}, {rank_text}; median of the counties {county_span('median')}.",
         "pooled_counties": pooled_note(merged, latest, top, last),
@@ -744,6 +834,11 @@ def injected_errors() -> dict:
         "subtitle changed": lambda x: x["report_cards"][0].update(overview="changed"),
         "county colour changed": lambda x: x["report_county"][0].update(colour="#000000"),
         "series value + 1": first_number("report_series", "dublin_stratified"),
+        "area figure + 1": first_number("report_areas", "median"),
+        "rules table changed": lambda x: x["report_rules"][0].update(mix_range="changed"),
+        "reason count + 1": first_number("report_reasons", "sales"),
+        "source row changed": lambda x: x["report_sources"][0].update(downloaded="changed"),
+        "row count of a table + 1": first_number("tables", "dim_date"),
     }
 
 
@@ -760,7 +855,7 @@ def self_test(E: dict, export: dict) -> list[str]:
 
 def run_compare(export: bool) -> int:
     E = json.loads(EXPECTED.read_text(encoding="utf-8"))
-    stale = [p for p, h in E["meta"]["inputs"].items() if (ROOT / p).exists() and input_hash(ROOT / p) != h]
+    stale = [p for p, h in E["meta"]["inputs"].items() if not (ROOT / p).exists() or input_hash(ROOT / p) != h]
     if stale:
         print(f"[FAIL] expected_metrics.json was computed from other versions of {stale}")
         return 1
@@ -773,6 +868,9 @@ def run_compare(export: bool) -> int:
             print("[FAIL] could not export from the model")
             return 1
         fresh.replace(EXPORT)
+        # remember which model definition was exported
+        text = EXPORT.read_text(encoding="utf-8-sig").rstrip()
+        EXPORT.write_bytes((text[:-1] + f',\n"model":"{model_hash(MODEL_DIR)}"}}\n').encode("utf-8"))
     result = json.loads(EXPORT.read_text(encoding="utf-8-sig"))
     diffs, n = compare(E, result)
     for d in diffs[:40]:
@@ -799,7 +897,7 @@ def run_compare(export: bool) -> int:
 # generated here from the expected values and the manifest. Outside the blocks the only numbers
 # allowed are the definitions and versions in README_CONSTANTS.
 READMES = {"en": ROOT / "README.md", "es": ROOT / "README.es.md"}
-BLOCKS = ("results", "counties", "records", "rules", "chance", "sensitivity", "sources", "tables", "validation")
+BLOCKS = ("results", "counties", "records", "rules", "chance", "robustness", "sensitivity", "sources", "tables", "validation")
 MODEL_DIR = ROOT / "powerbi" / "ireland-housing.SemanticModel" / "definition"
 TABLE_TEXT = {  # table of the model -> what it holds (English, Spanish)
     "fact_sale": ("One register record after the two duplicate rules, with its exclusion reason",
@@ -830,6 +928,7 @@ README_CONSTANTS = {
     "2": "R5 group size and number of areas",
     "3": "R5b group size (definition 3)",
     "30": "smallest stratum (definition 12)",
+    "31": "last day of the model calendar (31 December)",
     "25000": "price floor (definition 4)",
     "4.0": "CC BY 4.0",
     "256": "SHA-256",
@@ -982,6 +1081,8 @@ def readme_blocks(E: dict, manifest: dict, lang: str) -> dict[str, str]:
     chance_rows = [
         ["Grupos de exactamente 2, ambos precios redondos" if es else "Groups of exactly 2, both prices round",
          "round_pairs"],
+        ["Grupos de exactamente 2, ningún precio redondo" if es else "Groups of exactly 2, neither price round",
+         "not_round_pairs"],
         ["Grupos de exactamente 2" if es else "Groups of exactly 2", "pairs"],
         ["Grupos de exactamente 3" if es else "Groups of exactly 3", "groups_of_3"],
         ["Filas en grupos de 3 o más" if es else "Rows in groups of 3 or more", "rows_3plus"]]
@@ -989,6 +1090,47 @@ def readme_blocks(E: dict, manifest: dict, lang: str) -> dict[str, str]:
         ["Mismo día, precio y condado", "En los datos", "Esperable por azar"] if es else
         ["Same date, price and county", "In the data", "Expected by chance"],
         [[label, n(seen[key]), share(key)] for label, key in chance_rows])
+
+    robust = E["robustness"]
+
+    def gap_words(values):
+        return words(range_phrase([x * 100 for x in values]))
+
+    def point_words(value):
+        side = ("por encima" if value > 0 else "por debajo") if es else ("above" if value > 0 else "below")
+        return f"{n(abs(value) * 100, 1)} {side}"
+
+    def share_of(value):
+        return n(value, 1) + (" %" if es else "%")
+
+    lines = [[], [], [], [], [], [], []]
+    for key in keys:
+        x = robust[key]
+        main = R["areas"][key]["median_change"]
+        cells = (
+            gap_words([v["stratified_change"] - v["median_change"] for v in R["rules"][key].values()]),
+            gap_words([v["stratified_change"] - v["median_change"] for v in x["vat"].values()]),
+            point_words(x["value_weighted_change"] - main),
+            pct(x["vat"]["R5b"]["median_change"]),
+            pct(x["value_weighted_change"]),
+            share_of(x["bulk_share"]["New"]), share_of(x["bulk_share"]["Second-hand"]))
+        for line, cell in zip(lines, cells):
+            line.append(cell)
+    names = (["Estratificado frente a mediana bruta, precios del registro (puntos, tres reglas)",
+              "Lo mismo con un 13,5 % de IVA sumado a la vivienda nueva (tres reglas)",
+              "Lo mismo con estratos ponderados por valor, precios del registro (R5b)",
+              "Subida de la mediana bruta con IVA sumado (R5b)",
+              "Subida del estratificado con ponderación por valor (R5b)",
+              f"Parte de la vivienda nueva que R5b deja fuera, {base}–{last}",
+              f"Parte de la de segunda mano que R5b deja fuera, {base}–{last}"] if es else
+             ["Mix-adjusted against raw median, register prices (points, three rules)",
+              "The same with 13.5% VAT added to new homes (three rules)",
+              "The same with strata weighted by value, register prices (R5b)",
+              "Raw median rise with VAT added (R5b)",
+              "Mix-adjusted rise with value weights (R5b)",
+              f"Share of new homes that R5b leaves out, {base}–{last}",
+              f"Share of second-hand homes that R5b leaves out, {base}–{last}"])
+    blocks["robustness"] = table(area, [[name, *line] for name, line in zip(names, lines)])
 
     count = E["strata"]["count"]
     spread = {}
@@ -1119,7 +1261,12 @@ def run_readme(write: bool) -> int:
     problems = check_readmes(texts, E, manifest)
     summary = json.loads(SUMMARY.read_text(encoding="utf-8")) if SUMMARY.exists() else {}
     problems += chance_agreement(E["chance"], summary.get("chance"))
-    diffs, _ = compare(E, json.loads(EXPORT.read_text(encoding="utf-8-sig")))
+    problems += robustness_agreement(E["robustness"], summary.get("robustness"))
+    problems += rules_agreement(E["rows"], summary.get("rule_sequential"))
+    export = json.loads(EXPORT.read_text(encoding="utf-8-sig"))
+    if export.get("model") != model_hash(MODEL_DIR):
+        problems.append("the model definition is not the one of the last export: run verify.py compare")
+    diffs, _ = compare(E, export)
     if diffs:
         problems.append(f"the last model export has {len(diffs)} differences with the expected values")
     for p in problems:
