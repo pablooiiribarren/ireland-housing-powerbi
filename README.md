@@ -228,7 +228,7 @@ The second command prints nothing when your result is identical to the published
 
 1. Open `powerbi\ireland-housing.pbip` in Power BI Desktop. The visuals are empty until the data is loaded.
 2. On the Home ribbon choose Transform data → Edit parameters. Set `DataFolder` to the full path of the `data` folder of your clone, without a final backslash (for example `C:\work\ireland-housing-powerbi\data`). Press OK and apply the change.
-3. Press Refresh and wait until it finishes. It reads the whole register and takes a while.
+3. Then press Refresh on the Home ribbon, even if applying the change already loaded data, and wait until it finishes. Applying the change can leave the date, county and dwelling tables empty, and the visuals blank. It reads the whole register and takes a while.
 4. Save with Ctrl+S if you want to keep the data. Desktop may rewrite some report files; `git checkout -- powerbi/ireland-housing.Report powerbi/ireland-housing.SemanticModel/definition/cultures` after closing it brings them back and keeps your `DataFolder`.
 
 **6. Compare the model with the expected values**, with Power BI Desktop still open and no other Desktop window:

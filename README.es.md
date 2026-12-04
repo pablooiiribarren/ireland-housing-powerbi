@@ -228,7 +228,7 @@ El segundo comando no imprime nada cuando tu resultado es idéntico al publicado
 
 1. Abre `powerbi\ireland-housing.pbip` en Power BI Desktop. Los visuales salen vacíos hasta que se cargan los datos.
 2. En la cinta Inicio elige Transformar datos → Editar parámetros. Pon en `DataFolder` la ruta completa de la carpeta `data` de tu clon, sin barra invertida al final (por ejemplo `C:\work\ireland-housing-powerbi\data`). Pulsa Aceptar y aplica el cambio.
-3. Pulsa Actualizar y espera a que termine. Lee todo el registro y tarda un rato.
+3. Después pulsa Actualizar en la cinta Inicio, aunque al aplicar el cambio ya se hayan cargado datos, y espera a que termine. Aplicar el cambio puede dejar vacías las tablas de fechas, condados y tipo de vivienda, y los visuales en blanco. Lee todo el registro y tarda un rato.
 4. Guarda con Ctrl+S si quieres conservar los datos. Desktop puede reescribir algunos ficheros del informe; `git checkout -- powerbi/ireland-housing.Report powerbi/ireland-housing.SemanticModel/definition/cultures` después de cerrarlo los recupera y conserva tu `DataFolder`.
 
 **6. Comparar el modelo con los valores esperados**, con Power BI Desktop todavía abierto y sin otra ventana de Desktop:
