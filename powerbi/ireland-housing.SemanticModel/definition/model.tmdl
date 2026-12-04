@@ -11,6 +11,8 @@ annotation __PBI_TimeIntelligenceEnabled = 0
 
 annotation PBI_ProTooling = ["DevMode","MCP-PBIModeling"]
 
+annotation PBI_QueryOrder = ["fact_sale","dim_date","dim_geography","dim_property","dim_rppi_series","fact_rppi","fact_cso_transactions","DataFolder"]
+
 ref table fact_sale
 ref table dim_date
 ref table dim_geography

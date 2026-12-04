@@ -39,6 +39,8 @@ table fact_cso_transactions
 		summarizeBy: none
 		sourceColumn: year_start
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	column county
 		dataType: string
 		isHidden

@@ -2,3 +2,5 @@
 expression DataFolder = "C:\DATA\viviendaenirlanda\data" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 	lineageTag: 169a170f-aaae-47f5-b4fc-b10f5532f251
 
+	annotation PBI_ResultType = Text
+

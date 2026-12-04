@@ -66,6 +66,8 @@ table fact_rppi
 		summarizeBy: none
 		sourceColumn: month_start
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	column series_code
 		dataType: string
 		isHidden
