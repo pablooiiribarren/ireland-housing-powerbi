@@ -206,15 +206,37 @@ Sin demostrar: la causa del cambio de signo de 2019 (de 2018 a 2019 las ventas d
 
 ## 9. Decisiones tomadas
 
-Aprobadas por Pablo el **2026-12-04**. Obligatorias; copiadas en `CLAUDE.md`, sección "Definiciones".
+Decisiones tomadas por Claude por delegación de Pablo (2026-12-04). Obligatorias; copiadas en `CLAUDE.md`, sección "Definiciones".
 
-1. **Pregunta principal:** P1, por condado.
-2. **Periodo:** base 2015; análisis anual 2015–2025. 2026 queda fuera de las comparaciones anuales.
-3. **Ventas en bloque:** R5b (≥3) como regla principal; la sensibilidad sin regla y con R5 se publica en la página de metodología.
-4. **Umbral bajo de precio:** R6c, se excluye < 25.000 €, el mínimo de una venta de mercado según la CSO (RPPI Technical Paper, tabla 2: https://www.cso.ie/en/media/csoie/methods/residentialpropertypriceindex/RPPI_Technical_Paper.pdf).
-5. **Geografía:** condado.
-6. **Datos de referencia:** se versionan HPM09, HPQ01 y HPA02 en `data/ref/`; HPM02 y HPM05 solo en el manifiesto.
-7. **Reproducibilidad:** el zip del PPR usado se adjuntará como asset de una Release al publicar (pendiente), citando a la PSRA según sus condiciones de reutilización.
+**1. Pregunta principal: P1, por condado.**
+- Motivo: se responde con lo que el PPR tiene completo (precio, fecha, condado, nueva/segunda mano) y se contrasta directamente con las series del RPPI de Dublín y de la nacional sin Dublín.
+- Descartadas: P2 (dónde ha subido más, con distritos de Dublín), porque no hay distritos con base 2015 (§3.8) y en condados pequeños hay estratos con pocas ventas; P3 (peso y precio de la vivienda nueva), porque depende del tratamiento del IVA, que no se puede reconstruir desde octubre de 2025 (§3.3).
+
+**2. Periodo: base 2015; análisis anual 2015–2025; 2026 fuera de las comparaciones anuales.**
+- Motivo: 2015 es la base del RPPI, así que índices propios y oficiales comparten referencia; 2026 está incompleto.
+- Descartadas: base 2010, con menos ventas en los primeros años (19.816 filas sin NFMP en 2010 frente a 47.444 en 2015); incluir 2026 como año parcial, que mezclaría meses incompletos con años completos.
+
+**3. Ventas en bloque: R5b (≥3 filas) como regla principal; sin regla y R5 como sensibilidad en la página de metodología.**
+- Motivo: en las parejas de precio redondo o mixto la mayor parte de las coincidencias es compatible con el azar (§6), y excluirlas quitaría ventas normales. La elección importa en Dublín (hasta 9,8 % en la mediana, 2015), por eso se publica la sensibilidad.
+- Descartadas: R5 (≥2) como principal (112.891 filas marcadas frente a 46.947); no aplicar regla, que dejaría el precio total de un lote repetido en varias direcciones (aviso de la PSRA, §1.1).
+- Límite: las parejas no redondas parecen en su mayoría no casuales y con R5b se quedan. La decisión se tomó con una lectura errónea del control (corregida en §6); la medición corregida apunta en el mismo sentido, pero se ha calculado por una sola vía.
+
+**4. Umbral bajo de precio: R6c, se excluye < 25.000 €.**
+- Motivo: es el mínimo de una venta de mercado según la CSO (RPPI Technical Paper, tabla 2: https://www.cso.ie/en/media/csoie/methods/residentialpropertypriceindex/RPPI_Technical_Paper.pdf): un criterio externo y citable.
+- Descartadas: R6 (< 10.000 €) y R6b (< 30.000 €), sin referencia oficial que las respalde; no poner umbral, que mantendría importes que la CSO no considera de mercado.
+
+**5. Geografía: condado.**
+- Motivo: está en todas las filas desde 2010 y permite comparar con las tablas de la CSO por condado.
+- Descartadas: distritos postales de Dublín y Eircode (cobertura del 0,1 % en 2015; §3.8); geocodificar las direcciones de texto libre, que añadiría una fuente externa y un error de asignación no medido; regiones del RPPI como nivel principal, más gruesas que el condado.
+
+**6. Datos de referencia en git: `HPM09.json`, `HPQ01.json` y `HPA02.json`; HPM02 y HPM05 solo en el manifiesto.**
+- Motivo: las tres son pequeñas (unos 1,4 MB en total), de licencia CC BY 4.0, y fijan la versión usada aunque la CSO revise las tablas. HPM02 (14 MB) y HPM05 (4 MB) pesan más.
+- Descartadas: versionar las cinco; no versionar ninguna.
+- Consecuencia: `contrast_official.py` usa HPM02 (bloques A y E). Quien reproduzca descargará la versión vigente; si la CSO la ha revisado, el sha256 no coincidirá con el manifiesto y esas cifras pueden cambiar.
+
+**7. Reproducibilidad: el zip del PPR usado se adjunta como asset de una Release al publicar (pendiente), citando a la PSRA según sus condiciones de reutilización.**
+- Motivo: el registro se actualiza cada semana y la descarga ofrece la versión vigente; sin el zip no se pueden reproducir las cifras.
+- Descartadas: guardar el zip en git, que engorda el historial de forma permanente y contradice la regla de no versionar datos brutos; publicar solo el sha256, que permite detectar el cambio pero no recuperar los datos.
 
 ## 10. Registro de validaciones
 

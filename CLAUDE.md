@@ -19,6 +19,7 @@
 8. No modificar `data/raw/`. Los scripts de descarga comprueban la integridad contra el catálogo y fallan si falta algún fichero; manifiesto con sha256 y fecha de descarga.
 9. Si una operación pasa más de 10 minutos sin respuesta: parar, explicar qué se hacía y no reintentar a ciegas. Mirar primero si Desktop tiene un diálogo abierto.
 10. Al terminar una tarea: resumen con lo hecho, supuestos, validaciones (esperado frente a obtenido) y lo que no se pudo verificar.
+11. Pablo ha delegado en Claude las decisiones de criterio y de resultado (reglas, umbrales, medidas, diseño, redacción del informe): decidir con el criterio más defendible, documentar el motivo y las alternativas, y seguir sin preguntar. Parar solo ante acciones irreversibles o externas (visibilidad del repo, Releases, borrar ramas o ficheros remotos), fallos de integridad de datos o una operación bloqueada más de 10 minutos.
 
 ## Calidad de los datos
 - Cada fuente documentada con URL, licencia, condiciones de reutilización y fecha de descarga.
@@ -26,7 +27,7 @@
 - Las afirmaciones del informe no pueden ir más allá de lo que permiten los datos: distinguir lo observado de lo inferido.
 
 ## Definiciones
-Aprobadas por Pablo el 2026-12-04. Son obligatorias (detalle en `docs/estado_proyecto.md`, §9).
+Tomadas por Claude por delegación de Pablo (2026-12-04). Son obligatorias (motivos y alternativas en `docs/estado_proyecto.md`, §9).
 
 1. **Pregunta principal:** P1, por condado: cuánto ha subido el precio de la vivienda en Dublín frente al resto de Irlanda desde 2015 y qué parte de la subida de la mediana se debe a qué se vende y dónde.
 2. **Periodo:** base 2015; análisis anual 2015–2025. 2026 queda fuera de las comparaciones anuales.
