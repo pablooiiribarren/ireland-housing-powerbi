@@ -351,21 +351,41 @@ table fact_sale
 
 	measure 'Overview Subtitle' =
 			VAR y = [Report Year]
+			VAR D0 = CALCULATE ( [Stratified Change (No Bulk Rule)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Dublin" )
+			VAR D1 = CALCULATE ( [Stratified Change (latest year)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Dublin" )
+			VAR D2 = CALCULATE ( [Stratified Change (R5 Rule)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Dublin" )
+			VAR R0 = CALCULATE ( [Stratified Change (No Bulk Rule)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Rest of Ireland" )
+			VAR R1 = CALCULATE ( [Stratified Change (latest year)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Rest of Ireland" )
+			VAR R2 = CALCULATE ( [Stratified Change (R5 Rule)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Rest of Ireland" )
+			VAR Which =
+			    IF (
+			        D0 < R0 && D1 < R1 && D2 < R2,
+			        "Dublin rose less than the rest of Ireland under all three bulk-sale rules",
+			        IF (
+			            D0 > R0 && D1 > R1 && D2 > R2,
+			            "Dublin rose more than the rest of Ireland under all three bulk-sale rules",
+			            "which of Dublin and the rest of Ireland rose more depends on the bulk-sale rule"
+			        )
+			    )
+			VAR Dublin = { D0, D1, D2 }
+			VAR Rest = { R0, R1, R2 }
+			VAR Pct = "+0.0%;-0.0%;0.0%"
 			RETURN
-			    "2015 to " & y & ", with county and new/second-hand mix held fixed: Dublin "
-			        & FORMAT ( [Dublin Stratified Change], "+0.0%;-0.0%;0.0%", "en-IE" ) & ", rest of Ireland "
-			        & FORMAT ( [Rest Stratified Change], "+0.0%;-0.0%;0.0%", "en-IE" ) & ". CSO price index (RPPI): "
-			        & FORMAT ( [Dublin RPPI Change], "+0.0%;-0.0%;0.0%", "en-IE" ) & " and " & FORMAT ( [Rest RPPI Change], "+0.0%;-0.0%;0.0%", "en-IE" ) & "."
+			    "2015 to " & y & ", mix-adjusted: " & Which
+			        & " (Dublin " & FORMAT ( MINX ( Dublin, [Value] ), Pct, "en-IE" ) & " to " & FORMAT ( MAXX ( Dublin, [Value] ), Pct, "en-IE" )
+			        & ", rest " & FORMAT ( MINX ( Rest, [Value] ), Pct, "en-IE" ) & " to " & FORMAT ( MAXX ( Rest, [Value] ), Pct, "en-IE" )
+			        & "). CSO price index (RPPI): " & FORMAT ( [Dublin RPPI Change], Pct, "en-IE" ) & " and " & FORMAT ( [Rest RPPI Change], Pct, "en-IE" ) & "."
 		displayFolder: Report\Text
 		lineageTag: d6dc72db-70d7-43ee-9691-ec69ad310596
 
 	measure 'Mix Subtitle' =
 			VAR y = [Report Year]
 			RETURN
-			    "Raw median change 2015 to " & y & ": Dublin " & FORMAT ( [Dublin Median Change], "+0.0%;-0.0%;0.0%", "en-IE" )
-			        & ", rest of Ireland " & FORMAT ( [Rest Median Change], "+0.0%;-0.0%;0.0%", "en-IE" )
-			        & ". Raw minus mix-adjusted: Dublin " & FORMAT ( [Dublin Mix Effect (pts)], "+0.0;-0.0;0.0", "en-IE" )
-			        & " points, rest of Ireland " & FORMAT ( [Rest Mix Effect (pts)], "+0.0;-0.0;0.0", "en-IE" ) & " points."
+			    "2015 to " & y & ", range over three bulk-sale rules. Mix-adjusted change against raw median change, in points: Dublin "
+			        & CALCULATE ( [Mix-adjusted vs Raw (three rules)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Dublin" )
+			        & "; rest of Ireland "
+			        & CALCULATE ( [Mix-adjusted vs Raw (three rules)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Rest of Ireland" )
+			        & "."
 		displayFolder: Report\Text
 		lineageTag: 6dba623c-ba4d-4230-a6cf-8a3b4879374b
 
@@ -373,15 +393,38 @@ table fact_sale
 			VAR y = [Report Year]
 			VAR t =
 			    CALCULATETABLE (
-			        ADDCOLUMNS ( VALUES ( dim_geography[county] ), "@v", [Stratified Index (latest year)] ),
+			        ADDCOLUMNS (
+			            VALUES ( dim_geography[county] ),
+			            "@a", CALCULATE ( [Stratified Index (No Bulk Rule)], REMOVEFILTERS ( dim_date ), dim_date[year] = y ),
+			            "@b", [Stratified Index (latest year)],
+			            "@c", CALCULATE ( [Stratified Index (R5 Rule)], REMOVEFILTERS ( dim_date ), dim_date[year] = y )
+			        ),
 			        REMOVEFILTERS ( dim_geography )
 			    )
-			VAR DublinValue = MAXX ( FILTER ( t, dim_geography[county] = "Dublin" ), [@v] )
-			VAR Ranking = COUNTROWS ( FILTER ( t, [@v] > DublinValue ) ) + 1
+			VAR A = MAXX ( FILTER ( t, dim_geography[county] = "Dublin" ), [@a] )
+			VAR B = MAXX ( FILTER ( t, dim_geography[county] = "Dublin" ), [@b] )
+			VAR C = MAXX ( FILTER ( t, dim_geography[county] = "Dublin" ), [@c] )
+			VAR Dublin = { A, B, C }
+			VAR Ranks =
+			    {
+			        COUNTROWS ( FILTER ( t, [@a] > A ) ) + 1,
+			        COUNTROWS ( FILTER ( t, [@b] > B ) ) + 1,
+			        COUNTROWS ( FILTER ( t, [@c] > C ) ) + 1
+			    }
+			VAR Medians = { MEDIANX ( t, [@a] ), MEDIANX ( t, [@b] ), MEDIANX ( t, [@c] ) }
+			VAR Best = MINX ( Ranks, [Value] )
+			VAR Worst = MAXX ( Ranks, [Value] )
+			VAR RankText =
+			    IF (
+			        Best = Worst,
+			        "rank " & Best & " of " & COUNTROWS ( t ) & " counties under each",
+			        "rank " & Best & " to " & Worst & " of " & COUNTROWS ( t ) & " counties"
+			    )
 			RETURN
-			    y & " stratified index (2015 = 100): Dublin " & FORMAT ( DublinValue, "0.0", "en-IE" )
-			        & ", rank " & Ranking & " of " & COUNTROWS ( t ) & " counties. Median of the counties: "
-			        & FORMAT ( MEDIANX ( t, [@v] ), "0.0", "en-IE" ) & "."
+			    y & " stratified index (2015 = 100), range over three bulk-sale rules: Dublin "
+			        & FORMAT ( MINX ( Dublin, [Value] ), "0.0", "en-IE" ) & " to " & FORMAT ( MAXX ( Dublin, [Value] ), "0.0", "en-IE" )
+			        & ", " & RankText & "; median of the counties "
+			        & FORMAT ( MINX ( Medians, [Value] ), "0.0", "en-IE" ) & " to " & FORMAT ( MAXX ( Medians, [Value] ), "0.0", "en-IE" ) & "."
 		displayFolder: Report\Text
 		lineageTag: f40206cb-c022-4ff0-8479-c8bfd95a6fbf
 
@@ -657,6 +700,58 @@ table fact_sale
 		formatString: +0.0;-0.0;0.0
 		displayFolder: Bulk sensitivity
 		lineageTag: 8f6413a6-f841-4e3a-aa17-3a87df2f45ec
+
+	measure 'Mix-adjusted vs Raw (three rules)' =
+			VAR D =
+			    {
+			        ( [Stratified Change (No Bulk Rule)] - [Raw Change (No Bulk Rule)] ) * 100,
+			        ( [Stratified Change (latest year)] - [Median Change (latest year)] ) * 100,
+			        ( [Stratified Change (R5 Rule)] - [Raw Change (R5 Rule)] ) * 100
+			    }
+			VAR Lo = MINX ( D, [Value] )
+			VAR Hi = MAXX ( D, [Value] )
+			VAR Num = "0.0"
+			RETURN
+			    IF (
+			        COUNTROWS ( FILTER ( D, ISBLANK ( [Value] ) ) ) = 0,
+			        IF (
+			            Lo > 0,
+			            FORMAT ( Lo, Num, "en-IE" ) & " to " & FORMAT ( Hi, Num, "en-IE" ) & " above",
+			            IF (
+			                Hi < 0,
+			                FORMAT ( - Hi, Num, "en-IE" ) & " to " & FORMAT ( - Lo, Num, "en-IE" ) & " below",
+			                FORMAT ( MAX ( - Lo, 0 ), Num, "en-IE" ) & " below to " & FORMAT ( MAX ( Hi, 0 ), Num, "en-IE" ) & " above"
+			            )
+			        )
+			    )
+		displayFolder: Bulk sensitivity
+		lineageTag: 58dedcf1-e0ae-4f70-a2d3-9c433e63d30d
+
+	measure 'Mix-adjusted vs RPPI (three rules)' =
+			VAR D =
+			    {
+			        [Remaining Gap (No Bulk Rule, pts)],
+			        [Remaining Gap (latest year, pts)],
+			        [Remaining Gap (R5 Rule, pts)]
+			    }
+			VAR Lo = MINX ( D, [Value] )
+			VAR Hi = MAXX ( D, [Value] )
+			VAR Num = "0.0"
+			RETURN
+			    IF (
+			        COUNTROWS ( FILTER ( D, ISBLANK ( [Value] ) ) ) = 0,
+			        IF (
+			            Lo > 0,
+			            FORMAT ( Lo, Num, "en-IE" ) & " to " & FORMAT ( Hi, Num, "en-IE" ) & " above",
+			            IF (
+			                Hi < 0,
+			                FORMAT ( - Hi, Num, "en-IE" ) & " to " & FORMAT ( - Lo, Num, "en-IE" ) & " below",
+			                FORMAT ( MAX ( - Lo, 0 ), Num, "en-IE" ) & " below to " & FORMAT ( MAX ( Hi, 0 ), Num, "en-IE" ) & " above"
+			            )
+			        )
+			    )
+		displayFolder: Bulk sensitivity
+		lineageTag: 84c194d4-ed62-4171-b296-5e79db703429
 
 	/// 1-based data row number in PPR-ALL.csv of the record kept.
 	column row_id

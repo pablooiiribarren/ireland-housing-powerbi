@@ -318,11 +318,21 @@ def compute(rows: list[list[str]], rppi_doc: dict, years: list[int] = YEARS,
                 "stratified_change": None if index is None else index / 100 - 1,
                 "remaining_gap": None if index is None or rppi_last is None else index - rppi_last}
 
+    # the county ranking in the last year under each rule (same strata as the main rule)
+    county_rules: dict = {}
+    for rule, prices in stratum_rule.items():
+        index = {c: stratified_index(prices, [k for k in strata_of[c] if (k, BASE_YEAR) in prices], years[-1])
+                 for c in counties}
+        index = {c: v for c, v in index.items() if v is not None}
+        if "Dublin" in index:
+            county_rules[rule] = {"dublin": index["Dublin"], "rank": 1 + sum(v > index["Dublin"] for v in index.values()),
+                                  "counties": len(index), "median": statistics.median(index.values())}
+
     county_table = {c: block(("county", c), strata_of[c]) for c in counties}
     # no report figures when the last year has no sales to describe
     report = None
     if all(annual[a][str(years[-1])]["stratified_index"] is not None for a in ("Dublin", "Rest of Ireland")):
-        report = report_block(annual, county_table, by_rule, merged, years, counts)
+        report = report_block(annual, county_table, by_rule, county_rules, merged, years, counts)
 
     sizes = [len(v) for (k, y), v in by_stratum.items()]
     all_cells = [len(by_stratum.get((k, y), [])) for k in area_strata["Ireland"] for y in years]
@@ -371,8 +381,33 @@ def pooled_note(merged: list[str], latest: dict, top: str, year: str) -> str | N
             f"({number(min(n), 0)} to {number(max(n), 0)}). Do not read their rank as a finding{first}.")
 
 
-def report_block(annual: dict, county: dict, by_rule: dict, merged: list[str], years: list[int],
-                 counts: dict) -> dict:
+def range_phrase(differences: list[float]) -> str:
+    """A difference in points under the three rules, in words: no signs, and both sides if it has both."""
+    low, high = min(differences), max(differences)
+    if low > 0:
+        return f"{number(low, 1)} to {number(high, 1)} above"
+    if high < 0:
+        return f"{number(-high, 1)} to {number(-low, 1)} below"
+    return f"{number(max(-low, 0.0), 1)} below to {number(max(high, 0.0), 1)} above"
+
+
+def rose_phrase(pairs: list[tuple[float, float]]) -> str:
+    """pairs: (Dublin rise, rest rise) under each rule. A direction is stated only if every rule agrees."""
+    for word, holds in (("less", all(d < r for d, r in pairs)), ("more", all(d > r for d, r in pairs))):
+        if holds:
+            return f"Dublin rose {word} than the rest of Ireland under all three bulk-sale rules"
+    return "which of Dublin and the rest of Ireland rose more depends on the bulk-sale rule"
+
+
+def differences(rules: dict, area: str) -> dict[str, str]:
+    """mix: mix-adjusted change minus raw median change; rppi: mix-adjusted index minus RPPI."""
+    values = rules[area].values()
+    return {"mix_range": range_phrase([(v["stratified_change"] - v["median_change"]) * 100 for v in values]),
+            "rppi_range": range_phrase([v["remaining_gap"] for v in values])}
+
+
+def report_block(annual: dict, county: dict, by_rule: dict, county_rules: dict, merged: list[str],
+                 years: list[int], counts: dict) -> dict:
     last, base = str(years[-1]), BASE_YEAR
     areas = {}
     for area in ("Dublin", "Rest of Ireland"):
@@ -391,7 +426,14 @@ def report_block(annual: dict, county: dict, by_rule: dict, merged: list[str], y
                   "colour": DUBLIN_COLOUR if c == "Dublin" else REST_COLOUR} for c, v in county.items()}
     ranked = {c: v["stratified_index"] for c, v in latest.items() if v["stratified_index"] is not None}
     top = max(ranked, key=ranked.get)
-    rank = 1 + sum(v > ranked["Dublin"] for v in ranked.values())
+
+    ranks = sorted({v["rank"] for v in county_rules.values()})
+    rank_text = (f"rank {ranks[0]} of {len(ranked)} counties under each" if len(ranks) == 1
+                 else f"rank {ranks[0]} to {ranks[-1]} of {len(ranked)} counties")
+
+    def county_span(key):
+        values = [v[key] for v in county_rules.values()]
+        return f"{number(min(values), 1)} to {number(max(values), 1)}"
 
     def span(area):
         values = [v["stratified_change"] for v in by_rule[area].values()]
@@ -402,14 +444,16 @@ def report_block(annual: dict, county: dict, by_rule: dict, merged: list[str], y
               if k in ("median_index", "stratified_index", "rppi") and v is not None]
     d, r = areas["Dublin"], areas["Rest of Ireland"]
     texts = {
-        "overview": f"{base} to {last}, with county and new/second-hand mix held fixed: Dublin "
-                    f"{signed(d['stratified_change'], True)}, rest of Ireland {signed(r['stratified_change'], True)}. "
-                    f"CSO price index (RPPI): {signed(d['rppi_change'], True)} and {signed(r['rppi_change'], True)}.",
-        "mix": f"Raw median change {base} to {last}: Dublin {signed(d['median_change'], True)}, rest of Ireland "
-               f"{signed(r['median_change'], True)}. Raw minus mix-adjusted: Dublin {signed(d['mix_effect'])} points, "
-               f"rest of Ireland {signed(r['mix_effect'])} points.",
-        "counties": f"{last} stratified index ({base} = 100): Dublin {number(ranked['Dublin'], 1)}, rank {rank} of "
-                    f"{len(ranked)} counties. Median of the counties: {number(statistics.median(ranked.values()), 1)}.",
+        "overview": f"{base} to {last}, mix-adjusted: "
+                    + rose_phrase([(by_rule["Dublin"][k]["stratified_change"],
+                                    by_rule["Rest of Ireland"][k]["stratified_change"]) for k in by_rule["Dublin"]])
+                    + f" (Dublin {span('Dublin')}, rest {span('Rest of Ireland')}). CSO price index (RPPI): "
+                    f"{signed(d['rppi_change'], True)} and {signed(r['rppi_change'], True)}.",
+        "mix": f"{base} to {last}, range over three bulk-sale rules. Mix-adjusted change against raw median change, "
+               f"in points: Dublin {differences(by_rule, 'Dublin')['mix_range']}; rest of Ireland "
+               f"{differences(by_rule, 'Rest of Ireland')['mix_range']}.",
+        "counties": f"{last} stratified index ({base} = 100), range over three bulk-sale rules: Dublin "
+                    f"{county_span('dublin')}, {rank_text}; median of the counties {county_span('median')}.",
         "pooled_counties": pooled_note(merged, latest, top, last),
         "data": f"{number(counts['reason_in_years']['Included'], 0)} of "
                 f"{number(sum(counts['reason_in_years'].values()), 0)} register records from {base}–{last} "
@@ -418,7 +462,7 @@ def report_block(annual: dict, county: dict, by_rule: dict, merged: list[str], y
         "pooled": f"New and second-hand sales are pooled in {', '.join(merged)} "
                   "(too few sales of one type in some year).",
     }
-    return {"year": int(last), "rules": by_rule, "areas": areas, "county": latest, "texts": texts,
+    return {"year": int(last), "rules": by_rule, "county_rules": county_rules, "areas": areas, "county": latest, "texts": texts,
             "register_rows": counts["raw"], "duplicates_removed": counts["raw"] - counts["fact_sale"],
             "axis_min": math.floor((min(series) - 10) / 50) * 50, "axis_max": math.ceil(max(series) / 50) * 50}
 
@@ -458,7 +502,8 @@ def report_tables(E: dict) -> dict[str, list[dict]]:
                            "rest_rppi": E["annual"]["Rest of Ireland"][y]["rppi"]} for y in E["annual"]["Dublin"]],
         "report_reasons": [{"exclusion_label": REASON_LABELS.get(k, k), "sales": v}
                            for k, v in E["rows"]["reason_in_years"].items()],
-        "report_rules": [{"area": a, **{f"{name}_{rule.lower()}": v[key] for rule, v in rules.items()
+        "report_rules": [{"area": a, **differences(R["rules"], a),
+                          **{f"{name}_{rule.lower()}": v[key] for rule, v in rules.items()
                                         for name, key in (("raw", "median_change"), ("adj", "stratified_change"),
                                                           ("gap", "remaining_gap"))}}
                          for a, rules in R["rules"].items()],

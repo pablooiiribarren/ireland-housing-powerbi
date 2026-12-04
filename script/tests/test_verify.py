@@ -211,13 +211,16 @@ EXPECTED_AREAS = {  # median, median change, stratified change, RPPI change, mix
     "Rest of Ireland": (185_000, -0.075, 8.9 / 7 - 1, 0.10, 92.5 - 890 / 7, 890 / 7 - 110),
 }
 EXPECTED_TEXT = {
-    "overview": "2015 to 2016, with county and new/second-hand mix held fixed: Dublin +12.0%, "
-                "rest of Ireland +27.1%. CSO price index (RPPI): +6.5% and +10.0%.",
-    "mix": "Raw median change 2015 to 2016: Dublin +66.7%, rest of Ireland -7.5%. "
-           "Raw minus mix-adjusted: Dublin +54.7 points, rest of Ireland -34.6 points.",
-    # the subtitle no longer names the top county: the first place can rest on a small, pooled county
-    "counties": "2016 stratified index (2015 = 100): Dublin 112.0, rank 2 of 3 counties. "
-                "Median of the counties: 112.0.",
+    "overview": "2015 to 2016, mix-adjusted: which of Dublin and the rest of Ireland rose more depends on the "
+                "bulk-sale rule (Dublin +12.0% to +12.0%, rest +11.6% to +27.1%). CSO price index (RPPI): "
+                "+6.5% and +10.0%.",
+    # by hand: mix-adjusted minus raw, in points, under none / R5b / R5. Dublin -54.7, -54.7, +32.0;
+    # rest +36.6, +34.6, +34.6
+    "mix": "2015 to 2016, range over three bulk-sale rules. Mix-adjusted change against raw median change, in "
+           "points: Dublin 54.7 below to 32.0 above; rest of Ireland 34.6 to 36.6 above.",
+    # county index 2016: Dublin 112 under every rule, Cork 150, Galway 82.75 with no rule and 110 otherwise
+    "counties": "2016 stratified index (2015 = 100), range over three bulk-sale rules: Dublin 112.0 to 112.0, "
+                "rank 2 of 3 counties under each; median of the counties 112.0 to 112.0.",
     "pooled_counties": "* Cork: new and second-hand sales are pooled (too few sales of one type in some year). "
                        "All are among the 2 counties with the fewest included sales in 2016 (4 to 4). "
                        "Do not read their rank as a finding, including Cork's first place.",
@@ -262,9 +265,21 @@ def part3(E: dict) -> None:
             got = R.get("rules", {}).get(area, {}).get(rule, {})
             check(f"rules {area} {rule}", all(close(got.get(k), v) for k, v in
                   zip(("median_change", "stratified_change", "remaining_gap"), values)), got)
+    check("range of differences: all above", verify.range_phrase([13.4, 13.5, 17.6]) == "13.4 to 17.6 above")
+    check("range of differences: all below", verify.range_phrase([-17.6, -13.4, -13.5]) == "13.4 to 17.6 below")
+    check("range of differences: both sides", verify.range_phrase([3.5, -5.0, -6.0]) == "6.0 below to 3.5 above")
+    check("which rose more: all rules agree", verify.rose_phrase([(0.6, 1.2), (0.7, 1.3)])
+          == "Dublin rose less than the rest of Ireland under all three bulk-sale rules"
+          and verify.rose_phrase([(1.4, 1.2), (1.5, 1.3)])
+          == "Dublin rose more than the rest of Ireland under all three bulk-sale rules")
+    got = {x["area"]: (x["mix_range"], x["rppi_range"]) for x in verify.report_tables(E).get("report_rules", [])}
+    check("range columns of the report tables", got == {
+        "Dublin": ("54.7 below to 32.0 above", "5.5 to 5.5 above"),
+        "Rest of Ireland": ("34.6 to 36.6 above", "1.6 to 17.1 above")}, got)
     row_ = next((x for x in verify.report_tables(E).get("report_rules", []) if x["area"] == "Dublin"), {})
     check("rules table has one column per measure and rule", sorted(row_) == sorted(
-        ["area"] + [f"{m}_{r}" for m in ("raw", "adj", "gap") for r in ("none", "r5b", "r5")]), sorted(row_))
+        ["area", "mix_range", "rppi_range"]
+        + [f"{m}_{r}" for m in ("raw", "adj", "gap") for r in ("none", "r5b", "r5")]), sorted(row_))
     labels = sorted(x["exclusion_label"] for x in verify.report_tables(E)["report_reasons"])
     check("reason labels carry the euro sign", labels
           == ["Below €25,000", "Bulk sale (R5b)", "Included", "Not full market price"], labels)

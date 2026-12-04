@@ -3038,6 +3038,26 @@
     }
    }
   },
+  "county_rules": {
+   "none": {
+    "dublin": 174.07774958072343,
+    "rank": 26,
+    "counties": 26,
+    "median": 237.57661550161754
+   },
+   "R5b": {
+    "dublin": 165.56220774603514,
+    "rank": 26,
+    "counties": 26,
+    "median": 234.9320402034078
+   },
+   "R5": {
+    "dublin": 164.57416678807735,
+    "rank": 26,
+    "counties": 26,
+    "median": 231.946433981746
+   }
+  },
   "areas": {
    "Dublin": {
     "median": 483000.0,
@@ -3245,9 +3265,9 @@
    }
   },
   "texts": {
-   "overview": "2015 to 2025, with county and new/second-hand mix held fixed: Dublin +65.6%, rest of Ireland +123.9%. CSO price index (RPPI): +70.5% and +125.3%.",
-   "mix": "Raw median change 2015 to 2025: Dublin +63.7%, rest of Ireland +137.4%. Raw minus mix-adjusted: Dublin -1.8 points, rest of Ireland +13.5 points.",
-   "counties": "2025 stratified index (2015 = 100): Dublin 165.6, rank 26 of 26 counties. Median of the counties: 234.9.",
+   "overview": "2015 to 2025, mix-adjusted: Dublin rose less than the rest of Ireland under all three bulk-sale rules (Dublin +64.6% to +74.1%, rest +122.2% to +128.6%). CSO price index (RPPI): +70.5% and +125.3%.",
+   "mix": "2015 to 2025, range over three bulk-sale rules. Mix-adjusted change against raw median change, in points: Dublin 1.4 to 1.8 above; rest of Ireland 13.4 to 17.6 below.",
+   "counties": "2025 stratified index (2015 = 100), range over three bulk-sale rules: Dublin 164.6 to 174.1, rank 26 of 26 counties under each; median of the counties 231.9 to 237.6.",
    "pooled_counties": "* Leitrim, Longford, Monaghan, Offaly: new and second-hand sales are pooled (too few sales of one type in some year). All are among the 6 counties with the fewest included sales in 2025 (405 to 732). Do not read their rank as a finding, including Longford's first place.",
    "data": "560,815 of 628,926 register records from 2015–2025 enter the price measures. Mix-adjusted rise by bulk-sale rule: Dublin +64.6% to +74.1%, rest +122.2% to +128.6%.",
    "pooled": "New and second-hand sales are pooled in Leitrim, Longford, Monaghan, Offaly (too few sales of one type in some year)."

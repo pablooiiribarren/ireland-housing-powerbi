@@ -9,5 +9,7 @@ SUMMARIZECOLUMNS (
     "adj_r5", [Stratified Change (R5 Rule)],
     "gap_none", [Remaining Gap (No Bulk Rule, pts)],
     "gap_r5b", [Remaining Gap (latest year, pts)],
-    "gap_r5", [Remaining Gap (R5 Rule, pts)]
+    "gap_r5", [Remaining Gap (R5 Rule, pts)],
+    "mix_range", [Mix-adjusted vs Raw (three rules)],
+    "rppi_range", [Mix-adjusted vs RPPI (three rules)]
 )
