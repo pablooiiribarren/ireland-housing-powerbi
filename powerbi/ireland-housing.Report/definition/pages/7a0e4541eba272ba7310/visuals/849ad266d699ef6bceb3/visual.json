@@ -3,10 +3,10 @@
   "name": "849ad266d699ef6bceb3",
   "position": {
     "x": 410,
-    "y": 282,
+    "y": 306,
     "z": 6000,
     "width": 430,
-    "height": 402,
+    "height": 380,
     "tabOrder": 6000
   },
   "visual": {
@@ -400,6 +400,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Table by year of the Dublin median price with no bulk-sale rule, with the main rule R5b and with the stricter rule R5.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "actionButtonSection": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

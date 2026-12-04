@@ -6,7 +6,7 @@
     "y": 418,
     "z": 5000,
     "width": 800,
-    "height": 150,
+    "height": 172,
     "tabOrder": 5000
   },
   "visual": {
@@ -398,6 +398,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Table by area: change in the raw median, in the mix-adjusted index and in the CSO index, the mix effect and the remaining gap.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "actionButtonSection": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

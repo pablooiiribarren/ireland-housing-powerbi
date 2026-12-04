@@ -6,7 +6,7 @@
     "y": 110,
     "z": 3000,
     "width": 1240,
-    "height": 164,
+    "height": 188,
     "tabOrder": 3000
   },
   "visual": {
@@ -368,6 +368,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Table of data sources with attribution, licence and download date.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "actionButtonSection": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

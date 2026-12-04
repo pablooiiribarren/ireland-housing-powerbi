@@ -3,10 +3,10 @@
   "name": "043ae10d1a0e008e341b",
   "position": {
     "x": 20,
-    "y": 282,
+    "y": 306,
     "z": 4000,
     "width": 380,
-    "height": 230,
+    "height": 232,
     "tabOrder": 4000
   },
   "visual": {
@@ -345,6 +345,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Table of register records from 2015 to 2025 by the reason they are left out of the price measures, or included.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "actionButtonSection": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

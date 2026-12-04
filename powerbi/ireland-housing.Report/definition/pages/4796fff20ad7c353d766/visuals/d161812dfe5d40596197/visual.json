@@ -6,7 +6,7 @@
     "y": 90,
     "z": 3000,
     "width": 1240,
-    "height": 624,
+    "height": 682,
     "tabOrder": 3000
   },
   "visual": {
@@ -369,7 +369,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Mix-adjusted price index in 2025 (2015 = 100). Blue: Dublin. Orange: other counties. * Pooled, see note below.'"
+                  "Value": "'Mix-adjusted (stratified) price index in 2025 (2015 = 100). Blue: Dublin. Orange: other counties.'"
                 }
               }
             },
@@ -407,7 +407,44 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_sale"
+                    }
+                  },
+                  "Property": "Pooled Counties Note"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#605E5C'"
+                    }
+                  }
+                }
+              }
+            },
+            "titleWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
                 }
               }
             }
