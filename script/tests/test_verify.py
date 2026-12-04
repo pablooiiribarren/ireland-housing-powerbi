@@ -305,6 +305,37 @@ def part4(tmp: Path) -> None:
     check("a measure used by the report and by no query is reported", missing == ["Nobody"], missing)
 
 
+def part5(E: dict) -> None:
+    """The README figure blocks. E is the fixture after part3 (with its report sources)."""
+    if not hasattr(verify, "readme_blocks"):
+        check("README check exists", False)
+        return
+    manifest = {"files": [{"source": "PPR", "url": "https://x/a$b.zip", "licence": "L (u)",
+                           "downloaded_at_utc": "2026-12-04T00:00:00+00:00", "sha256": "abc"}]}
+
+    def readme(lang):
+        blocks = verify.readme_blocks(E, manifest, lang)
+        body = "".join(f"<!-- figures:{n} -->\n{b}<!-- /figures:{n} -->\n" for n, b in blocks.items())
+        return f"# T\n\n## A 2015\n\n![p](docs/p.png)\n\n1. step `x 77`\n\n{body}"
+
+    en, es = readme("en"), readme("es")
+    check("README: Dublin median in each language", "| €500,000 |" in en and "| 500.000 € |" in es, es[:300])
+    check("README: signed percentage in Spanish", "+12,0 %" in es, es[:600])
+
+    def problems(a, b):
+        return verify.check_readmes({"en": a, "es": b}, E, manifest)
+
+    check("README: correct pair passes", problems(en, es) == [], problems(en, es))
+    check("README: a changed figure is found", problems(en.replace("€500,000", "€500,001"), es) != [])
+    check("README: a number written by hand is found",
+          problems(en + "\nAbout 42 sales.\n", es + "\nUnas 42 ventas.\n") != [])
+    check("README: a definition may be written",
+          problems(en + "\nBelow €25,000.\n", es + "\nMenos de 25.000 €.\n") == [])
+    check("README: a missing block is found", problems(verify.BLOCK.sub("", en, count=1), es) != [])
+    check("README: the translation lacking an image is found", problems(en, es.replace("![p](docs/p.png)", "")) != [])
+    check("README: a number in one language only is found", problems(en + "\nSince 2010.\n", es) != [])
+
+
 def main() -> int:
     if verify is None:
         check("verify module exists", False)
@@ -320,6 +351,7 @@ def main() -> int:
                 part3(E)
                 with tempfile.TemporaryDirectory() as t:
                     part4(Path(t))
+                part5(E)
             except Exception as e:  # noqa: BLE001
                 check("report parts run", False, f"{type(e).__name__}: {e}")
     for n, ok, det in results:

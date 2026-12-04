@@ -6,6 +6,8 @@
                                        with the project) -> docs/model_export.json, compare them with
                                        the expected values, then check that injected errors are caught
   python script/verify.py compare --no-export    compare the last export again
+  python script/verify.py readme       the figures of README.md and README.es.md against the expected
+                                       values and the manifest (--write regenerates the figure blocks)
 
 Standard library only. It deliberately imports nothing from common.py or
 profile_raw.py: parsing, rules, strata and indices are written again here (and
@@ -518,8 +520,8 @@ def compare(E: dict, export: dict) -> tuple[list[str], int]:
     return diffs, compared
 
 
-def self_test(E: dict, export: dict) -> list[str]:
-    """Inject errors into a copy of a passing export; return those the comparison misses."""
+def injected_errors() -> dict:
+    """Errors a correct comparison must catch, by name."""
     def first_number(table, column):
         def change(x):
             row = next(r for r in x[table] if r.get(column) is not None)
@@ -536,7 +538,7 @@ def self_test(E: dict, export: dict) -> list[str]:
     def relabel(x):
         x["strata"][0]["stratum"] += " (changed)"
 
-    mutations = {
+    return {
         "included count + 1": first_number("reasons", "all_years"),
         "fact rows + 1": first_number("totals", "fact_rows"),
         "a year's row count + 1": first_number("by_year", "sales"),
@@ -555,8 +557,12 @@ def self_test(E: dict, export: dict) -> list[str]:
         "county colour changed": lambda x: x["report_county"][0].update(colour="#000000"),
         "series value + 1": first_number("report_series", "dublin_stratified"),
     }
+
+
+def self_test(E: dict, export: dict) -> list[str]:
+    """Inject errors into a copy of a passing export; return those the comparison misses."""
     missed = []
-    for name, change in mutations.items():
+    for name, change in injected_errors().items():
         bad = copy.deepcopy(export)
         change(bad)
         if not compare(E, bad)[0]:
@@ -594,9 +600,247 @@ def run_compare(export: bool) -> int:
     if missed:
         print(f"[FAIL] injected errors not detected: {missed}")
         return 1
-    print("[OK]   model matches docs/expected_metrics.json; 17 injected errors all detected; "
+    print(f"[OK]   model matches docs/expected_metrics.json; {len(injected_errors())} injected errors all detected; "
           "every measure the report uses is checked")
     return 0
+
+
+# ------------------------------------------------------------ figures of the READMEs
+# Every result figure in README.md and README.es.md sits in a block
+#   <!-- figures:NAME -->  ...  <!-- /figures:NAME -->
+# generated here from the expected values and the manifest. Outside the blocks the only numbers
+# allowed are the definitions and versions in README_CONSTANTS.
+READMES = {"en": ROOT / "README.md", "es": ROOT / "README.es.md"}
+BLOCKS = ("results", "counties", "records", "rules", "sensitivity", "sources", "validation")
+BLOCK = re.compile(r"<!-- figures:(\w+) -->\n(.*?)<!-- /figures:\1 -->", re.S)
+README_CONSTANTS = {
+    "2010": "first year of the register",
+    "2015": "base year (definition 2)",
+    "2025": "last full year (definition 2)",
+    "2026": "partial year left out",
+    "100": "index base",
+    "1": "step or version",
+    "2": "R5 group size and number of areas",
+    "3": "R5b group size (definition 3)",
+    "30": "smallest stratum (definition 12)",
+    "25000": "price floor (definition 4)",
+    "4.0": "CC BY 4.0",
+    "1.0.0": "release version",
+    "3.11": "Python version used",
+    "3.11.9": "Python version used",
+    "11": "Windows version used",
+    "2.160": "Power BI Desktop version used",
+}
+SPANISH_MONTHS = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
+                  "octubre", "noviembre", "diciembre")
+
+
+def localise(text: str, lang: str) -> str:
+    """An English-formatted number in the README's language."""
+    return text if lang == "en" else text.translate(str.maketrans(",.", ".,"))
+
+
+def readme_blocks(E: dict, manifest: dict, lang: str) -> dict[str, str]:
+    es = lang == "es"
+    R, rows = E["report"], E["rows"]
+    d, r = R["areas"]["Dublin"], R["areas"]["Rest of Ireland"]
+    last, base = str(R["year"]), BASE_YEAR
+
+    def n(value, places=0):
+        return localise(number(value, places), lang)
+
+    def eur(value):
+        return f"{n(value)} €" if es else f"€{n(value)}"
+
+    def pct(value):
+        return localise(signed(value, True)[:-1], lang) + (" %" if es else "%")
+
+    def pts(value):
+        return localise(signed(value), lang)
+
+    def table(header, body):
+        lines = [header, ["---"] * len(header), *body]
+        return "".join("| " + " | ".join(row) + " |\n" for row in lines)
+
+    area = ["", "Dublín" if es else "Dublin", "Resto de Irlanda" if es else "Rest of Ireland"]
+    labels = ([f"Mediana de precio, {last}", f"Cambio de la mediana bruta, {base}–{last}",
+               "Cambio del índice estratificado (mezcla fija)", "Cambio del RPPI de la CSO",
+               "Mediana bruta menos estratificado (puntos)", "Estratificado menos RPPI (puntos)"] if es else
+              [f"Median price, {last}", f"Raw median change, {base}–{last}", "Mix-adjusted (stratified) change",
+               "CSO RPPI change", "Raw median minus mix-adjusted (points)", "Mix-adjusted minus RPPI (points)"])
+    fields = [("median", eur), ("median_change", pct), ("stratified_change", pct), ("rppi_change", pct),
+              ("mix_effect", pts), ("remaining_gap", pts)]
+    blocks = {"results": table(area, [[label, fmt(d[k]), fmt(r[k])] for label, (k, fmt) in zip(labels, fields)])}
+
+    county = R["county"]
+    ranked = {c: v["stratified_index"] for c, v in county.items()}
+    rank = 1 + sum(v > ranked["Dublin"] for v in ranked.values())
+    merged = E["strata"]["merged_counties"]
+    pooled_n = [county[c]["included"] for c in merged]
+    among = sum(v["included"] <= max(pooled_n) for v in county.values())
+    names = ", ".join(merged)
+    top = max(ranked, key=ranked.get)
+    mid = statistics.median(ranked.values())
+    if es:
+        text = (f"En el índice estratificado de {last} ({base} = 100), Dublín está en {n(ranked['Dublin'], 1)}, puesto "
+                f"{rank} de {len(ranked)} condados; la mediana de los condados es {n(mid, 1)}.\n")
+        if merged:
+            first = f", incluido el primer puesto de {top}" if top in merged else ""
+            text += (f"En {names} la vivienda nueva y la de segunda mano van juntas (demasiado pocas ventas de un tipo "
+                     f"en algún año); están entre los {among} condados con menos ventas incluidas en {last} "
+                     f"(de {n(min(pooled_n))} a {n(max(pooled_n))}). Su puesto no debe leerse como un hallazgo{first}.\n")
+    else:
+        text = (f"In the {last} stratified index ({base} = 100) Dublin stands at {n(ranked['Dublin'], 1)}, rank "
+                f"{rank} of {len(ranked)} counties; the median of the counties is {n(mid, 1)}.\n")
+        if merged:
+            first = f", including {top}'s first place" if top in merged else ""
+            text += (f"In {names} new and second-hand sales are pooled (too few sales of one type in some year); they "
+                     f"are among the {among} counties with the fewest included sales in {last} "
+                     f"({n(min(pooled_n))} to {n(max(pooled_n))}). Do not read their rank as a finding{first}.\n")
+    blocks["counties"] = text
+
+    in_years = rows["reason_in_years"]
+    items = [(rows["raw"], "rows in the downloaded register file", "filas en el fichero descargado del registro"),
+             (rows["raw"] - rows["fact_sale"], "duplicate rows removed (R3 and R3b)",
+              "filas duplicadas eliminadas (R3 y R3b)"),
+             (rows["fact_sale"], "records in the model", "registros en el modelo"),
+             (rows["reason_all_years"]["Included"], "of them enter the price measures (all years)",
+              "de ellos entran en las medidas de precio (todos los años)"),
+             (sum(in_years.values()), f"records dated {base}–{last}", f"registros con fecha {base}–{last}"),
+             (in_years["Included"], "of them enter the price measures", "de ellos entran en las medidas de precio")]
+    blocks["records"] = "".join(f"- {n(value)} {es_text if es else en_text}\n" for value, en_text, es_text in items)
+
+    removed = rows["reason_all_years"]
+    floor = eur(PRICE_FLOOR)
+    rules = [("R3", "Identical in every column: one kept", "Idénticas en todas las columnas: se deja una",
+              rows["removed_R3"]),
+             ("R3b", "Same date, county, price and normalised address: one kept",
+              "Misma fecha, condado, precio y dirección normalizada: se deja una", rows["removed_R3b"]),
+             ("R4", "Marked Not Full Market Price", "Marcada Not Full Market Price",
+              removed["Not full market price"]),
+             ("R5b", f"Same date, price and county in groups of {BULK_MIN} or more rows with different addresses",
+              f"Misma fecha, precio y condado en grupos de {BULK_MIN} o más filas con direcciones distintas",
+              removed["Bulk sale (R5b)"]),
+             ("R6c", f"Price below {floor}", f"Precio inferior a {floor}", removed["Below EUR 25,000"])]
+    blocks["rules"] = table(
+        ["Regla", "Criterio", "Filas (aplicadas en este orden)"] if es else
+        ["Rule", "Criterion", "Rows (applied in this order)"],
+        [[code, es_text if es else en_text, n(value)] for code, en_text, es_text, value in rules])
+
+    count = E["strata"]["count"]
+    spread = {}
+    for y in YEARS:
+        v = E["sensitivity"]["Dublin"].get(str(y))
+        if v:
+            medians = [x["median"] for x in v.values()]
+            spread[y] = max(medians) / min(medians) - 1
+    worst = max(spread, key=lambda y: (spread[y], y))
+    s = E["sensitivity"]["Dublin"][str(worst)]
+    largest = localise(number(spread[worst] * 100, 1), lang) + (" %" if es else "%")
+    blocks["sensitivity"] = (
+        (f"El índice estratificado usa {count['Ireland']} estratos: {count['Dublin']} en Dublín y "
+         f"{count['Rest of Ireland']} en el resto.\nEn Dublín, las medianas con las tres reglas de bloque difieren "
+         f"como mucho un {largest}, en {worst}: {eur(s['none']['median'])} sin regla, {eur(s['R5b']['median'])} con "
+         f"R5b y {eur(s['R5']['median'])} con R5.\n") if es else
+        (f"The stratified index uses {count['Ireland']} strata: {count['Dublin']} in Dublin and "
+         f"{count['Rest of Ireland']} in the rest.\nIn Dublin the medians under the three bulk-sale rules differ by "
+         f"at most {largest}, in {worst}: {eur(s['none']['median'])} with no rule, {eur(s['R5b']['median'])} with "
+         f"R5b and {eur(s['R5']['median'])} with R5.\n"))
+
+    body = []
+    for f in manifest["files"]:
+        if f["url"] is None:        # the CSV inside the PPR zip
+            continue
+        table_name = f["source"].removeprefix("CSO ")
+        label = "PPR-ALL.zip" if f["source"] == "PPR" else f"CSO {table_name}"
+        body.append([label, f"[{'enlace' if es else 'link'}]({f['url'].replace('$', '%24')})",
+                     f["licence"].split(" (")[0], f["downloaded_at_utc"][:10], f"`{f['sha256']}`"])
+    blocks["sources"] = table(
+        ["Fichero", "Origen", "Licencia", "Fecha de descarga", "sha256"] if es else
+        ["File", "From", "Licence", "Downloaded", "sha256"], body)
+
+    values = compare(E, expected_tables(E))[1]
+    blocks["validation"] = (
+        (f"`verify.py compare` compara {n(values)} valores del modelo con los calculados desde los datos brutos "
+         f"(0 diferencias en la última exportación, `docs/model_export.json`) y comprueba que detecta "
+         f"{len(injected_errors())} errores introducidos a propósito.\n") if es else
+        (f"`verify.py compare` compares {n(values)} values from the model with the ones computed from the raw data "
+         f"(0 differences in the last export, `docs/model_export.json`) and checks that it detects "
+         f"{len(injected_errors())} errors injected on purpose.\n"))
+    return blocks
+
+
+def prose(text: str) -> str:
+    """The README without figure blocks, code, links and markup: what is left must hold no result figure."""
+    text = BLOCK.sub(" ", text)
+    text = re.sub(r"```.*?```", " ", text, flags=re.S)
+    text = re.sub(r"`[^`\n]*`", " ", text)
+    text = re.sub(r"<!--.*?-->", " ", text, flags=re.S)
+    text = re.sub(r"\]\([^)]*\)", "] ", text)
+    text = re.sub(r"https?://\S+", " ", text)
+    return re.sub(r"(?m)^\s*(?:#+\s*|\*\*)?\d+\.\s", " ", text)
+
+
+def loose_numbers(text: str, lang: str) -> list[str]:
+    """Numbers written in the prose, normalised to the English form (no thousands separators)."""
+    found = []
+    for token in re.findall(r"(?<![A-Za-z_\d.,])\d+(?:[.,]\d+)*(?![A-Za-z_\d])", prose(text)):
+        if re.fullmatch(r"\d+\.\d+\.\d+|3\.11|2\.160|4\.0", token):      # versions: the same in both
+            found.append(token)
+        else:
+            found.append(token.replace("." if lang == "es" else ",", "").replace(",", "."))
+    return found
+
+
+def check_readmes(texts: dict[str, str], E: dict, manifest: dict) -> list[str]:
+    problems = []
+    outline = {}
+    for lang, text in texts.items():
+        text = text.replace("\r\n", "\n")
+        blocks = readme_blocks(E, manifest, lang)
+        found = BLOCK.findall(text)
+        names = [name for name, _ in found]
+        if sorted(names) != sorted(BLOCKS):
+            problems.append(f"{lang}: figure blocks are {names}, expected one each of {list(BLOCKS)}")
+        for name, body in found:
+            if name in blocks and body != blocks[name]:
+                problems.append(f"{lang}: block {name} differs from the expected values")
+        for token in loose_numbers(text, lang):
+            if token not in README_CONSTANTS:
+                problems.append(f"{lang}: number {token} outside the figure blocks is not a known definition")
+        outline[lang] = {
+            "headings": [len(m) for m in re.findall(r"(?m)^(#+) ", re.sub(r"```.*?```", "", text, flags=re.S))],
+            "blocks": names,
+            "images": re.findall(r"!\[[^\]]*\]\(([^)]+)\)", text),
+            "code": re.findall(r"```.*?```", text, flags=re.S),
+            "urls": sorted(set(re.findall(r"https?://[^\s)>\]]+", BLOCK.sub("", text)))),
+            "numbers": sorted(Counter(loose_numbers(text, lang)).items()),
+        }
+    for part in outline["en"]:
+        if outline["en"][part] != outline["es"][part]:
+            problems.append(f"the two READMEs differ in {part}")
+    return problems
+
+
+def run_readme(write: bool) -> int:
+    E = json.loads(EXPECTED.read_text(encoding="utf-8"))
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    texts = {lang: path.read_text(encoding="utf-8") for lang, path in READMES.items()}
+    if write:
+        for lang, path in READMES.items():
+            blocks = readme_blocks(E, manifest, lang)
+            texts[lang] = BLOCK.sub(lambda m: f"<!-- figures:{m[1]} -->\n{blocks[m[1]]}<!-- /figures:{m[1]} -->",
+                                    texts[lang])
+            path.write_text(texts[lang], encoding="utf-8", newline="\n")
+    problems = check_readmes(texts, E, manifest)
+    diffs, _ = compare(E, json.loads(EXPORT.read_text(encoding="utf-8-sig")))
+    if diffs:
+        problems.append(f"the last model export has {len(diffs)} differences with the expected values")
+    for p in problems:
+        print(f"[FAIL] {p}")
+    if not problems:
+        print("[OK]   README.md and README.es.md: figures match docs/expected_metrics.json and data/manifest.json")
+    return 1 if problems else 0
 
 
 # ------------------------------------------------------------ command line
@@ -629,9 +873,12 @@ def write_expected() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["expected", "compare"])
+    ap.add_argument("command", choices=["expected", "compare", "readme"])
     ap.add_argument("--no-export", action="store_true", help="compare the last export again")
+    ap.add_argument("--write", action="store_true", help="readme: rewrite the figure blocks first")
     args = ap.parse_args(argv)
+    if args.command == "readme":
+        return run_readme(args.write)
     return write_expected() if args.command == "expected" else run_compare(not args.no_export)
 
 

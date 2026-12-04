@@ -60,7 +60,7 @@ Si la web del PPR devuelve una página HTML en vez del zip (tiene un aviso que h
 | Descarga completa | https://www.propertypriceregister.ie/website/npsra/ppr/npsra-ppr.nsf/Downloads/PPR-ALL.zip/$FILE/PPR-ALL.zip (enlace "Download All" de la portada) | Sí: descargada el 04/12/2026 sin que apareciera el aviso HTML |
 | Cobertura | Todas las viviendas compradas en Irlanda desde el 1/1/2010, según lo declarado a Revenue para el impuesto de transmisión (stamp duty) | Sí |
 | Frecuencia | Semanal según gov.ie. La portada mostraba "REGISTER LAST UPDATED - 02/12/2026 17:50:25" el 03/12/2026. La web de la PSRA no publica calendario. | Sí |
-| Licencia / reutilización | La PSRA no nombra una licencia abierta. Su página de reutilización (https://www.psr.ie/re-use-of-public-sector-information/) permite reutilizar gratis en cualquier formato con condiciones: citar la fuente y el copyright de la PSRA, reproducir con exactitud, no usar de forma engañosa ni con fin principal publicitario; sin garantía de exactitud. data.gov.ie etiqueta el subconjunto de Dublín como CC BY, pero eso no cubre explícitamente el fichero completo. | Sí |
+| Licencia / reutilización | La PSRA no nombra una licencia abierta. Su página de reutilización (https://www.psr.ie/re-use-of-public-sector-information/) permite reutilizar gratis en cualquier formato con condiciones: citar la fuente y el copyright de la PSRA, reproducir con exactitud, no usar de forma engañosa ni con fin principal publicitario; sin garantía de exactitud; y (releída el 04/12/2026, faltaba en este resumen y en el texto de licencia del manifiesto) no usar para fines ilegales, inmorales, fraudulentos o deshonestos. data.gov.ie etiqueta el subconjunto de Dublín como CC BY, pero eso no cubre explícitamente el fichero completo. | Sí |
 | Fecha de descarga y sha256 | 04/12/2026; zip `b6e16779f3d0…` (Last-Modified del servidor: 02/12/2026). Completo en `data/manifest.json` | Sí |
 | Contenido descargado | 820.884 filas; fechas de venta del 01/01/2010 al 27/11/2026; CSV en cp1252 (euro = byte 0x80); precio como `€365,000.00` (único formato) | Sí (perfilado) |
 
@@ -365,12 +365,17 @@ Decisiones 8–15, tomadas por Claude por delegación de Pablo (2026-12-04), al 
 | 2026-12-04 | Fase 3, correcciones del informe: esperado escrito antes (subtítulo de la página 4: 560.815 de 628.926, 2015–2025; etiqueta «Below €25,000») | Pruebas en verde; en `expected_metrics.json` solo cambia el texto del subtítulo | Antes del código fallaban; 75/75. Un solo cambio en `expected_metrics.json` |
 | 2026-12-04 | Original con la columna `exclusion_label` y el subtítulo nuevo, escritos con Desktop cerrado: abrir, actualizar, Ctrl+S, `verify.py compare` | 0 diferencias, 17/17; sin aviso | 2.205 valores, 0 diferencias, 17/17; sin barra de consultas (visto por Pablo). Ctrl+S reescribió ficheros del informe (esquema de visual 2.9.0 → 2.15.0, orden de claves) y añadió metadatos lingüísticos a `cultures/en-IE.tmdl`; restaurados desde git, después se recargó Desktop |
 | 2026-12-04 | Capturas de las 4 páginas, recortadas al lienzo | Sin barra de desplazamiento en fuentes; sin panel «Filtros» | Como se esperaba. La primera captura de la página 1 salió corrupta; repetida tras recargar |
+| 2026-12-04 | Página de reutilización de la PSRA releída antes de escribir los README | Las cuatro condiciones anotadas | Son **cinco**; añadida la que faltaba (§1.1 y README) |
+| 2026-12-04 | Repetir `download_data.py` y `prepare_ref.py` con los mismos datos (pruebas escritas antes) | Manifiesto idéntico, con la fecha de la primera descarga | Antes: se reescribía con la hora de cada ejecución, y `expected_metrics.json` (que guarda su hash) no podía salir idéntico en un clon. Corregido; 90/90. Manifiesto y esperados se escriben con LF (`.gitattributes`) |
+| 2026-12-04 | `verify.py readme` (pruebas escritas antes): bloques de cifras de los dos README contra `expected_metrics.json` y el manifiesto; ningún otro número que no sea una definición; la misma estructura en los dos idiomas | Una cifra cambiada, un número escrito a mano, un bloque o una imagen que falte se detectan | Como se esperaba; 85/85. Sobre los README escritos: primero 8 avisos (números de paso y un «800.000» a mano, quitado), después OK |
 
 ## 11. Siguiente paso
-1. Fase 3: README en inglés y `README.es.md`; reproducción desde un clon limpio; revisión por un agente independiente; notas de la Release v1.0.0 (la Release la crea Pablo).
+1. Fase 3: reproducción desde un clon limpio; revisión por un agente independiente; notas de la Release v1.0.0 (la Release la crea Pablo).
 2. Pendiente además: revisión manual de una muestra de casi duplicados (§6).
 
 ## 12. Informe: diseño y motivos
+
+(Los README siguen la fase 3: las cifras de resultado van en bloques que genera `verify.py readme --write`; para cambiar una cifra se cambia el dato o el código, nunca el README a mano. Los números en español usan formato español.)
 
 | Decisión | Motivo | Alternativa descartada |
 |---|---|---|
