@@ -192,9 +192,10 @@ def fix_tests(tmp: Path) -> None:
         rc = run([])
         before = snapshot()
         man = json.loads(before.get("data/manifest.json", b'{"files": []}'))
-        check("download ok: rc 0, 7 files, final paths", rc == 0 and len(man["files"]) == 7
+        check("download ok: rc 0, 7 files and the copy without addresses", rc == 0 and len(man["files"]) == 7
               and man["files"][0]["path"] == "data/raw/PPR-ALL.zip"
-              and man["files"][1]["path"] == "data/raw/PPR-ALL.csv" and len(before) == 8 and not failed.exists(),
+              and man["files"][1]["path"] == "data/raw/PPR-ALL.csv" and len(before) == 10 and "data/derived/PPR-ALL-no-addresses.zip" in before
+              and man["release_copy"]["source_sha256"] == man["files"][1]["sha256"] and not failed.exists(),
               f"rc={rc} files={len(man['files'])} on disk={len(before)}")
         for label, key, payload in [("HTML instead of zip", "PPR", b"<!DOCTYPE html><html></html>"),
                                     ("truncated CSO table", "HPA02", good["HPA02"][:200]),

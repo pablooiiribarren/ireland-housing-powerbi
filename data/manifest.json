@@ -253,5 +253,23 @@
       "source_sha256": "2aeb302b2c58aadd3b0e8a4b4ff0f3f8c00db6b2350b80025a0edb282358905f",
       "script": "script/prepare_ref.py"
     }
-  ]
+  ],
+  "release_copy": {
+    "script": "script/make_release_data.py",
+    "source_path": "data/raw/PPR-ALL.csv",
+    "source_sha256": "965fe29ddd7a4d86c16aa9cbf14f933250ac28146da33b6d3f187cd9531b4ca1",
+    "rows": 820884,
+    "files": [
+      {
+        "path": "data/derived/PPR-ALL-no-addresses.csv",
+        "bytes": 174313332,
+        "sha256": "637883d117511cee8cb938d7e7f11db4c10bce2b9d496bfe9b4ad6906d7b9742"
+      },
+      {
+        "path": "data/derived/PPR-ALL-no-addresses.zip",
+        "bytes": 68749268,
+        "sha256": "1d0318b288186e2cf42df5d645301db9b53dbca2d0669e5ce46e05e791f1ea46"
+      }
+    ]
+  }
 }

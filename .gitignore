@@ -4,6 +4,8 @@
 # CSV versions of two of them (script/prepare_ref.py).
 data/raw/*
 !data/raw/.gitkeep
+# The copy of the register without addresses: published as a Release asset, not in git
+data/derived/
 data/ref/*
 !data/ref/.gitkeep
 !data/ref/HPM09.json

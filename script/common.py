@@ -103,6 +103,10 @@ def load_ppr(path: Path = PPR_CSV_DEFAULT) -> tuple[pd.DataFrame, dict]:
     """
     text, enc = read_ppr_text(path)
     df = pd.read_csv(io.StringIO(text), dtype=str, keep_default_na=False)
+    # the copy without addresses (make_release_data.py): its two hashes stand in for the address
+    # (normalised) and for the Eircode (address as written), which keeps both comparisons the same
+    if "Address key SHA-256" in df.columns:
+        df = df.rename(columns={"Address key SHA-256": "Address", "Address SHA-256": "Eircode"})
     mapping, unmapped = map_headers(list(df.columns))
     missing = [c for c in REQUIRED if c not in mapping.values()]
     if missing:

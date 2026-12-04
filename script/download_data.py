@@ -45,6 +45,7 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import make_release_data  # noqa: E402
 from common import (MANIFEST, RAW_DIR, REF_DIR, REQUIRED, ROOT,  # noqa: E402
                     detect_encoding, map_headers)
 
@@ -267,9 +268,14 @@ def verify_only() -> int:
     man = json.loads(MANIFEST.read_text(encoding="utf-8"))
     ok = True
     sources = {e["path"]: e["sha256"] for e in man["files"]}
-    for e in man["files"] + man.get("derived", []):
+    release = man.get("release_copy", {}).get("files", [])
+    has_copy = any((ROOT / e["path"]).exists() for e in release)
+    for e in man["files"] + man.get("derived", []) + release:
         p = ROOT / e["path"]
         if not p.exists():
+            # a clone built from the copy without addresses has no register file, and may lack the zip
+            if has_copy and (e.get("source") == "PPR" or e["path"].endswith(".zip")):
+                print(f"[SKIP] {e['path']} (not needed with the copy without addresses)"); continue
             print(f"[FAIL] missing {e['path']}"); ok = False; continue
         if p.stat().st_size != e["bytes"] or sha256_of(p) != e["sha256"]:
             print(f"[FAIL] {e['path']} differs from manifest"); ok = False; continue
@@ -284,14 +290,41 @@ def previous_manifest() -> dict:
     return json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.exists() else {}
 
 
+def register_copy(zip_path: Path) -> int:
+    """Extract the Release asset, only if it is the one data/manifest.json records. Nothing else changes."""
+    block = previous_manifest().get("release_copy")
+    if not block:
+        print("[FAIL] data/manifest.json records no copy without addresses")
+        return 1
+    recorded_csv, recorded_zip = block["files"]
+    if not zip_path.exists() or sha256_of(zip_path) != recorded_zip["sha256"]:
+        print(f"[FAIL] {zip_path} is missing or is not the zip recorded in data/manifest.json "
+              f"(sha256 {recorded_zip['sha256']})")
+        return 1
+    with zipfile.ZipFile(zip_path) as z:
+        data = z.read(Path(recorded_csv["path"]).name)
+    if hashlib.sha256(data).hexdigest() != recorded_csv["sha256"]:
+        print("[FAIL] the CSV inside the zip does not match data/manifest.json")
+        return 1
+    target = ROOT / recorded_csv["path"]
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
+    print(f"[OK]   {recorded_csv['path']}: {block['rows']:,} rows, as recorded in data/manifest.json")
+    return 0
+
+
 def main(argv: list[str] | None = None, today: dt.date | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--ppr-file", type=Path, help="use a PPR-ALL.zip downloaded by hand")
+    ap.add_argument("--release-copy", type=Path,
+                    help="use PPR-ALL-no-addresses.zip from the Release (exact published figures)")
     ap.add_argument("--verify-only", action="store_true")
     ap.add_argument("--skip-cso", action="store_true")
     args = ap.parse_args(argv)
     if args.verify_only:
         return verify_only()
+    if args.release_copy:
+        return register_copy(args.release_copy)
 
     today = today or dt.date.today()
     RAW_DIR.mkdir(parents=True, exist_ok=True)
@@ -362,8 +395,9 @@ def download_all(args: argparse.Namespace, today: dt.date, staging: Path) -> int
         "files": files,
         "errors": errors,
     }
-    if previous.get("derived"):  # written by prepare_ref.py; verify-only detects stale ones
-        manifest["derived"] = previous["derived"]
+    for key in previous:  # written by prepare_ref.py and make_release_data.py; verify-only detects stale ones
+        if key in ("derived", "release_copy"):
+            manifest[key] = previous[key]
     failed = MANIFEST.with_name("manifest.failed.json")
     if errors:
         manifest["note"] = "Nothing was replaced: the files listed here were checked and then discarded."
@@ -373,6 +407,10 @@ def download_all(args: argparse.Namespace, today: dt.date, staging: Path) -> int
         return 1
     for staged, final in pending:
         os.replace(staged, final)
+    if pending and (ROOT / "data" / "raw" / "PPR-ALL.csv").exists():
+        manifest["release_copy"] = make_release_data.build(ROOT)
+        if unchanged and manifest["release_copy"] != previous.get("release_copy"):
+            manifest["generated_at_utc"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n")
     failed.unlink(missing_ok=True)
     print(f"Manifest -> {MANIFEST.relative_to(ROOT)}")

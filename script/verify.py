@@ -36,6 +36,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PPR_CSV = ROOT / "data" / "raw" / "PPR-ALL.csv"
+# the copy without addresses (the Release asset); what the model reads
+PPR_COPY = ROOT / "data" / "derived" / "PPR-ALL-no-addresses.csv"
+COPY_HEADER = ["Date of Sale (dd/mm/yyyy)", "County", "Price (€)", "Not Full Market Price", "VAT Exclusive",
+               "Description of Property", "Property Size Description", "Address SHA-256", "Address key SHA-256"]
+REGISTER_KEY, COPY_KEY = "data/raw/PPR-ALL.csv", "data/derived/PPR-ALL-no-addresses.csv"
 HPM09 = ROOT / "data" / "ref" / "HPM09.json"
 EXPECTED = ROOT / "docs" / "expected_metrics.json"
 EXPORT = ROOT / "docs" / "model_export.json"
@@ -81,6 +86,19 @@ MONTHS = ("January", "February", "March", "April", "May", "June", "July", "Augus
 
 # ------------------------------------------------------------ register
 def read_register(path: Path) -> list[list[str]]:
+    """Rows in the register's nine columns, from the register or from the copy without addresses. For
+    the copy, the hash of the normalised address stands in the address column (build_sales normalises
+    it, which leaves distinct hashes distinct) and the hash of the raw address in the Eircode column
+    (only R3 reads it, as part of the whole row)."""
+    with open(path, "rb") as f:
+        is_copy = b"Address key SHA-256" in f.readline()
+    if is_copy:
+        with open(path, encoding="utf-8", newline="") as f:
+            reader = csv.reader(f)
+            if next(reader) != COPY_HEADER:
+                raise ValueError(f"unexpected header in {path}")
+            return [[d, key, county, raw, price, nfmp, vat, desc, size]
+                    for d, county, price, nfmp, vat, desc, size, raw, key in reader]
     with open(path, encoding="cp1252", newline="") as f:
         reader = csv.reader(f)
         header = next(reader)
@@ -591,6 +609,9 @@ def self_test(E: dict, export: dict) -> list[str]:
 def run_compare(export: bool) -> int:
     E = json.loads(EXPECTED.read_text(encoding="utf-8"))
     stale = [p for p, h in E["meta"]["inputs"].items() if (ROOT / p).exists() and input_hash(ROOT / p) != h]
+    if PPR_COPY.exists() and sha256(PPR_COPY) != recorded_register(json.loads(
+            MANIFEST.read_text(encoding="utf-8")))["copy"]:
+        stale.append(COPY_KEY)
     if stale:
         print(f"[FAIL] expected_metrics.json was computed from other versions of {stale}")
         return 1
@@ -889,11 +910,33 @@ def input_hash(path: Path) -> str:
     return sha256(path)
 
 
-def write_expected() -> int:
-    result = compute(read_register(PPR_CSV), json.loads(HPM09.read_text(encoding="utf-8")))
-    result["report"]["sources"] = source_rows(json.loads(MANIFEST.read_text(encoding="utf-8")))
+def recorded_register(manifest: dict) -> dict[str, str | None]:
+    """sha256 the manifest records for the register and for the copy made from that register."""
+    register = next((f["sha256"] for f in manifest["files"] if f["path"] == REGISTER_KEY), None)
+    block = manifest.get("release_copy") or {}
+    copy_sha = None
+    if block.get("source_sha256") == register:
+        copy_sha = next((f["sha256"] for f in block.get("files", []) if f["path"] == COPY_KEY), None)
+    return {"register": register, "copy": copy_sha}
+
+
+def write_expected(source: str | None = None) -> int:
+    """source: "register", "copy", or None for the register if it is there and the copy otherwise.
+    The output is the same from either: what is recorded as input is the register's sha256."""
+    source = source or ("register" if PPR_CSV.exists() else "copy")
+    path = PPR_CSV if source == "register" else PPR_COPY
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    recorded = recorded_register(manifest)
+    if not path.exists() or sha256(path) != recorded[source]:
+        print(f"[FAIL] {path} is missing or is not the file data/manifest.json records; "
+              "run script/download_data.py")
+        return 1
+    result = compute(read_register(path), json.loads(HPM09.read_text(encoding="utf-8")))
+    if result["report"]:  # absent when the data do not cover the years (test fixtures)
+        result["report"]["sources"] = source_rows(manifest)
     meta = {"script": "script/verify.py expected",
-            "inputs": {p.relative_to(ROOT).as_posix(): input_hash(p) for p in (PPR_CSV, HPM09, MANIFEST)},
+            "inputs": {REGISTER_KEY: recorded["register"],
+                       **{p.relative_to(ROOT).as_posix(): input_hash(p) for p in (HPM09, MANIFEST)}},
             "definitions": {"years": [YEARS[0], YEARS[-1]], "base_year": BASE_YEAR,
                             "min_stratum_n": MIN_STRATUM_N, "bulk_min_rows": BULK_MIN,
                             "bulk_sensitivity_min_rows": BULK_ALT_MIN, "price_floor": PRICE_FLOOR,
@@ -908,11 +951,13 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["expected", "compare", "readme"])
     ap.add_argument("--no-export", action="store_true", help="compare the last export again")
+    ap.add_argument("--from", dest="source", choices=["register", "copy"],
+                    help="expected: which file to compute from (default: the register if present)")
     ap.add_argument("--write", action="store_true", help="readme: rewrite the figure blocks first")
     args = ap.parse_args(argv)
     if args.command == "readme":
         return run_readme(args.write)
-    return write_expected() if args.command == "expected" else run_compare(not args.no_export)
+    return write_expected(args.source) if args.command == "expected" else run_compare(not args.no_export)
 
 
 if __name__ == "__main__":
