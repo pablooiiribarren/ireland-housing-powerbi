@@ -365,7 +365,7 @@ Decisiones 8–15, tomadas por Claude por delegación de Pablo (2026-12-04), al 
 ## 11. Siguiente paso
 1. README en inglés y `README.es.md`: atribución a PSRA y CSO, capturas de `docs/screenshots/`, cómo cambiar `DataFolder`, y que el formato de las cifras sigue la configuración regional de quien mira.
 2. Pendiente además: revisión manual de una muestra de casi duplicados (§6), revisión por un agente independiente, reproducción desde un clon limpio y la Release con el zip.
-3. Menor: la tabla de fuentes de la página 4 muestra una barra de desplazamiento sobrante (subir unas unidades su altura en la próxima edición del informe).
+3. Menor: la tabla de fuentes de la página 4 muestra una barra de desplazamiento sobrante (subir unas unidades su altura en la próxima edición del informe). Las capturas incluyen en el borde derecho la pestaña «Filtros» de la vista de edición de Desktop, en español: recortarla al usarlas en los README.
 4. Menor: el motivo de exclusión se llama «Below EUR 25,000» (texto de la consulta, no se ha tocado) y no «Below €25,000».
 
 ## 12. Informe: diseño y motivos
