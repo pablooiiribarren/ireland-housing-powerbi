@@ -426,6 +426,20 @@ Las medidas y la tabla añadidas tras la revisión son posteriores a este clon.
 | Pruebas; `download_data.py --verify-only` | Todas pasan; todo OK | pipeline 91/91, verify 103/103; OK |
 | `data/derived/` en el ordenador del autor | No existe | Borrada |
 
+### Prueba desde un clon limpio con descarga real (2026-12-04, commit `b84dd47`)
+Siguiendo el README tal como está escrito, pasos 1 a 3 y comprobaciones sin Desktop.
+
+| Comprobación | Esperado | Obtenido |
+|---|---|---|
+| `download_data.py` contra las webs de la PSRA y la CSO | Descarga sin aviso HTML | 25 s; 820.884 filas |
+| Fragmento del README que compara sha256 | Todo «same» el mismo día | 7 de 7 «same»; `git status` vacío |
+| `verify.py expected` | Sin diferencias con el publicado | Sin diferencias |
+| Pruebas y `verify.py report` | Pasan | 91/91, 116/116, OK |
+| `verify.py readme` | Solo falla la exportación antigua del modelo | Eso |
+| `pip install` sin `--use-feature=truststore` | Puede fallar en este equipo | Falló; con la opción, bien |
+
+El README decía que el script reescribe el manifiesto con la fecha de quien descarga; la prueba mostró que no (conserva las entradas idénticas) y se corrigió. **No probado:** abrir y actualizar el informe actual desde un clon; una descarga con un registro ya cambiado.
+
 ### Siguiente paso
 1. README con la presentación de Navarra, brief, pie del informe y prueba desde un clon limpio.
 2. Pablo: actualizar y guardar el proyecto en Desktop; después `verify.py compare` y capturas.

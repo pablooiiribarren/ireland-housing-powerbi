@@ -266,7 +266,9 @@ If `pip` fails with `CERTIFICATE_VERIFY_FAILED` (seen with pip 24.0 when an anti
 
 If the register website returns a web page instead of the zip file (not seen in the tests), download `PPR-ALL.zip` by hand and run `.venv\Scripts\python script\download_data.py --ppr-file <path to the zip>` (not tried against the website).
 
-**Check that you got the same data.** The script rewrites `data/manifest.json` with your download date, so compare its sha256 values with the published ones:
+The download took less than a minute in the test.
+
+**Check that you got the same data.** The script records in `data/manifest.json` what it downloaded: a file identical to the published one keeps its published entry, and a different one gets its new sha256 and your download date. If everything is the same, `git status` shows nothing. To see it file by file:
 
 ```powershell
 $published = (git show HEAD:data/manifest.json | Out-String | ConvertFrom-Json).files
