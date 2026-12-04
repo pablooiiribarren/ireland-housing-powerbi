@@ -198,8 +198,18 @@ Los datos se transforman en Power Query. `dim_source` no tiene relaciones. Los p
 ### Ventas en bloque
 
 - R5b deja fuera los grupos de ventas con la misma fecha, precio y condado, por el juicio de que muchas son compras en bloque en las que el registro puede mostrar en cada dirección un total o un precio repartido. No está verificado: el registro no marca las ventas en bloque y no se ha revisado a mano ninguna muestra. La mayoría de las filas que excluye son de segunda mano con precios que podría tener una sola vivienda, así que también quedan fuera algunas coincidencias normales.
-- R5b es la regla usada por elección. El motivo es el ámbito: el RPPI cubre solo compras de hogares, y en Dublín la mediana con R5b queda más cerca de la mediana de la CSO para compradores que son hogares que la mediana sin regla, en todos los años 2015–2025. Es un motivo parcial: para el total de viviendas de Dublín, la regla más estricta R5 queda aún más cerca, y en el total nacional las reglas apenas difieren.
+- **Por qué R5b y no R5.** La regla más estricta, R5, deja fuera también los grupos de exactamente 2. El azar por sí solo produciría la mayoría (tabla de abajo), sobre todo a precios redondos, así que inferimos que R5 quitaría sobre todo ventas normales. R5b quita solo los grupos de 3 o más, y la mayoría de sus filas superan lo que da el azar. Entendemos que esos grupos son sobre todo compras de carteras u otras compras de varias viviendas, que el índice de la CSO, limitado a compras de hogares, tampoco incluye.
+- **Hasta dónde llega ese motivo.** El último paso es un juicio, no algo que muestre el registro: no dice quién compra. Muchos grupos de exactamente 3 podrían ser coincidencias, y algunos grupos pueden ser viviendas nuevas vendidas a hogares al mismo precio el mismo día, que el índice sí incluye. La estimación supone que, dentro de un condado, mes y estado de la vivienda, es arbitrario qué precio cae en qué día. Los rangos de abajo abarcan dos formas de calcularlo: barajar todas las ventas, o apartar antes las ventas en grupos de 3 o más.
 - Como los datos no resuelven la elección, las diferencias con la mediana bruta y con el RPPI solo se publican como rango de las tres reglas.
+
+<!-- figures:chance -->
+| Mismo día, precio y condado | En los datos | Esperable por azar |
+| --- | --- | --- |
+| Grupos de exactamente 2, ambos precios redondos | 28.921 | entre el 84 % y el 98 % |
+| Grupos de exactamente 2 | 33.043 | entre el 79 % y el 99 % |
+| Grupos de exactamente 3 | 4.524 | entre el 50 % y el 94 % |
+| Filas en grupos de 3 o más | 46.440 | entre el 17 % y el 47 % |
+<!-- /figures:chance -->
 
 ### Índice de mezcla fija (estratificado)
 

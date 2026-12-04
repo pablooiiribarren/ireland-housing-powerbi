@@ -49,6 +49,43 @@ def vat_aware_round(price: pd.Series, status: pd.Series) -> pd.Series:
     return ((status == "second-hand") & (price % 1000 == 0)) | ((status == "new") & new_round)
 
 
+def chance_estimate(d: pd.DataFrame, reps: int = 3, seed: int = 100) -> dict:
+    """Same-date, same-price, same-county groups in the data and as expected by chance. Prices are shuffled
+    within county x month x dwelling status, keeping their round / not round class. "all" shuffles every
+    row; "without_3plus" first takes out the rows of observed groups of 3 or more. Second route of the
+    estimate in verify.py (other code, other random numbers)."""
+    d = d.dropna(subset=["sale_date", "price"])
+    keys = ["sale_date", "price", "county"]
+    status = dwelling_status(d["description"])
+    d = d[["sale_date", "price", "county", "addr_norm"]].assign(
+        status=status, round=vat_aware_round(d["price"], status).fillna(False).astype(int))
+
+    def tally(t: pd.DataFrame) -> dict:
+        g = t.groupby(keys).agg(n=("round", "size"), rounds=("round", "sum"), addrs=("addr_norm", "nunique"))
+        g = g[(g["n"] >= 2) & (g["addrs"] >= 2)]
+        two = g["n"] == 2
+        return {"round_pairs": int((two & (g["rounds"] == 2)).sum()), "pairs": int(two.sum()),
+                "groups_of_3": int((g["n"] == 3).sum()), "rows_3plus": int(g.loc[g["n"] >= 3, "n"].sum())}
+
+    size = d.groupby(keys)["round"].transform("size")
+    result = {"observed": tally(d)}
+    rng = np.random.default_rng(seed)
+    for name, pool in (("all", d), ("without_3plus", d[size < 3])):
+        cell = pool.groupby([pool["county"], pool["sale_date"].dt.year, pool["sale_date"].dt.month,
+                             pool["status"]], dropna=False).ngroup().to_numpy()
+        place = np.argsort(cell, kind="stable")
+        price, is_round = pool["price"].to_numpy(), pool["round"].to_numpy()
+        total = dict.fromkeys(result["observed"], 0)
+        for _ in range(reps):
+            source = np.lexsort((rng.random(len(pool)), cell))
+            new_price, new_round = price.copy(), is_round.copy()
+            new_price[place], new_round[place] = price[source], is_round[source]
+            for k, v in tally(pool.assign(price=new_price, round=new_round)).items():
+                total[k] += v
+        result[name] = {k: v / reps for k, v in total.items()}
+    return result
+
+
 def bulk_diagnostics(df: pd.DataFrame, bulk: pd.DataFrame, exact_excess: pd.Series) -> tuple[str, dict]:
     """Section 8b: what bulk candidates look like, a chance control and median sensitivity."""
     S: dict = {}
@@ -364,6 +401,25 @@ def profile(csv_path: Path, today: dt.date) -> tuple[str, dict]:
     out.append(section("8. Possible bulk (multi-unit) sales", "\n".join(body)))
     df["bulk_candidate"] = df.set_index(["sale_date", "price", "county"]).index.isin(bulk.index)
     diag_body, S["bulk_diag"] = bulk_diagnostics(df, bulk, df.duplicated(subset=raw_cols, keep="first"))
+    # R3b keeps one row per key: a copy flagged NFMP if there is one, else the first in the file.
+    exact_excess_mask = df.duplicated(subset=raw_cols, keep="first")
+    ordered = df[~exact_excess_mask].sort_values("nfmp", key=lambda s: ~s.fillna(False).astype(bool),
+                                                 kind="stable")
+    r3b = (ordered.duplicated(subset=k1, keep="first")
+           .reindex(df.index, fill_value=False).astype(bool))
+    deduped = df[~exact_excess_mask & ~r3b]
+    S["chance"] = chance = chance_estimate(deduped)
+    names = {"round_pairs": "groups of exactly 2, both prices round", "pairs": "groups of exactly 2",
+             "groups_of_3": "groups of exactly 3", "rows_3plus": "rows in groups of 3 or more"}
+    chance_table = [{"": names[k], "observed": f"{v:,}",
+                     "by chance, all rows shuffled": f"{chance['all'][k]:,.0f}",
+                     "by chance, groups of 3+ left out": f"{chance['without_3plus'][k]:,.0f}"}
+                    for k, v in chance["observed"].items()]
+    diag_body += ("\n\n### Groups expected by chance\n"
+                  "Records after R3 and R3b. Groups: same date, price and county with different addresses. "
+                  "Prices are shuffled among the records of the same county, month and dwelling status "
+                  "(mean of 3 shuffles). This assumes that, within a county, month and status, which price "
+                  "falls on which day is arbitrary.\n\n" + md_table(pd.DataFrame(chance_table), index=False))
     out.append(section("8b. Bulk-sale diagnostics", diag_body))
 
     # ---- 9. Extreme prices -------------------------------------------------
@@ -396,13 +452,6 @@ def profile(csv_path: Path, today: dt.date) -> tuple[str, dict]:
     # Approved sequence: R1, R2, R3, R3b, R4, R5b, R6c (R7 is reported, never excluded).
     # R3b and the bulk groups are formed on what is left after the previous de-duplication,
     # so that a repeated copy never adds to a group.
-    exact_excess_mask = df.duplicated(subset=raw_cols, keep="first")
-    # R3b keeps one row per key: a copy flagged NFMP if there is one, else the first in the file.
-    ordered = df[~exact_excess_mask].sort_values("nfmp", key=lambda s: ~s.fillna(False).astype(bool),
-                                                 kind="stable")
-    r3b = (ordered.duplicated(subset=k1, keep="first")
-           .reindex(df.index, fill_value=False).astype(bool))
-    deduped = df[~exact_excess_mask & ~r3b]
     sizes = deduped.groupby(["sale_date", "price", "county"]).agg(rows=("row_id", "size"),
                                                                   addrs=("addr_norm", "nunique"))
     keys3 = df.set_index(["sale_date", "price", "county"]).index

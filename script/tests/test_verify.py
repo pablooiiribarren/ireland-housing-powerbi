@@ -346,6 +346,9 @@ def part5(E: dict) -> None:
                            "downloaded_at_utc": "2026-12-04T00:00:00+00:00", "sha256": "def"}]}
     E["tables"] = {"fact_sale": 819668, "fact_rppi": 4560, "fact_cso_transactions": 3744, "dim_date": 8035,
                    "dim_geography": 26, "dim_property": 2, "dim_rppi_series": 20, "dim_source": 3}
+    E["chance"] = {"observed": {"round_pairs": 2000, "pairs": 4000, "groups_of_3": 100, "rows_3plus": 1000},
+                   "all": {"round_pairs": 1960, "pairs": 3960, "groups_of_3": 94, "rows_3plus": 470},
+                   "without_3plus": {"round_pairs": 1680, "pairs": 3160, "groups_of_3": 50, "rows_3plus": 170}}
 
     def readme(lang):
         blocks = verify.readme_blocks(E, manifest, lang)
@@ -361,6 +364,9 @@ def part5(E: dict) -> None:
     check("README: measures are counted from the model definition",
           getattr(verify, "count_measures", lambda: None)() == 75)
     check("README: Dublin median in each language", "| €500,000 |" in en and "| 500.000 € |" in es, es[:300])
+    check("README: chance shares as ranges, in each language",
+          "| Groups of exactly 2, both prices round | 2,000 | 84% to 98% |" in en
+          and "| Filas en grupos de 3 o más | 1.000 | entre el 17 % y el 47 % |" in es, es[:1500])
     check("README: signed percentage in Spanish", "+12,0 %" in es, es[:600])
 
     check("README: gaps are ranges in words, in each language",
@@ -475,6 +481,51 @@ def part7() -> None:
           and verify.compare_table(E["tables"], [want]) == [])
 
 
+def part8() -> None:
+    """Chance estimate of bulk-looking groups, worked out by hand."""
+    if not hasattr(verify, "chance_groups"):
+        check("chance estimate exists", False)
+        return
+
+    def sale(month, day, price, addr, status="Second-hand"):
+        return {"date": dt.date(2020, month, day), "county": "Cork", "price": float(price), "addr": addr,
+                "status": status}
+
+    # every price in a month is the same, so shuffling changes nothing
+    fixed = [sale(1, 1, 100000, "a"), sale(1, 1, 100000, "b"),                           # a pair at a round price
+             sale(2, 1, 200000, "c"), sale(2, 1, 200000, "d"), sale(2, 1, 200000, "e"),  # a group of three
+             sale(3, 1, 100500, "f"), sale(3, 1, 100500, "g"),                           # a pair, not round
+             sale(4, 1, 300000, "h"), sale(4, 1, 300000, "h")]                           # one address: not a group
+    got = verify.chance_groups(fixed, reps=2)
+    observed = {"pairs": 2, "round_pairs": 1, "groups_of_3": 1, "rows_3plus": 3}
+    check("chance: observed groups", got["observed"] == observed, got["observed"])
+    check("chance: unchanged when every price in a month is equal", got["all"] == observed, got["all"])
+    check("chance: groups of 3+ left out of the second variant",
+          got["without_3plus"] == {**observed, "groups_of_3": 0, "rows_3plus": 0}, got["without_3plus"])
+
+    # two sales at X on one day and two at Y on another: of the 6 ways to deal the 4 prices, 2 keep both
+    # days equal (2 pairs) and 4 give none, so 2/3 of a pair is expected
+    mixed = [sale(5, 1, 100000, "a"), sale(5, 1, 100000, "b"), sale(5, 2, 200000, "c"), sale(5, 2, 200000, "d")]
+    got = verify.chance_groups(mixed, reps=4000)
+    check("chance: expected number of pairs under shuffling", abs(got["all"]["pairs"] - 2 / 3) < 0.05, got["all"])
+    check("chance: the same result on every run", verify.chance_groups(mixed, reps=5) == verify.chance_groups(mixed, reps=5))
+    if not hasattr(verify, "chance_agreement"):
+        check("chance: agreement check exists", False)
+        return
+    base = {"observed": {"pairs": 100, "round_pairs": 80, "groups_of_3": 10, "rows_3plus": 40},
+            "all": {"pairs": 98, "round_pairs": 78, "groups_of_3": 9, "rows_3plus": 18},
+            "without_3plus": {"pairs": 80, "round_pairs": 67, "groups_of_3": 5, "rows_3plus": 7}}
+    check("chance: two equal routes agree", verify.chance_agreement(base, base) == [])
+    near = {**base, "all": {**base["all"], "pairs": 98.9}}
+    check("chance: under 1 point apart is agreement", verify.chance_agreement(base, near) == [])
+    far = {**base, "all": {**base["all"], "pairs": 99.5}}
+    check("chance: injected difference in a share is caught", len(verify.chance_agreement(base, far)) == 1)
+    other = {**base, "observed": {**base["observed"], "pairs": 101}}
+    check("chance: injected difference in an observed count is caught",
+          any("observed" in p for p in verify.chance_agreement(base, other)))
+    check("chance: a missing second route is caught", verify.chance_agreement(base, None) != [])
+
+
 def main() -> int:
     if verify is None:
         check("verify module exists", False)
@@ -492,6 +543,7 @@ def main() -> int:
                     part4(Path(t))
                 part5(E)
                 part7()
+                part8()
                 with tempfile.TemporaryDirectory() as t:
                     part6(Path(t))
             except Exception as e:  # noqa: BLE001

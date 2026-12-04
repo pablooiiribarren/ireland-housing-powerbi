@@ -26,6 +26,7 @@ import io
 import itertools
 import json
 import math
+import random
 import re
 import statistics
 import subprocess
@@ -39,6 +40,7 @@ PPR_CSV = ROOT / "data" / "raw" / "PPR-ALL.csv"
 HPM09 = ROOT / "data" / "ref" / "HPM09.json"
 EXPECTED = ROOT / "docs" / "expected_metrics.json"
 EXPORT = ROOT / "docs" / "model_export.json"
+SUMMARY = ROOT / "docs" / "profiling_summary.json"
 EXPORT_SCRIPT = ROOT / "script" / "export_measures.ps1"
 TOLERANCE = 1e-9        # relative; counts and euro medians must match exactly in practice
 
@@ -164,6 +166,91 @@ def rppi_annual(doc: dict) -> dict[tuple[str, int], float]:
         year = int(cats[i_month][combo[i_month]][0][:4])
         months[(cats[i_series][combo[i_series]][1], year)].append(float(value))
     return {k: sum(v) / len(v) for k, v in months.items() if len(v) == 12}
+
+
+# ------------------------------------------------------------ how many bulk-looking groups chance would give
+CHANCE_REPS = 3
+CHANCE_ROWS = ("round_pairs", "pairs", "groups_of_3", "rows_3plus")
+
+
+def round_price(price: float, status: str) -> bool:
+    """Second-hand: a multiple of 1,000. New (recorded without VAT): price x 1.135 within 1 euro of one."""
+    if status == "Second-hand":
+        return price % 1000 == 0
+    rest = (price * 1.135) % 1000
+    return status == "New" and min(rest, 1000 - rest) <= 1 + 1e-6
+
+
+def _tally(items) -> Counter:
+    """items: (date, county, price, address, round). Groups with the same date, county and price."""
+    groups: dict = defaultdict(list)
+    for date, county, price, addr, is_round in items:
+        groups[(date, county, price)].append((addr, is_round))
+    out: Counter = Counter()
+    for group in groups.values():
+        if len(group) < 2 or len({addr for addr, _ in group}) < 2:
+            continue
+        if len(group) == 2:
+            out["pairs"] += 1
+            out["round_pairs"] += all(is_round for _, is_round in group)
+        else:
+            out["rows_3plus"] += len(group)
+            out["groups_of_3"] += len(group) == 3
+    return out
+
+
+def chance_groups(sales: list[dict], reps: int = CHANCE_REPS) -> dict:
+    """Groups in the data and groups expected by chance: prices are shuffled among the sales of the same
+    county, month and dwelling status. "all" shuffles every sale; "without_3plus" first takes out the
+    sales in observed groups of 3 or more, whose repeated prices would otherwise feed the chance."""
+    size = Counter((s["date"], s["county"], s["price"]) for s in sales)
+    result = {"observed": _tally((s["date"], s["county"], s["price"], s["addr"],
+                                  round_price(s["price"], s["status"])) for s in sales)}
+    pools = {"all": sales,
+             "without_3plus": [s for s in sales if size[(s["date"], s["county"], s["price"])] < BULK_MIN]}
+    for name, pool in pools.items():
+        cells: dict = defaultdict(list)
+        for s in pool:
+            cells[(s["county"], s["date"].year, s["date"].month, s["status"])].append(s)
+        total: Counter = Counter()
+        for seed in range(reps):
+            rng = random.Random(seed)
+            items = []
+            for cell in cells.values():
+                prices = [(s["price"], round_price(s["price"], s["status"])) for s in cell]
+                rng.shuffle(prices)
+                items += [(s["date"], s["county"], p, s["addr"], r) for s, (p, r) in zip(cell, prices)]
+            total += _tally(items)
+        result[name] = {k: total[k] / reps for k in CHANCE_ROWS}
+    result["observed"] = {k: result["observed"][k] for k in CHANCE_ROWS}
+    return result
+
+
+def chance_shares(chance: dict) -> dict[str, tuple[float, float]]:
+    """Per row: share of the observed number that chance gives, lowest and highest of the two variants (%)."""
+    shares = {}
+    for key in CHANCE_ROWS:
+        observed = chance["observed"][key]
+        values = [chance[v][key] / observed * 100 if observed else 0.0 for v in ("without_3plus", "all")]
+        shares[key] = (min(values), max(values))
+    return shares
+
+
+def chance_agreement(first: dict, second: dict | None, points: float = 1.0) -> list[str]:
+    """The two routes of the estimate: same observed counts, shares within `points` of each other."""
+    if not second:
+        return ["no second chance estimate: run script/profile_raw.py"]
+    problems = []
+    for key in CHANCE_ROWS:
+        observed = first["observed"][key]
+        if second["observed"][key] != observed:
+            problems.append(f"chance: observed {key} {observed} against {second['observed'][key]}")
+            continue
+        for variant in ("all", "without_3plus"):
+            gap = abs(first[variant][key] - second[variant][key]) / observed * 100 if observed else 0.0
+            if gap > points:
+                problems.append(f"chance: {key} ({variant}) differs by {gap:.1f} points between the two routes")
+    return problems
 
 
 # ------------------------------------------------------------ row counts of the model tables
@@ -712,7 +799,7 @@ def run_compare(export: bool) -> int:
 # generated here from the expected values and the manifest. Outside the blocks the only numbers
 # allowed are the definitions and versions in README_CONSTANTS.
 READMES = {"en": ROOT / "README.md", "es": ROOT / "README.es.md"}
-BLOCKS = ("results", "counties", "records", "rules", "sensitivity", "sources", "tables", "validation")
+BLOCKS = ("results", "counties", "records", "rules", "chance", "sensitivity", "sources", "tables", "validation")
 MODEL_DIR = ROOT / "powerbi" / "ireland-housing.SemanticModel" / "definition"
 TABLE_TEXT = {  # table of the model -> what it holds (English, Spanish)
     "fact_sale": ("One register record after the two duplicate rules, with its exclusion reason",
@@ -884,6 +971,25 @@ def readme_blocks(E: dict, manifest: dict, lang: str) -> dict[str, str]:
         ["Rule", "Criterion", "Rows (applied in this order)"],
         [[code, es_text if es else en_text, n(value)] for code, en_text, es_text, value in rules])
 
+    chance = E["chance"]
+    shares = chance_shares(chance)
+
+    def share(key):
+        low, high = (f"{value:.0f}" for value in shares[key])
+        return f"entre el {low} % y el {high} %" if es else f"{low}% to {high}%"
+
+    seen = chance["observed"]
+    chance_rows = [
+        ["Grupos de exactamente 2, ambos precios redondos" if es else "Groups of exactly 2, both prices round",
+         "round_pairs"],
+        ["Grupos de exactamente 2" if es else "Groups of exactly 2", "pairs"],
+        ["Grupos de exactamente 3" if es else "Groups of exactly 3", "groups_of_3"],
+        ["Filas en grupos de 3 o más" if es else "Rows in groups of 3 or more", "rows_3plus"]]
+    blocks["chance"] = table(
+        ["Mismo día, precio y condado", "En los datos", "Esperable por azar"] if es else
+        ["Same date, price and county", "In the data", "Expected by chance"],
+        [[label, n(seen[key]), share(key)] for label, key in chance_rows])
+
     count = E["strata"]["count"]
     spread = {}
     for y in YEARS:
@@ -1011,6 +1117,8 @@ def run_readme(write: bool) -> int:
                                     texts[lang])
             path.write_text(texts[lang], encoding="utf-8", newline="\n")
     problems = check_readmes(texts, E, manifest)
+    summary = json.loads(SUMMARY.read_text(encoding="utf-8")) if SUMMARY.exists() else {}
+    problems += chance_agreement(E["chance"], summary.get("chance"))
     diffs, _ = compare(E, json.loads(EXPORT.read_text(encoding="utf-8-sig")))
     if diffs:
         problems.append(f"the last model export has {len(diffs)} differences with the expected values")
@@ -1143,6 +1251,7 @@ def input_hash(path: Path) -> str:
 def write_expected() -> int:
     hpm09 = json.loads(HPM09.read_text(encoding="utf-8"))
     result = compute(read_register(PPR_CSV), hpm09)
+    result["chance"] = chance_groups(build_sales(read_register(PPR_CSV))[0])
     result["tables"] = table_rows(result["rows"]["fact_sale"], hpm09,
                                   json.loads(HPA02.read_text(encoding="utf-8-sig")))
     result["report"]["sources"] = source_rows(json.loads(MANIFEST.read_text(encoding="utf-8")))

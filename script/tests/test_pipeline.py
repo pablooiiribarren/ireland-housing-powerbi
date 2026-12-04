@@ -397,6 +397,33 @@ def phase1_tests(tmp: Path) -> None:
             setattr(dl, k, v)
 
 
+def chance_tests() -> None:
+    """Second route of the chance estimate, with the same cases worked out by hand as test_verify.py."""
+    import pandas as pd
+    import profile_raw
+    if not hasattr(profile_raw, "chance_estimate"):
+        check("8b: chance estimate exists", False)
+        return
+
+    def frame(rows):
+        return pd.DataFrame([{"sale_date": pd.Timestamp(2020, m, d), "county": "Cork", "price": float(p),
+                              "addr_norm": a, "description": syn.SECOND} for m, d, p, a in rows])
+
+    fixed = frame([(1, 1, 100000, "A"), (1, 1, 100000, "B"), (2, 1, 200000, "C"), (2, 1, 200000, "D"),
+                   (2, 1, 200000, "E"), (3, 1, 100500, "F"), (3, 1, 100500, "G"), (4, 1, 300000, "H"),
+                   (4, 1, 300000, "H")])
+    got = profile_raw.chance_estimate(fixed, reps=2)
+    observed = {"round_pairs": 1, "pairs": 2, "groups_of_3": 1, "rows_3plus": 3}
+    check("8b chance: observed groups", got["observed"] == observed, str(got["observed"]))
+    check("8b chance: unchanged when every price in a month is equal", got["all"] == observed, str(got["all"]))
+    check("8b chance: groups of 3+ left out of the second variant",
+          got["without_3plus"] == {**observed, "groups_of_3": 0, "rows_3plus": 0}, str(got["without_3plus"]))
+    mixed = frame([(5, 1, 100000, "A"), (5, 1, 100000, "B"), (5, 2, 200000, "C"), (5, 2, 200000, "D")])
+    got = profile_raw.chance_estimate(mixed, reps=4000)
+    check("8b chance: expected number of pairs under shuffling", abs(got["all"]["pairs"] - 2 / 3) < 0.05,
+          str(got["all"]))
+
+
 def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="ppr_test_"))
     try:
@@ -484,6 +511,7 @@ def main() -> int:
         new_tests(tmp)
         fix_tests(tmp)
         phase1_tests(tmp)
+        chance_tests()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

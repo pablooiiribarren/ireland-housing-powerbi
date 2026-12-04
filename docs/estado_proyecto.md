@@ -4,7 +4,7 @@
 
 ## 0. Estado actual
 
-**Fase 3 en curso.** Hecho: correcciones del informe, revisión independiente, rangos entre las tres reglas, licencia, vuelta a la definición sin copia derivada (§9). Pendiente: README y capturas con la presentación nueva, `docs/brief_informe.md`, pie del informe, prueba desde un clon limpio y **comprobación en Desktop** de las medidas de rangos. **Fase 2 (informe) y fase 1 (modelo): cerradas** (§5, §10, §12).
+**Fase 3: hecha.** Correcciones del informe, revisión independiente, rangos entre las tres reglas, licencia MIT, definición sin copia derivada (§9), README y capturas con la presentación de Navarra, `docs/brief_informe.md`, pie del informe, `verify.py compare` en Desktop (2.235 valores, 0 diferencias) y motivo de R5b calculado por dos vías (§11). Pendiente: abrir y actualizar el informe actual desde un clon limpio; revisión independiente de la presentación nueva y del motivo de R5b (la anterior es previa); muestra manual de casi duplicados. **Fase 2 (informe) y fase 1 (modelo): cerradas** (§5, §10, §12).
 
 ### Aviso «cambios pendientes en sus consultas»: causa probable y solución
 
@@ -203,7 +203,7 @@ R3b: 115 grupos, 123 filas sobrantes. Dentro de un grupo pueden diferir NFMP (30
 - Parejas (grupos de 2): 14,0 % de vivienda nueva, 89,4 % de precios redondos (definición de §3.11), 6,0 % NFMP. En las filas fuera de cualquier grupo: 16,9 %, 83,4 % y 4,5 % (cálculo aparte).
 - **Corrección de una lectura anterior (04/12/2026):** se comparaban las parejas del mismo día con las de 7 días como si por azar fueran iguales ("1,5 veces" en precios redondos, "41 veces" en no redondos). Por azar se esperan la mitad del mismo día, así que aquellas cifras no medían el exceso sobre la casualidad.
 - Grupos de exactamente 2: mismo día / 7 días = 28.915 / 36.024 (redondos), 2.898 / 592 (no redondos), 1.222 / 1.732 (mixtos).
-- La referencia "7 días ÷ 2" se queda corta porque el volumen diario varía. Estimación mejor (cálculo aparte, una sola vía: barajar precios dentro de condado, mes y estado, sin las celdas de 3 o más): por azar saldrían unas 24.300 de las 28.915 parejas redondas (84 %), 1.160 de las 1.222 mixtas (95 %) y 570 de las 2.898 no redondas (20 %). Calibración sobre las parejas a 7 días (observado / simulado): 1,03, 1,01 y 0,77.
+- La referencia "7 días ÷ 2" se queda corta porque el volumen diario varía. Estimación mejor (cálculo aparte, una sola vía: barajar precios dentro de condado, mes y estado, sin las celdas de 3 o más): por azar saldrían unas 24.300 de las 28.915 parejas redondas (84 %), 1.160 de las 1.222 mixtas (95 %) y 570 de las 2.898 no redondas (20 %). Calibración sobre las parejas a 7 días (observado / simulado): 1,03, 1,01 y 0,77. *(Después: calculado por dos vías, ver «Motivo de R5b: estimación del azar».)*
 - **Inferido:** las parejas redondas y mixtas son en su mayoría casualidad; las no redondas, en su mayoría no. Es coherente con dejar las parejas dentro (R5b).
 - Sensibilidad de la mediana anual (sin R3, R4 ni R6c) a ninguno / R5b / R5: diferencia máxima **1,6 % nacional** y **9,8 % en Dublín** (2015, año base: 275.000 / 295.000 / 302.000 €).
 
@@ -257,9 +257,9 @@ Decisiones tomadas por Claude por delegación de Pablo (2026-12-04). Obligatoria
 - Descartadas: base 2010, con menos ventas en los primeros años (19.816 filas sin NFMP en 2010 frente a 47.444 en 2015); incluir 2026 como año parcial, que mezclaría meses incompletos con años completos.
 
 **3. Ventas en bloque: R5b (≥3 filas) como regla principal; sin regla y R5 como sensibilidad en la página de metodología.**
-- Motivo: en las parejas de precio redondo o mixto la mayor parte de las coincidencias es compatible con el azar (§6), y excluirlas quitaría ventas normales. La elección importa en Dublín (hasta 9,8 % en la mediana, 2015), por eso se publica la sensibilidad.
+- Motivo (redactado de nuevo el 04/12/2026, decisión 16): la mayoría de las parejas puede salir por azar (79–99 %; 84–98 % de las redondas), así que excluirlas quitaría sobre todo ventas normales (inferido). La elección importa en Dublín (hasta 9,8 % en la mediana, 2015), por eso se publica la sensibilidad.
 - Descartadas: R5 (≥2) como principal (112.891 filas marcadas frente a 46.947); no aplicar regla, que dejaría el precio total de un lote repetido en varias direcciones (aviso de la PSRA, §1.1).
-- Límite: las parejas no redondas parecen en su mayoría no casuales y con R5b se quedan. La decisión se tomó con una lectura errónea del control (corregida en §6); la medición corregida apunta en el mismo sentido, pero se ha calculado por una sola vía.
+- Límite: las parejas no redondas parecen en su mayoría no casuales (17–20 % por azar en la estimación aparte de §6) y con R5b se quedan. La decisión original se tomó con una lectura errónea del control (corregida en §6); la estimación por dos vías (§11) apunta en el mismo sentido.
 
 **4. Umbral bajo de precio: R6c, se excluye < 25.000 €.**
 - Motivo: es el mínimo de una venta de mercado según la CSO (RPPI Technical Paper, tabla 2: https://www.cso.ie/en/media/csoie/methods/residentialpropertypriceindex/RPPI_Technical_Paper.pdf): un criterio externo y citable.
@@ -320,15 +320,15 @@ Decisiones 8–15, tomadas por Claude por delegación de Pablo (2026-12-04), al 
 Decisiones del 04/12/2026 posteriores a la revisión independiente (Claude en el chat, por delegación; la licencia, de Pablo):
 
 **16. R5b se mantiene como regla principal.**
-- Motivo dado: es la que mejor se ajusta al ámbito del RPPI, que excluye las compras de no hogares, mientras que «sin regla» incluye ventas de carteras (juicio: el registro no dice quién compra).
-- **Comprobación del motivo contra `contrast.md` F (2015–2025): solo en parte.** En Dublín (todas las viviendas y segunda mano) la mediana con R5b está más cerca de la mediana CSO de hogares que la mediana sin regla en los 11 años. Pero no distingue R5b de R5: para todas las viviendas de Dublín R5 queda más cerca en los 11 años; en segunda mano gana R5b en 9 y R5 en 2. En el total nacional no se cumple: R5b no está más cerca que «sin regla» en 2020 ni en 2022–2025. Los README publican solo lo que se cumple.
+- **Motivo vigente (Pablo, 04/12/2026), apoyado en §8b:** las parejas son sobre todo coincidencias, así que R5 quita sobre todo ventas normales; R5b quita los grupos de 3 o más, que se toman por carteras, que el RPPI (solo compras de hogares) tampoco cubre. La primera parte se infiere del cálculo (§11, «Motivo de R5b»); la segunda es un juicio con límites, escritos en los README.
+- Motivo retirado: que R5b ajustara mejor al ámbito del RPPI por quedar su mediana más cerca de la mediana CSO de hogares. `contrast.md` F solo lo sostenía en parte (en Dublín R5b gana a «sin regla» en los 11 años, pero R5 queda aún más cerca en el total; en el total nacional no se cumple en 2020 ni en 2022–2025). `contrast.md` F se conserva como contraste.
 
 **17. La diferencia con el RPPI y el efecto de la mezcla se publican como rango entre las tres reglas.**
 - Motivo: su tamaño, y en el caso del RPPI cuál queda por encima, dependen de una elección que los datos no resuelven. Solo son afirmaciones principales las que se cumplen con las tres.
 - Cómo: sin signos, en palabras («6,0 por debajo a 3,5 por encima»). El sentido del efecto de la mezcla (por debajo fuera de Dublín, por encima en Dublín) sí se dice porque se cumple con las tres reglas. Dublín sube menos que el resto y queda 26.º de 26 condados con las tres.
 - Siguen apareciendo, etiquetadas como R5b y junto a su rango, las subidas, las medianas y las series de los gráficos.
 
-**18. Licencia MIT para el código** (`LICENSE`, «Pablo Iribarren», 2026; el nombre completo es un supuesto a confirmar). Los datos mantienen sus condiciones.
+**18. Licencia MIT para el código** (`LICENSE`, «Copyright (c) 2026 pablooiiribarren», igual que en navarra-air-quality-powerbi; decidido por Pablo). Los datos mantienen sus condiciones. El nombre que figuró antes sigue en el historial de git.
 
 ## 10. Registro de validaciones
 
@@ -440,10 +440,36 @@ Siguiendo el README tal como está escrito, pasos 1 a 3 y comprobaciones sin Des
 
 El README decía que el script reescribe el manifiesto con la fecha de quien descarga; la prueba mostró que no (conserva las entradas idénticas) y se corrigió. **No probado:** abrir y actualizar el informe actual desde un clon; una descarga con un registro ya cambiado.
 
+### Motivo de R5b: estimación del azar (2026-12-04)
+Pablo pide apoyar R5b en §8b y no en la cercanía a la mediana de la CSO. El control de §8b a 7 días no da el «~84 %»; salía de una estimación aparte de una sola vía (§6). Ahora está calculada por dos vías: `verify.chance_groups` (Python puro, escribe `chance` en `docs/expected_metrics.json`) y `profile_raw.chance_estimate` (pandas, §8b de `docs/profiling.md`), con otro código y otros números aleatorios. `verify.py readme` falla si los recuentos observados difieren o si alguna proporción difiere en más de 1 punto.
+
+Población: registros tras R3 y R3b, todos los años. Barajado de precios (con su clase redondo / no redondo) dentro de condado, mes y estado; 3 repeticiones. Variantes: A, todas las ventas; B, sin las ventas de grupos de 3 o más.
+
+| Grupos (misma fecha, precio y condado) | Observado | `verify.py` B – A | `profile_raw.py` B – A |
+|---|---|---|---|
+| De exactamente 2, ambos redondos | 28.921 | 83,9 – 97,9 % | 84,3 – 97,8 % |
+| De exactamente 2 | 33.043 | 78,8 – 99,0 % | 79,0 – 99,2 % |
+| De exactamente 3 | 4.524 | 49,7 – 94,1 % | 49,8 – 94,3 % |
+| Filas en grupos de 3 o más | 46.440 | 16,8 – 47,5 % | 16,9 – 47,0 % |
+
+Comprobación cruzada: 33.043 parejas y 46.440 filas son los que dan los indicadores del modelo (`is_bulk_r5`, `is_bulk_r5b`).
+
+**Lo que se sostiene:** la mayoría de las parejas que R5 quita de más puede salir por azar (79–99 %), así que se infiere que R5 quitaría sobre todo ventas normales. **Lo que es juicio:** que los grupos de 3 o más sean carteras. La mayoría de sus filas (53–83 %) supera el azar, pero la mitad o más de los grupos de exactamente 3 puede salir por azar, el registro no dice quién compra y puede haber vivienda nueva vendida a hogares al mismo precio (§8b: 28,9 % nueva en grupos de 3 a 5, 51,6 % en 6 a 10), que el RPPI sí cubre. Los dos README lo dicen con esos límites.
+
+**Alternativas descartadas:** dejar el «~84 %» como cifra de una sola vía (incumple la regla 5 de CLAUDE.md); apoyarlo en el control a 7 días (su referencia se queda corta, §6); dar solo la cifra de 84 % (es el extremo bajo del rango).
+
+### Presentación nueva en Desktop y cierre (2026-12-04)
+| Comprobación | Esperado | Obtenido |
+|---|---|---|
+| `verify.py compare` tras actualizar y guardar | 0 diferencias | 2.235 valores, 0 diferencias, 17 de 17 errores introducidos detectados |
+| Capturas de las 4 páginas | Textos completos, sin barras, pie legible | Primera tanda: subtítulo de la página 1 cortado y casi invisible, barra en «How to read» de la página 2. Corregido (fuente 10 en la frase, más alto el cuadro de la página 2) y repetidas: bien |
+| Estimación del azar, dos vías | Mismos recuentos; proporciones a menos de 1 punto | Mismos recuentos; diferencia máxima 0,5 puntos |
+| Pruebas nuevas antes del código | Fallan | Fallaron (116/117; 91/92 y 121/122) |
+
 ### Siguiente paso
-1. README con la presentación de Navarra, brief, pie del informe y prueba desde un clon limpio.
-2. Pablo: actualizar y guardar el proyecto en Desktop; después `verify.py compare` y capturas.
-3. Pendiente además: revisión manual de una muestra de casi duplicados (§6).
+1. Abrir y actualizar el informe actual desde un clon limpio.
+2. Revisión independiente de la presentación nueva y del motivo de R5b, si Pablo la pide.
+3. Revisión manual de una muestra de casi duplicados (§6).
 
 ## 12. Informe: diseño y motivos
 

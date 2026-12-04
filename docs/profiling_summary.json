@@ -688,6 +688,26 @@
       }
     }
   },
+  "chance": {
+    "observed": {
+      "round_pairs": 28921,
+      "pairs": 33043,
+      "groups_of_3": 4524,
+      "rows_3plus": 46440
+    },
+    "all": {
+      "round_pairs": 28285.666666666668,
+      "pairs": 32762.0,
+      "groups_of_3": 4265.666666666667,
+      "rows_3plus": 21822.0
+    },
+    "without_3plus": {
+      "round_pairs": 24366.333333333332,
+      "pairs": 26103.0,
+      "groups_of_3": 2253.0,
+      "rows_3plus": 7840.666666666667
+    }
+  },
   "extremes": {
     "lt": {
       "1000": 0,

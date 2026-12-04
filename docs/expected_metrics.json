@@ -3301,6 +3301,26 @@
    }
   ]
  },
+ "chance": {
+  "observed": {
+   "round_pairs": 28921,
+   "pairs": 33043,
+   "groups_of_3": 4524,
+   "rows_3plus": 46440
+  },
+  "all": {
+   "round_pairs": 28300.0,
+   "pairs": 32706.0,
+   "groups_of_3": 4255.0,
+   "rows_3plus": 22038.666666666668
+  },
+  "without_3plus": {
+   "round_pairs": 24267.333333333332,
+   "pairs": 26026.333333333332,
+   "groups_of_3": 2247.0,
+   "rows_3plus": 7824.333333333333
+  }
+ },
  "tables": {
   "fact_sale": 819668,
   "fact_rppi": 4560,

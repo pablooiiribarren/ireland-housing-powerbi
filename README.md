@@ -198,8 +198,18 @@ The data are transformed in Power Query. `dim_source` has no relationships. Pric
 ### Bulk sales
 
 - R5b leaves out groups of sales with the same date, price and county, on the judgement that many are bulk purchases where the register may show a total or an apportioned price on each address. This is not verified: the register does not mark bulk sales and no sample was checked by hand. Most rows it leaves out are second-hand at prices a single dwelling could have, so some ordinary coincidences are left out too.
-- R5b is the rule used by choice. The reason is scope: the RPPI covers household purchases only, and in Dublin the median under R5b is closer to the CSO median for household buyers than the median with no rule, in every year 2015–2025. The reason is partial: for all dwellings in Dublin the stricter rule R5 is closer still, and nationally the rules differ little.
+- **Why R5b and not R5.** The stricter rule R5 also leaves out groups of exactly 2. Chance alone would produce most of them (table below), above all at round prices, so we infer that R5 would remove mostly ordinary sales. R5b removes only groups of 3 or more, and most of their rows are more than chance gives. We take those groups to be mainly portfolio or other multi-unit purchases, which the CSO index, covering household purchases only, leaves out too.
+- **How far that reason goes.** The last step is a judgement, not something the register shows: it does not say who bought. Many groups of exactly 3 could be coincidences, and some groups may be new homes sold to households at the same price on the same day, which the index does cover. The estimate assumes that, within a county, month and dwelling status, which price falls on which day is arbitrary. The ranges below run over two ways of doing it: shuffling every sale, or leaving out first the sales in groups of 3 or more.
 - Because the choice is not settled by the data, differences with the raw median and with the RPPI are published only as ranges over the three rules.
+
+<!-- figures:chance -->
+| Same date, price and county | In the data | Expected by chance |
+| --- | --- | --- |
+| Groups of exactly 2, both prices round | 28,921 | 84% to 98% |
+| Groups of exactly 2 | 33,043 | 79% to 99% |
+| Groups of exactly 3 | 4,524 | 50% to 94% |
+| Rows in groups of 3 or more | 46,440 | 17% to 47% |
+<!-- /figures:chance -->
 
 ### Mix-adjusted (stratified) index
 
