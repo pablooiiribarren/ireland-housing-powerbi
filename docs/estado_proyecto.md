@@ -1,10 +1,10 @@
 # Estado del proyecto — Power BI · Vivienda en Irlanda
 
-Última actualización: 2026-12-04 (fase 2: informe de 4 páginas construido y revisado en capturas; siguiente, los README y la publicación).
+Última actualización: 2026-12-04 (fase 3: README escritos y revisión independiente corregida; pendientes la comprobación en Desktop, la prueba del clon y las notas de la Release).
 
 ## 0. Estado actual
 
-**Fase 2 (informe): cerrada.** El informe (`powerbi/ireland-housing.Report`, en inglés, 4 páginas, §12) usa el modelo de `powerbi/` (cultura `en-IE`); sus cifras coinciden con `docs/expected_metrics.json` (2.205 valores, 0 diferencias, 17 de 17 errores introducidos detectados). Capturas en `docs/screenshots/`. **Fase 1 (modelo): cerrada** (§5, §10).
+**Fase 3 en curso.** Hecho: correcciones del informe, `README.md` y `README.es.md`, revisión independiente (§11). Pendiente: actualizar y guardar en Desktop el proyecto original (medidas de sensibilidad nuevas), `verify.py compare` y capturas; terminar la prueba del clon limpio; notas de la Release. **Fase 2 (informe) y fase 1 (modelo): cerradas** (§5, §10, §12).
 
 ### Aviso «cambios pendientes en sus consultas»: causa probable y solución
 
@@ -369,9 +369,33 @@ Decisiones 8–15, tomadas por Claude por delegación de Pablo (2026-12-04), al 
 | 2026-12-04 | Repetir `download_data.py` y `prepare_ref.py` con los mismos datos (pruebas escritas antes) | Manifiesto idéntico, con la fecha de la primera descarga | Antes: se reescribía con la hora de cada ejecución, y `expected_metrics.json` (que guarda su hash) no podía salir idéntico en un clon. Corregido; 90/90. Manifiesto y esperados se escriben con LF (`.gitattributes`) |
 | 2026-12-04 | `verify.py readme` (pruebas escritas antes): bloques de cifras de los dos README contra `expected_metrics.json` y el manifiesto; ningún otro número que no sea una definición; la misma estructura en los dos idiomas | Una cifra cambiada, un número escrito a mano, un bloque o una imagen que falte se detectan | Como se esperaba; 85/85. Sobre los README escritos: primero 8 avisos (números de paso y un «800.000» a mano, quitado), después OK |
 
-## 11. Siguiente paso
-1. Fase 3: reproducción desde un clon limpio; revisión por un agente independiente; notas de la Release v1.0.0 (la Release la crea Pablo).
-2. Pendiente además: revisión manual de una muestra de casi duplicados (§6).
+## 11. Revisión independiente y siguiente paso
+
+### Revisión independiente (2026-12-04)
+La hizo un subagente de Claude sin el contexto del trabajo; no es una revisión humana. Reprodujo las cifras (pasos 1–4 del README, DAX y Power Query frente a la documentación, cifras de las capturas) y no encontró secretos, correos ni datos brutos en el historial. Hallazgos y qué se hizo:
+
+| Hallazgo | Qué se hizo |
+|---|---|
+| **Grave.** Solo se publicaba cómo cambia la *mediana* con la regla de bloques, no el resultado principal. | Corregido. Cambio 2015–2025 (mediana bruta, estratificado y diferencia con el RPPI) sin regla, con R5b y con R5, en `verify.py`, en 8 medidas nuevas, en una tabla de la página 4 y en los README. Dublín: estratificado +74,1 / +65,6 / +64,6 %; resto: +128,6 / +123,9 / +122,2 %. La diferencia con el RPPI cambia de signo (Dublín +3,5 / −5,0 / −6,0; resto +3,3 / −1,3 / −3,1). La frase de la página 4 da ahora el rango. |
+| R5b no está justificada con datos: la tasa de falsos positivos de los grupos de 3 o más nunca se midió. | **R5b no se cambia** (definición 3, aprobada; la evidencia no decide). Se añadió el bloque F a `contrast.md` y los README dicen que es un juicio no verificado. De las 32.484 filas de 2015–2025 que excluye R5b (aplicada después de NFMP), el 64,4 % son de segunda mano y el 96,2 % de 500.000 € o menos. Dublín 2015, segunda mano: CSO todos los compradores 275.000, PPR sin regla 275.563; CSO hogares 290.000, PPR con R5b 291.750. El RPPI cubre hogares. **Para que Pablo lo revise antes de publicar.** |
+| El efecto mezcla fuera de Dublín depende de la ponderación. | Limitación en los README. Resto de Irlanda: +123,9 % con pesos por número de ventas, +116,0 % con pesos por valor (la revisión obtuvo 115,3 con otra formulación); Dublín +65,6 / +65,4. No se cambian los pesos (definición 13). Comprobación puntual, no cubierta por `verify.py`. |
+| El IVA de la vivienda nueva afecta también al cambio bruto y al efecto mezcla. | Limitación en los README. Peso de la vivienda nueva fuera de Dublín: 11,3 % (2015) y 23,8 % (2025). Sumando 13,5 % a la nueva, la mediana subiría 146,0 % en el resto y 65,8 % en Dublín (frente a 137,4 y 63,7). No se corrige el precio: el registro no permite saber el tipo aplicable. Comprobación puntual. |
+| Los README decían que `contrast.md` estaba en español y no avisaban de que no aplica R3b, R5b ni R6c. | Corregido. |
+| No hay `LICENSE`; informe sin «© PSRA»; la Release redistribuye direcciones. | Pie del informe con «© PSRA» y «© Government of Ireland, CC BY 4.0». **No se añade licencia del código ni se decide sobre datos personales: son decisiones de Pablo** antes de crear la Release. |
+| Faltaba la quinta condición de la PSRA en `download_data.py` y en el manifiesto. | Añadida (manifiesto editado a mano solo en ese texto; ficheros y sha256 sin cambios). |
+| Las páginas 1–2 no avisaban de los cuatro condados unidos. | Aviso en el texto de la página 2, junto con el de la regla de bloques. La medida `Pooled Strata Note` sigue sin usarse. |
+| Los README atribuían un uso a HPQ01 y HPM05 que no existe; HPM05 nunca se contrastó. | Texto corregido. HPM05 sigue sin usarse. |
+| Comentario de versiones en `requirements.txt`; `git checkout -- powerbi` revertía `DataFolder`; árbol y textos alternativos en inglés en el README en español. | Corregidos. |
+| `profiling.md` §8b da medianas algo distintas de las del informe (Dublín 2018 sin regla 344.328 frente a 344.585; 2022 con R5b 415.000 frente a 414.097). | No se cambia: §8b es perfilado previo, forma los grupos sobre todas las filas y no aplica R3b. Las cifras publicadas son las de `verify.py`. |
+| `expressions.tmdl` publica una ruta local. | No se cambia: la ruta no contiene datos personales y el README explica cómo fijar `DataFolder`. |
+
+La lista de casi duplicados sin regla (§6) y la falta de revisión manual de una muestra siguen como limitaciones.
+
+### Siguiente paso
+1. Pablo: actualizar y guardar el proyecto original en Desktop (formato regional Español (Estados Unidos)); después `verify.py compare`, capturas y commit.
+2. Pablo: terminar la prueba del clon limpio en Desktop; después `verify.py compare` en el clon.
+3. Notas de la Release v1.0.0 (la Release la crea Pablo).
+4. Pendiente además: revisión manual de una muestra de casi duplicados (§6).
 
 ## 12. Informe: diseño y motivos
 

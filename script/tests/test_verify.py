@@ -347,6 +347,12 @@ def part5(E: dict) -> None:
           problems(en + "\nBelow €25,000.\n", es + "\nMenos de 25.000 €.\n") == [])
     check("README: a missing block is found", problems(verify.BLOCK.sub("", en, count=1), es) != [])
     check("README: the translation lacking an image is found", problems(en, es.replace("![p](docs/p.png)", "")) != [])
+    tree = "\n```text\ndocs/  {}\n```\n"
+    check("README: a text block may be translated", problems(en + tree.format("notes"), es + tree.format("notas")) == [],
+          problems(en + tree.format("notes"), es + tree.format("notas")))
+    check("README: a text block missing in one language is found", problems(en + tree.format("notes"), es) != [])
+    check("README: a command that differs is found",
+          problems(en + "\n```\ngit a\n```\n", es + "\n```\ngit b\n```\n") != [])
     check("README: a number in one language only is found", problems(en + "\nSince 2010.\n", es) != [])
 
 

@@ -57,7 +57,8 @@ CSO_TABLES = ["HPM09", "HPQ01", "HPM02", "HPA02", "HPM05"]
 LICENCES = {
     "PPR": ("PSRA re-use terms (https://www.psr.ie/re-use-of-public-sector-information/): "
             "free re-use, acknowledge source and PSRA copyright, reproduce accurately, "
-            "not misleading, not mainly for advertising. No named open licence on the "
+            "not misleading, not mainly for advertising, not for illegal, immoral, "
+            "fraudulent or dishonest purposes. No named open licence on the "
             "PSRA site; data.gov.ie lists the PSRA Dublin subset as CC BY."),
     "CSO": ("CC BY 4.0 (https://www.cso.ie/en/aboutus/whoweare/copyrightpolicy/). "
             "Copyright Government of Ireland / CSO; acknowledge the source."),

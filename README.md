@@ -25,6 +25,8 @@ Between 2015 and 2025 prices rose much less in Dublin than in the rest of Irelan
 
 Outside Dublin, part of the rise in the raw median disappears when the county and new/second-hand mix is held fixed. In Dublin that adjustment barely changes the result, but it can only hold the new/second-hand mix there, because Dublin is a single county.
 
+The size of these figures depends on how probable bulk sales are treated, which is a judgement the data cannot settle (see the table under Method). With no rule, with R5b (the one used) and with R5, Dublin rose less than the rest of Ireland both in the raw median and in the mix-adjusted index. The sign of the gap to the RPPI does change: with no rule the mix-adjusted index is above the RPPI in both areas, with either rule it is below.
+
 <!-- figures:counties -->
 In the 2025 stratified index (2015 = 100) Dublin stands at 165.6, rank 26 of 26 counties; the median of the counties is 234.9.
 In Leitrim, Longford, Monaghan, Offaly new and second-hand sales are pooled (too few sales of one type in some year); they are among the 6 counties with the fewest included sales in 2025 (405 to 732). Do not read their rank as a finding, including Longford's first place.
@@ -64,7 +66,7 @@ Source: Central Statistics Office, © Government of Ireland, licensed under [CC 
 
 ### Files used
 
-HPM09 (monthly RPPI) and HPA02 (annual transactions) feed the model. HPQ01, HPM02 and HPM05 were only used to explore and to check against official figures.
+HPM09 (monthly RPPI) and HPA02 (annual transactions) feed the model. HPM02 was only used to check against official figures. HPQ01 and HPM05 were downloaded while exploring; no figure here uses them.
 
 <!-- figures:sources -->
 | File | From | Licence | Downloaded | sha256 |
@@ -103,7 +105,7 @@ Raw register data is not in the repository. `PPR-ALL.zip`, the exact version use
 <!-- /figures:rules -->
 
 - R3 and R3b remove rows from the model. R4, R5b and R6c keep the record, with its reason, but leave it out of the price measures. Counts of sales include them.
-- R5b treats a group of sales with one price on one day as a probable bulk sale, where the same total may be repeated on every address.
+- R5b leaves out groups of sales that share date, price and county, on the judgement that many are bulk purchases where the register may show a total or an apportioned price on every address. This is not verified: the register does not mark bulk sales and no sample was checked by hand. Most excluded rows are second-hand dwellings at prices that a single home could have, so ordinary sales that happen to coincide are left out too.
 - The floor in R6c is the CSO's minimum price for a market sale ([RPPI technical paper](https://www.cso.ie/en/media/csoie/methods/residentialpropertypriceindex/RPPI_Technical_Paper.pdf), table 2).
 - High prices are not excluded. Near duplicates that differ in date or price have no rule.
 - Only the full years 2015–2025 are compared. 2026 is partial and left out.
@@ -113,6 +115,15 @@ Raw register data is not in the repository. `PPR-ALL.zip`, the exact version use
 For each stratum (county × new or second-hand) and year, take the median price of the included sales. The index of a year is the weighted average of each stratum's median divided by its 2015 median, with the number of included sales in 2015 as fixed weights, times 100. If a county has fewer than 30 included sales of new or of second-hand dwellings in any year, its two strata are merged in every year.
 
 <!-- figures:sensitivity -->
+| Area | Rule | Raw median, 2015–2025 | Mix-adjusted | Mix-adjusted minus RPPI (points) |
+| --- | --- | --- | --- | --- |
+| Dublin | No bulk-sale rule | +72.7% | +74.1% | +3.5 |
+| Dublin | R5b (used) | +63.7% | +65.6% | -5.0 |
+| Dublin | R5 | +62.9% | +64.6% | -6.0 |
+| Rest of Ireland | No bulk-sale rule | +146.2% | +128.6% | +3.3 |
+| Rest of Ireland | R5b (used) | +137.4% | +123.9% | -1.3 |
+| Rest of Ireland | R5 | +135.6% | +122.2% | -3.1 |
+
 The stratified index uses 48 strata: 2 in Dublin and 46 in the rest.
 In Dublin the medians under the three bulk-sale rules differ by at most 9.8%, in 2015: €275,000 with no rule, €295,000 with R5b and €302,000 with R5.
 <!-- /figures:sensitivity -->
@@ -124,7 +135,7 @@ The RPPI series used are "Dublin - all residential properties" and "National exc
 - **Raw median minus mix-adjusted** is the effect of the observable mix (county and new/second-hand).
 - **Mix-adjusted minus RPPI** is what remains: things the register does not record, differences in coverage and differences in method.
 
-Register counts and medians were also compared with the CSO's transaction tables. The differences and which explanations hold up are in `docs/contrast.md` (in Spanish).
+Register counts and medians were also compared with the CSO's transaction tables. The tables are in `docs/contrast.md`; which explanations hold up is discussed in `docs/estado_proyecto.md` (`§8`, in Spanish). Blocks A to E of that file only remove exact duplicates and Not Full Market Price rows; block F applies the rules above. In block F, the Dublin median with no bulk-sale rule is usually close to the CSO median for all buyers, and with R5b it usually lies between that and the CSO median for household buyers; nationally the three rules barely differ. This does not settle which rule is right.
 
 ## What can and cannot be claimed
 
@@ -148,21 +159,23 @@ It cannot be said:
 - Eircode is missing for most of the period, and addresses are free text.
 - In Dublin the index only holds the new/second-hand mix.
 - In the counties whose strata are merged, the new/second-hand mix is not held fixed.
-- The bulk-sale rule is a judgement: the register does not mark bulk sales.
+- The bulk-sale rule is an unverified judgement, and the size of the headline figures depends on it.
+- The share of new dwellings grew, most of all outside Dublin, and they are mostly registered without VAT. Adding VAT to them would raise the raw median change, and so the apparent mix effect.
+- The index weights strata by their number of sales in 2015. Weighting them by value instead gives a smaller rise outside Dublin, and so a larger mix effect; Dublin barely changes.
 - Some possible duplicates cannot be resolved and are kept. No manual review of a sample was done.
 - Recent months of the register are incomplete because sales are filed after the deed.
 
 ## Repository structure
 
-```
-data/manifest.json     what was downloaded: URL, date, size, sha256
-data/raw/              raw register (not in git)
-data/ref/              CSO tables used (JSON-stat and CSV)
+```text
+data/manifest.json        what was downloaded: URL, date, size, sha256
+data/raw/                 raw register (not in git)
+data/ref/                 CSO tables used (JSON-stat and CSV)
 docs/estado_proyecto.md   decisions, validations and pending work (in Spanish)
-docs/                  profiling, comparison with official figures, expected values, screenshots
-powerbi/               Power BI project: ireland-housing.pbip, semantic model (TMDL), report (PBIR)
-script/                download, preparation, profiling and verification; DAX queries; tests
-CLAUDE.md              working rules given to the AI agent (in Spanish)
+docs/                     profiling, comparison with official figures, expected values, screenshots
+powerbi/                  Power BI project: ireland-housing.pbip, semantic model (TMDL), report (PBIR)
+script/                   download, preparation, profiling and verification; DAX queries; tests
+CLAUDE.md                 working rules given to the AI agent (in Spanish)
 ```
 
 ## Reproduce from a clean clone (Windows)
@@ -216,7 +229,7 @@ The second command prints nothing when your result is identical to the published
 1. Open `powerbi\ireland-housing.pbip` in Power BI Desktop. The visuals are empty until the data is loaded.
 2. On the Home ribbon choose Transform data → Edit parameters. Set `DataFolder` to the full path of the `data` folder of your clone, without a final backslash (for example `C:\work\ireland-housing-powerbi\data`). Press OK and apply the change.
 3. Press Refresh and wait until it finishes. It reads the whole register and takes a while.
-4. Save with Ctrl+S if you want to keep the data. Desktop may rewrite some report files; `git checkout -- powerbi` after closing it brings them back.
+4. Save with Ctrl+S if you want to keep the data. Desktop may rewrite some report files; `git checkout -- powerbi/ireland-housing.Report powerbi/ireland-housing.SemanticModel/definition/cultures` after closing it brings them back and keeps your `DataFolder`.
 
 **6. Compare the model with the expected values**, with Power BI Desktop still open and no other Desktop window:
 
@@ -238,7 +251,7 @@ To check the figures in both READMEs against the expected values:
 - The comparison is tested by changing values on purpose and checking that each change is reported.
 
 <!-- figures:validation -->
-`verify.py compare` compares 2,205 values from the model with the ones computed from the raw data (0 differences in the last export, `docs/model_export.json`) and checks that it detects 17 errors injected on purpose.
+`verify.py compare` compares 2,223 values from the model with the ones computed from the raw data (0 differences in the last export, `docs/model_export.json`) and checks that it detects 17 errors injected on purpose.
 <!-- /figures:validation -->
 
 - Row counts per cleaning rule also come out the same in a second script, `script/profile_raw.py`.
@@ -248,4 +261,4 @@ Two limits of this check: both implementations were written by the same AI agent
 
 ## Use of AI
 
-The technical work (scripts, semantic model, report, tests and documentation) was done by Claude Code, Anthropic's coding agent. The judgement calls (rules, thresholds, measures, design and wording) were made by Claude under delegation from the author, Pablo, who set the tasks, ran the steps in Power BI Desktop that needed a person and reviewed the work, in part with a separate Claude chat. Decisions, reasons, rejected alternatives, errors and validations are recorded in `docs/estado_proyecto.md`.
+The technical work (scripts, semantic model, report, tests and documentation) was done by Claude Code, Anthropic's coding agent. The judgement calls (rules, thresholds, measures, design and wording) were made by Claude under delegation from the author, Pablo, who set the tasks, ran the steps in Power BI Desktop that needed a person and reviewed the work, in part with a separate Claude chat. Decisions, reasons, rejected alternatives, errors and validations are recorded in `docs/estado_proyecto.md`. Before publication a separate Claude agent, without the context of the work, reviewed the repository; that is not a review by a person.

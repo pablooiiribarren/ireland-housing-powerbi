@@ -843,7 +843,9 @@ def check_readmes(texts: dict[str, str], E: dict, manifest: dict) -> list[str]:
             "headings": [len(m) for m in re.findall(r"(?m)^(#+) ", re.sub(r"```.*?```", "", text, flags=re.S))],
             "blocks": names,
             "images": re.findall(r"!\[[^\]]*\]\(([^)]+)\)", text),
-            "code": re.findall(r"```.*?```", text, flags=re.S),
+            # ```text blocks (the repository tree) are translated: only their number has to match
+            "code": [c for c in re.findall(r"```.*?```", text, flags=re.S) if not c.startswith("```text")],
+            "text blocks": text.count("```text"),
             "urls": sorted(set(re.findall(r"https?://[^\s)>\]]+", BLOCK.sub("", text)))),
             "numbers": sorted(Counter(loose_numbers(text, lang)).items()),
         }
