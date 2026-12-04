@@ -139,25 +139,28 @@ Decisiones de diseño y por qué:
 
 ## 6. Reglas de limpieza y exclusión
 
-Los recuentos de cada regla los calcula `profile_raw.py` (sección 10 de `docs/profiling.md`): por separado y aplicadas en orden R1–R6. Datos descargados el 04/12/2026: 820.884 filas.
+Los recuentos de cada regla los calcula `profile_raw.py` (sección 10 de `docs/profiling.md`): por separado y, para las aprobadas, en la secuencia R1 → R2 → R3 → R3b → R4 → R5b → R6c. `script/verify.py` los recalcula con otra implementación (`docs/expected_metrics.json`). Datos descargados el 04/12/2026: 820.884 filas. Los motivos están en §9.
 
-| Regla | Criterio | Tratamiento propuesto | Filas (regla sola) | Filas (en orden) |
+| Regla | Criterio | Tratamiento (aprobado) | Filas (regla sola) | Filas (en la secuencia) |
 |---|---|---|---|---|
-| R1 | Fecha no dd/mm/aaaa o precio no numérico | Eliminar | 0 | 0 |
+| R1 | Fecha no dd/mm/aaaa o precio no numérico | Eliminar (el modelo falla al actualizar si aparece una) | 0 | 0 |
 | R2 | Fecha anterior a 2010 o posterior a la descarga | Eliminar | 0 | 0 |
 | R3 | Duplicado exacto (todas las columnas brutas iguales) | Dejar uno | 1.093 | 1.093 |
-| R4 | Not Full Market Price = Yes | Fuera de medidas de precio; dentro de recuentos | 41.759 | 41.519 |
-| R5 | Posible venta en bloque: misma fecha, precio y condado con ≥2 direcciones distintas (variante R5b: ≥3) | **Aprobada: R5b es la regla principal** (grupos de 3 o más filas con ≥2 direcciones). Sin regla y R5, como sensibilidad en la página de metodología | R5: 112.891; R5b: 46.947 | R5: 102.744 (R5b no se aplica en la secuencia) |
-| R6 | Precio < 10.000 € (variantes: R6c < 25.000 €, mínimo de venta de mercado de la CSO; R6b < 30.000 €) | **Aprobada: R6c, < 25.000 €**, fuera de medidas de precio. R6 y R6b, descartadas | < 10.000 €: 1.105; < 25.000 €: 8.323; < 30.000 €: 11.986 | < 10.000 €: 422 (las variantes no se aplican) |
-| R7 | Precio > 5 M€ | Revisar, no excluir por defecto (la mediana es robusta); excluir solo si es bloque | 1.078 | no se aplica; 981 de las filas restantes superan 5 M€ |
-| R8 | Ventas de los 2 últimos meses con datos | Fuera de gráficos de tendencia (incompletos) | 9.157 (ventas desde el 01/10/2026) | fuera de la secuencia |
-| R9 | Valores inesperados en Not Full Market Price / VAT Exclusive | Revisar antes de decidir | 0 | fuera de la secuencia |
-| — | Casi duplicados (misma dirección y precio a ≤30 días; misma dirección y fecha con precios distintos) | Revisión manual de una muestra; sin regla automática hasta verla | (§7 del perfilado) misma fecha, condado, precio y dirección normalizada con texto distinto: 228 filas, 123 sobrantes; misma dirección y precio a 1–30 días: 203 pares; misma dirección y fecha con precios distintos: 822 grupos | fuera de la secuencia |
-| — | Descripción en irlandés | Unificar con su equivalente en inglés (correspondencia explícita, valor a valor) | (§4 del perfilado) 49 filas en 3 variantes (45, 3 y 1) | fuera de la secuencia |
+| R3b | Casi duplicado A: misma fecha, condado, precio y dirección normalizada | Dejar uno: el marcado NFMP si lo hay; si no, el primero del fichero | 123 | 123 |
+| R4 | Not Full Market Price = Yes | Fuera de las medidas de precio; dentro de los recuentos | 41.759 | 41.503 |
+| R5 | Posible venta en bloque: misma fecha, precio y condado con ≥2 direcciones distintas (R5b: grupos de ≥3 filas) | R5b es la regla principal; sin regla y R5, como sensibilidad | R5: 112.891; R5b: 46.947 (grupos sobre todas las filas) | R5b: 40.647 (grupos formados tras R3 y R3b) |
+| R6 | Precio < 10.000 € (variantes: R6c < 25.000 €; R6b < 30.000 €) | R6c, fuera de las medidas de precio | < 10.000: 1.105; < 25.000: 8.323; < 30.000: 11.986 | R6c: 4.896 |
+| R7 | Precio > 5 M€ | No se excluye | 1.078 | quedan 991 en las incluidas |
+| R8 | Meses posteriores a 2025-12 | Sin gráficos mensuales | ventas desde el 01/10/2026 (2 últimos meses, incompletos): 9.157 | fuera de la secuencia |
+| R9 | Valores inesperados en Not Full Market Price / VAT Exclusive | El modelo y `verify.py` no los admiten | 0 | fuera de la secuencia |
+| — | Casi duplicados B (misma dirección y precio a 1–30 días) y C (misma dirección y fecha, precios distintos) | **Sin regla: limitación** | B: 203 pares; C: 822 grupos (§7 del perfilado) | — |
+| — | Descripción en irlandés | Correspondencia explícita, valor a valor | 49 filas en 3 variantes (45, 3 y 1) | — |
 
-**Qué está aprobado:** las filas R5/R5b y R6 (decisiones 3 y 4 de §9). R1–R4, R7 y R8 siguen como propuesta: no figuran entre las decisiones tomadas, y los recuentos de abajo suponen R3 y R4.
+**Resultado:** 819.668 filas en `fact_sale` (tras R3 y R3b), de las que 732.622 están incluidas en las medidas de precio (560.815 en 2015–2025); 991 de las incluidas superan 5 M€. `profile_raw.py` y `verify.py` dan los mismos recuentos.
 
-**Secuencia con las reglas aprobadas** (R3 → R4 → R5b → R6c; R1 y R2 no quitan nada): salen 1.093, 41.519, 40.769 y 4.898 filas. Quedan **732.605** (todos los años), de ellas **560.790** en 2015–2025; 991 de las 732.605 superan 5 M€ (R7, no se excluyen). Calculado dos veces fuera del repo (pandas con el cargador común y solo biblioteca estándar). `profiling.md` §10 todavía muestra la secuencia propuesta antes (R5 y R6: 675.106).
+Las marcas `is_bulk_r5b` / `is_bulk_r5` se forman sobre las filas que quedan tras R3 y R3b, incluidas las NFMP y las baratas: 46.440 y 112.526 filas marcadas. Formando los grupos sobre todas las filas brutas, el paso R5b quitaría 40.750 en vez de 40.647 (103 filas de diferencia).
+
+R3b: 115 grupos, 123 filas sobrantes. Dentro de un grupo pueden diferir NFMP (30 grupos; conservando la primera fila habrían quedado incluidas 14 ventas que otra copia marca como no de mercado), nueva / segunda mano (11 grupos; se queda la de la fila conservada), Eircode, IVA y tamaño. El registro no dice cuál es la corrección.
 
 **Diagnóstico de bloques** (`profiling.md` §8b):
 - Parejas (grupos de 2): 14,0 % de vivienda nueva, 89,4 % de precios redondos (definición de §3.11), 6,0 % NFMP. En las filas fuera de cualquier grupo: 16,9 %, 83,4 % y 4,5 % (cálculo aparte).
@@ -237,6 +240,43 @@ Decisiones tomadas por Claude por delegación de Pablo (2026-12-04). Obligatoria
 **7. Reproducibilidad: el zip del PPR usado se adjunta como asset de una Release al publicar (pendiente), citando a la PSRA según sus condiciones de reutilización.**
 - Motivo: el registro se actualiza cada semana y la descarga ofrece la versión vigente; sin el zip no se pueden reproducir las cifras.
 - Descartadas: guardar el zip en git, que engorda el historial de forma permanente y contradice la regla de no versionar datos brutos; publicar solo el sha256, que permite detectar el cambio pero no recuperar los datos.
+
+Decisiones 8–15, tomadas por Claude por delegación de Pablo (2026-12-04), al cerrar la fase 0. Obligatorias; copiadas en `CLAUDE.md`.
+
+**8. R3 (duplicado exacto): dejar uno.**
+- Motivo: coinciden las 9 columnas; no hay nada en el registro que distinga dos ventas.
+- Descartada: dejar ambas, que contaría dos veces el mismo registro.
+
+**9. R3b (casi duplicados A): dejar uno.**
+- Motivo: misma fecha, condado, precio y dirección salvo mayúsculas o puntuación: es la misma vivienda declarada dos veces.
+- Qué copia: la marcada NFMP si la hay, si no la primera del fichero. Es el supuesto más conservador (regla 6): ante dos declaraciones contradictorias, la venta no entra en las medidas de precio.
+- Descartadas: dejar siempre la primera (el orden del fichero no indica cuál es la corrección); dejar ambas.
+
+**10. Casi duplicados B y C: sin regla, como limitación.**
+- Motivo: pueden ser reventas, viviendas distintas con la misma dirección escrita o declaraciones corregidas; el registro no permite distinguirlo.
+- Descartadas: quedarse con la más reciente; excluir ambas. La revisión manual de una muestra queda sin hacer.
+
+**11. R4 (NFMP): fuera de las medidas de precio, dentro de los recuentos.**
+- Motivo: la PSRA dice que no reflejan el precio de mercado completo (§1.1), pero son ventas registradas.
+- Descartadas: eliminarlas (los recuentos dejarían de cuadrar con el registro); incluirlas en precio.
+
+**12. R7 (> 5 M€): no se excluye.**
+- Motivo: la mediana es robusta a la cola alta y no hay un umbral oficial; los lotes con precio repetido ya salen por R5b.
+- Descartada: excluir > 5 M€ con un umbral propio. Limitación: puede haber compras de varias viviendas registradas en una fila por el total.
+
+**13. R8: sin gráficos mensuales después de 2025-12.**
+- Motivo: la declaración llega semanas después de la escritura y los meses recientes están incompletos; 2026 ya está fuera de las comparaciones anuales.
+- Descartada: cortar solo los 2 últimos meses, un corte que se movería con cada descarga.
+
+**14. Estratos con n < 30 en algún año de 2015–2025: la vivienda nueva del condado se une a su segunda mano en todos los años.**
+- Motivo: un cociente de medianas con pocas ventas es inestable; unir en todos los años mantiene la misma definición de estrato en toda la serie y todas las ventas dentro.
+- Afecta a Leitrim, Longford, Monaghan y Offaly: quedan 48 estratos (2 de Dublín, 46 del resto); la celda más pequeña tiene 30 ventas.
+- Descartadas: quitar los estratos (cambia la cobertura); unir solo los años con n < 30 (la definición cambiaría entre años); aceptar cualquier n.
+- Limitación: en esos cuatro condados el índice no fija la mezcla nueva / segunda mano.
+
+**15. Pesos del índice estratificado: número de ventas incluidas en 2015, base fija.**
+- Motivo: Laspeyres con base 2015, la misma referencia que el RPPI; el índice cambia solo porque cambian las medianas.
+- Descartadas: pesos encadenados anuales (como el RPPI), más difíciles de explicar y reproducir; pesos por valor.
 
 ## 10. Registro de validaciones
 

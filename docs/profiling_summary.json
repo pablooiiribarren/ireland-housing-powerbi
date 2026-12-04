@@ -706,6 +706,7 @@
     "R1 unparseable date or price": 0,
     "R2 sale date before 2010 or after profiling date": 0,
     "R3 exact duplicate (excess copies)": 1093,
+    "R3b near-duplicate A: same date, county, price, normalised address (excess)": 123,
     "R4 Not Full Market Price = Yes": 41759,
     "R5 bulk candidate (same date+price+county, >=2 addresses)": 112891,
     "R5b bulk candidate, group size >= 3": 46947,
@@ -720,10 +721,11 @@
     "R1 unparseable date or price": 0,
     "R2 sale date before 2010 or after profiling date": 0,
     "R3 exact duplicate (excess copies)": 1093,
-    "R4 Not Full Market Price = Yes": 41519,
-    "R5 bulk candidate (same date+price+county, >=2 addresses)": 102744,
-    "R6 price < €10,000": 422
+    "R3b near-duplicate A: same date, county, price, normalised address (excess)": 123,
+    "R4 Not Full Market Price = Yes": 41503,
+    "R5b bulk candidate, group size >= 3": 40647,
+    "R6c price < €25,000 (CSO market-sale floor)": 4896
   },
-  "rows_after_price_rules": 675106,
-  "r7_in_remaining": 981
+  "rows_after_price_rules": 732622,
+  "r7_in_remaining": 991
 }

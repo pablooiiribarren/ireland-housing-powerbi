@@ -1,0 +1,3002 @@
+{
+ "meta": {
+  "script": "script/verify.py expected",
+  "inputs": {
+   "data/raw/PPR-ALL.csv": "965fe29ddd7a4d86c16aa9cbf14f933250ac28146da33b6d3f187cd9531b4ca1",
+   "data/ref/HPM09.json": "d130557c03cf73fb0af48e69a5a64d8668d4e8c88491b96a43f9e46e75236dda"
+  },
+  "definitions": {
+   "years": [
+    2015,
+    2025
+   ],
+   "base_year": 2015,
+   "min_stratum_n": 30,
+   "bulk_min_rows": 3,
+   "bulk_sensitivity_min_rows": 2,
+   "price_floor": 25000,
+   "rppi_series": {
+    "Dublin": "Dublin - all residential properties",
+    "Rest of Ireland": "National excluding Dublin - all residential properties",
+    "Ireland": "National - all residential properties"
+   }
+  }
+ },
+ "rows": {
+  "raw": 820884,
+  "removed_R3": 1093,
+  "removed_R3b": 123,
+  "fact_sale": 819668,
+  "reason_all_years": {
+   "Included": 732622,
+   "Not full market price": 41503,
+   "Bulk sale (R5b)": 40647,
+   "Below EUR 25,000": 4896
+  },
+  "reason_in_years": {
+   "Included": 560815,
+   "Not full market price": 32397,
+   "Bulk sale (R5b)": 32484,
+   "Below EUR 25,000": 3230
+  },
+  "flags": {
+   "is_nfmp": 41503,
+   "is_bulk_r5b": 46440,
+   "is_bulk_r5": 112526,
+   "is_below_25k": 8090
+  },
+  "status": {
+   "New": 147433,
+   "Second-hand": 672235
+  },
+  "by_year": {
+   "2010": 20886,
+   "2011": 18412,
+   "2012": 25342,
+   "2013": 30058,
+   "2014": 43636,
+   "2015": 49095,
+   "2016": 49857,
+   "2017": 54948,
+   "2018": 57393,
+   "2019": 59007,
+   "2020": 49490,
+   "2021": 59570,
+   "2022": 62707,
+   "2023": 63327,
+   "2024": 61491,
+   "2025": 62041,
+   "2026": 52408
+  },
+  "included_over_5m": 991
+ },
+ "strata": {
+  "min_n_threshold": 30,
+  "merged_counties": [
+   "Leitrim",
+   "Longford",
+   "Monaghan",
+   "Offaly"
+  ],
+  "count": {
+   "Dublin": 2,
+   "Rest of Ireland": 46,
+   "Ireland": 48
+  },
+  "smallest_cell": 30,
+  "base_weights": {
+   "Carlow|New": 79,
+   "Carlow|Second-hand": 400,
+   "Cavan|New": 105,
+   "Cavan|Second-hand": 586,
+   "Clare|New": 90,
+   "Clare|Second-hand": 990,
+   "Cork|New": 597,
+   "Cork|Second-hand": 4307,
+   "Donegal|New": 113,
+   "Donegal|Second-hand": 1143,
+   "Dublin|New": 1449,
+   "Dublin|Second-hand": 11120,
+   "Galway|New": 192,
+   "Galway|Second-hand": 2226,
+   "Kerry|New": 165,
+   "Kerry|Second-hand": 1150,
+   "Kildare|New": 458,
+   "Kildare|Second-hand": 1633,
+   "Kilkenny|New": 46,
+   "Kilkenny|Second-hand": 611,
+   "Laois|New": 57,
+   "Laois|Second-hand": 511,
+   "Leitrim|All": 455,
+   "Limerick|New": 123,
+   "Limerick|Second-hand": 1574,
+   "Longford|All": 426,
+   "Louth|New": 138,
+   "Louth|Second-hand": 1014,
+   "Mayo|New": 130,
+   "Mayo|Second-hand": 1065,
+   "Meath|New": 218,
+   "Meath|Second-hand": 1386,
+   "Monaghan|All": 319,
+   "Offaly|All": 522,
+   "Roscommon|New": 41,
+   "Roscommon|Second-hand": 561,
+   "Sligo|New": 65,
+   "Sligo|Second-hand": 555,
+   "Tipperary|New": 72,
+   "Tipperary|Second-hand": 1042,
+   "Waterford|New": 74,
+   "Waterford|Second-hand": 1094,
+   "Westmeath|New": 50,
+   "Westmeath|Second-hand": 838,
+   "Wexford|New": 166,
+   "Wexford|Second-hand": 1377,
+   "Wicklow|New": 185,
+   "Wicklow|Second-hand": 1125
+  }
+ },
+ "annual": {
+  "Dublin": {
+   "2015": {
+    "sales": 15426,
+    "included": 12569,
+    "median": 295000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0,
+    "rppi": 99.99166666666666,
+    "mix_gap": 0.0,
+    "residual_gap": 0.008333333333339965
+   },
+   "2016": {
+    "sales": 15793,
+    "included": 13826,
+    "median": 314268.5,
+    "median_index": 106.53169491525422,
+    "stratified_index": 105.60469955011413,
+    "rppi": 105.05000000000001,
+    "mix_gap": 0.9269953651400868,
+    "residual_gap": 0.5546995501141225
+   },
+   "2017": {
+    "sales": 17974,
+    "included": 15551,
+    "median": 338000.0,
+    "median_index": 114.57627118644066,
+    "stratified_index": 115.09749390335718,
+    "rppi": 115.03333333333332,
+    "mix_gap": -0.5212227169165118,
+    "residual_gap": 0.06416057002385855
+   },
+   "2018": {
+    "sales": 18677,
+    "included": 16026,
+    "median": 350000.0,
+    "median_index": 118.64406779661016,
+    "stratified_index": 119.39125844779635,
+    "rppi": 124.88333333333333,
+    "mix_gap": -0.7471906511861874,
+    "residual_gap": -5.492074885536979
+   },
+   "2019": {
+    "sales": 18442,
+    "included": 15961,
+    "median": 352422.9,
+    "median_index": 119.46538983050847,
+    "stratified_index": 119.10504800146073,
+    "rppi": 124.86666666666666,
+    "mix_gap": 0.3603418290477407,
+    "residual_gap": -5.76161866520593
+   },
+   "2020": {
+    "sales": 14777,
+    "included": 12936,
+    "median": 365638.0,
+    "median_index": 123.94508474576271,
+    "stratified_index": 123.24313864175127,
+    "rppi": 124.24166666666667,
+    "mix_gap": 0.7019461040114408,
+    "residual_gap": -0.9985280249154016
+   },
+   "2021": {
+    "sales": 17091,
+    "included": 15266,
+    "median": 387665.19,
+    "median_index": 131.4119288135593,
+    "stratified_index": 131.4628741599838,
+    "rppi": 133.28333333333333,
+    "mix_gap": -0.05094534642449844,
+    "residual_gap": -1.8204591733495192
+   },
+   "2022": {
+    "sales": 18466,
+    "included": 16287,
+    "median": 414097.0,
+    "median_index": 140.37186440677968,
+    "stratified_index": 140.8574119908817,
+    "rppi": 146.975,
+    "mix_gap": -0.48554758410202226,
+    "residual_gap": -6.117588009118293
+   },
+   "2023": {
+    "sales": 18910,
+    "included": 16433,
+    "median": 427312.0,
+    "median_index": 144.85152542372882,
+    "stratified_index": 144.00302490071667,
+    "rppi": 147.83333333333334,
+    "mix_gap": 0.8485005230121487,
+    "residual_gap": -3.8303084326166754
+   },
+   "2024": {
+    "sales": 19270,
+    "included": 16856,
+    "median": 452550.0,
+    "median_index": 153.40677966101694,
+    "stratified_index": 153.98794679153914,
+    "rppi": 160.675,
+    "mix_gap": -0.5811671305222035,
+    "residual_gap": -6.687053208460867
+   },
+   "2025": {
+    "sales": 19224,
+    "included": 17383,
+    "median": 483000.0,
+    "median_index": 163.72881355932202,
+    "stratified_index": 165.56220774603514,
+    "rppi": 170.53333333333333,
+    "mix_gap": -1.8333941867131216,
+    "residual_gap": -4.971125587298189
+   }
+  },
+  "Rest of Ireland": {
+   "2015": {
+    "sales": 33669,
+    "included": 30074,
+    "median": 135000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0,
+    "rppi": 99.99166666666667,
+    "mix_gap": 0.0,
+    "residual_gap": 0.008333333333325754
+   },
+   "2016": {
+    "sales": 34064,
+    "included": 30276,
+    "median": 150000.0,
+    "median_index": 111.11111111111111,
+    "stratified_index": 110.1626727202262,
+    "rppi": 109.96666666666668,
+    "mix_gap": 0.9484383908849168,
+    "residual_gap": 0.19600605355951473
+   },
+   "2017": {
+    "sales": 36974,
+    "included": 32895,
+    "median": 170000.0,
+    "median_index": 125.92592592592592,
+    "stratified_index": 123.37098168232991,
+    "rppi": 123.38333333333333,
+    "mix_gap": 2.5549442435960117,
+    "residual_gap": -0.012351651003413622
+   },
+   "2018": {
+    "sales": 38716,
+    "included": 34115,
+    "median": 185000.0,
+    "median_index": 137.03703703703704,
+    "stratified_index": 135.02987918239253,
+    "rppi": 138.16666666666666,
+    "mix_gap": 2.007157854644504,
+    "residual_gap": -3.136787484274123
+   },
+   "2019": {
+    "sales": 40565,
+    "included": 35568,
+    "median": 200000.0,
+    "median_index": 148.14814814814815,
+    "stratified_index": 141.9349507981752,
+    "rppi": 144.775,
+    "mix_gap": 6.213197349972944,
+    "residual_gap": -2.8400492018247974
+   },
+   "2020": {
+    "sales": 34713,
+    "included": 31285,
+    "median": 203000.0,
+    "median_index": 150.37037037037038,
+    "stratified_index": 144.65475896836108,
+    "rppi": 146.4,
+    "mix_gap": 5.715611402009301,
+    "residual_gap": -1.7452410316389262
+   },
+   "2021": {
+    "sales": 42479,
+    "included": 38822,
+    "median": 223000.0,
+    "median_index": 165.1851851851852,
+    "stratified_index": 160.38495589776272,
+    "rppi": 159.83333333333331,
+    "mix_gap": 4.800229287422468,
+    "residual_gap": 0.5516225644294082
+   },
+   "2022": {
+    "sales": 44241,
+    "included": 40863,
+    "median": 250000.0,
+    "median_index": 185.1851851851852,
+    "stratified_index": 179.53293362171888,
+    "rppi": 182.14999999999998,
+    "mix_gap": 5.652251563466308,
+    "residual_gap": -2.617066378281095
+   },
+   "2023": {
+    "sales": 44417,
+    "included": 40289,
+    "median": 270000.0,
+    "median_index": 200.0,
+    "stratified_index": 189.87715016479154,
+    "rppi": 191.26666666666668,
+    "mix_gap": 10.122849835208456,
+    "residual_gap": -1.3895165018751356
+   },
+   "2024": {
+    "sales": 42221,
+    "included": 38238,
+    "median": 291000.0,
+    "median_index": 215.55555555555554,
+    "stratified_index": 204.7746044983395,
+    "rppi": 207.28333333333333,
+    "mix_gap": 10.780951057216043,
+    "residual_gap": -2.508728834993832
+   },
+   "2025": {
+    "sales": 42817,
+    "included": 39296,
+    "median": 320503.3,
+    "median_index": 237.40985185185184,
+    "stratified_index": 223.93486347701366,
+    "rppi": 225.25,
+    "mix_gap": 13.474988374838176,
+    "residual_gap": -1.3151365229863359
+   }
+  },
+  "Ireland": {
+   "2015": {
+    "sales": 49095,
+    "included": 42643,
+    "median": 170500.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0,
+    "rppi": 99.98333333333333,
+    "mix_gap": 0.0,
+    "residual_gap": 0.01666666666666572
+   },
+   "2016": {
+    "sales": 49857,
+    "included": 44102,
+    "median": 192000.0,
+    "median_index": 112.60997067448682,
+    "stratified_index": 108.81921272034019,
+    "rppi": 107.46666666666668,
+    "mix_gap": 3.7907579541466276,
+    "residual_gap": 1.3525460536735068
+   },
+   "2017": {
+    "sales": 54948,
+    "included": 48446,
+    "median": 220000.0,
+    "median_index": 129.03225806451613,
+    "stratified_index": 120.93237586440182,
+    "rppi": 119.14166666666667,
+    "mix_gap": 8.099882200114308,
+    "residual_gap": 1.7907091977351541
+   },
+   "2018": {
+    "sales": 57393,
+    "included": 50141,
+    "median": 235682.82,
+    "median_index": 138.23039296187684,
+    "stratified_index": 130.42040461416002,
+    "rppi": 131.34166666666667,
+    "mix_gap": 7.809988347716825,
+    "residual_gap": -0.9212620525066484
+   },
+   "2019": {
+    "sales": 59007,
+    "included": 51529,
+    "median": 245000.0,
+    "median_index": 143.6950146627566,
+    "stratified_index": 135.20584993163428,
+    "rppi": 134.40833333333333,
+    "mix_gap": 8.489164731122315,
+    "residual_gap": 0.7975165983009447
+   },
+   "2020": {
+    "sales": 49490,
+    "included": 44221,
+    "median": 247000.0,
+    "median_index": 144.86803519061584,
+    "stratified_index": 138.343696053342,
+    "rppi": 134.82500000000002,
+    "mix_gap": 6.5243391372738415,
+    "residual_gap": 3.5186960533419835
+   },
+   "2021": {
+    "sales": 59570,
+    "included": 54088,
+    "median": 264097.0,
+    "median_index": 154.89560117302054,
+    "stratified_index": 151.86018875281175,
+    "rppi": 145.975,
+    "mix_gap": 3.035412420208786,
+    "residual_gap": 5.885188752811757
+   },
+   "2022": {
+    "sales": 62707,
+    "included": 57150,
+    "median": 290000.0,
+    "median_index": 170.08797653958945,
+    "stratified_index": 168.13334561482463,
+    "rppi": 163.95,
+    "mix_gap": 1.954630924764814,
+    "residual_gap": 4.1833456148246455
+   },
+   "2023": {
+    "sales": 63327,
+    "included": 56722,
+    "median": 310000.0,
+    "median_index": 181.8181818181818,
+    "stratified_index": 176.35577783066506,
+    "rppi": 168.98333333333332,
+    "mix_gap": 5.462403987516751,
+    "residual_gap": 7.372444497331742
+   },
+   "2024": {
+    "sales": 61491,
+    "included": 55094,
+    "median": 335000.0,
+    "median_index": 196.4809384164223,
+    "stratified_index": 189.80526602035303,
+    "rppi": 183.38333333333333,
+    "mix_gap": 6.675672396069274,
+    "residual_gap": 6.421932687019705
+   },
+   "2025": {
+    "sales": 62041,
+    "included": 56679,
+    "median": 361233.48,
+    "median_index": 211.86714369501468,
+    "stratified_index": 206.72955639536673,
+    "rppi": 197.1916666666667,
+    "mix_gap": 5.137587299647947,
+    "residual_gap": 9.537889728700037
+   }
+  }
+ },
+ "county": {
+  "Carlow": {
+   "2015": {
+    "sales": 528,
+    "included": 479,
+    "median": 120000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 535,
+    "included": 483,
+    "median": 136564.0,
+    "median_index": 113.80333333333333,
+    "stratified_index": 112.20548762302415
+   },
+   "2017": {
+    "sales": 536,
+    "included": 475,
+    "median": 145000.0,
+    "median_index": 120.83333333333333,
+    "stratified_index": 120.61219156973853
+   },
+   "2018": {
+    "sales": 685,
+    "included": 567,
+    "median": 169000.0,
+    "median_index": 140.83333333333334,
+    "stratified_index": 136.99766125360375
+   },
+   "2019": {
+    "sales": 676,
+    "included": 532,
+    "median": 169033.89500000002,
+    "median_index": 140.86157916666667,
+    "stratified_index": 137.30312719455216
+   },
+   "2020": {
+    "sales": 523,
+    "included": 492,
+    "median": 175000.0,
+    "median_index": 145.83333333333331,
+    "stratified_index": 143.91406949000896
+   },
+   "2021": {
+    "sales": 714,
+    "included": 627,
+    "median": 195000.0,
+    "median_index": 162.5,
+    "stratified_index": 152.25632045929018
+   },
+   "2022": {
+    "sales": 723,
+    "included": 657,
+    "median": 215000.0,
+    "median_index": 179.16666666666669,
+    "stratified_index": 174.52746843622626
+   },
+   "2023": {
+    "sales": 713,
+    "included": 656,
+    "median": 235000.0,
+    "median_index": 195.83333333333331,
+    "stratified_index": 189.78989263346259
+   },
+   "2024": {
+    "sales": 665,
+    "included": 593,
+    "median": 258000.0,
+    "median_index": 215.0,
+    "stratified_index": 204.92267400835073
+   },
+   "2025": {
+    "sales": 650,
+    "included": 605,
+    "median": 273000.0,
+    "median_index": 227.5,
+    "stratified_index": 216.74096232229846
+   }
+  },
+  "Cavan": {
+   "2015": {
+    "sales": 807,
+    "included": 691,
+    "median": 84900.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 777,
+    "included": 715,
+    "median": 92500.0,
+    "median_index": 108.95170789163721,
+    "stratified_index": 107.90279277243569
+   },
+   "2017": {
+    "sales": 844,
+    "included": 766,
+    "median": 118000.0,
+    "median_index": 138.98704358068318,
+    "stratified_index": 138.50951598949445
+   },
+   "2018": {
+    "sales": 853,
+    "included": 793,
+    "median": 124000.0,
+    "median_index": 146.05418138987042,
+    "stratified_index": 144.53670364401657
+   },
+   "2019": {
+    "sales": 830,
+    "included": 769,
+    "median": 140500.0,
+    "median_index": 165.48881036513546,
+    "stratified_index": 168.93584392759882
+   },
+   "2020": {
+    "sales": 721,
+    "included": 677,
+    "median": 142000.0,
+    "median_index": 167.25559481743227,
+    "stratified_index": 166.47496100623778
+   },
+   "2021": {
+    "sales": 905,
+    "included": 872,
+    "median": 158500.0,
+    "median_index": 186.69022379269728,
+    "stratified_index": 189.91454861939573
+   },
+   "2022": {
+    "sales": 910,
+    "included": 860,
+    "median": 179975.0,
+    "median_index": 211.9846878680801,
+    "stratified_index": 216.94401520069735
+   },
+   "2023": {
+    "sales": 857,
+    "included": 812,
+    "median": 190000.0,
+    "median_index": 223.7926972909305,
+    "stratified_index": 236.14155055080994
+   },
+   "2024": {
+    "sales": 829,
+    "included": 728,
+    "median": 211500.0,
+    "median_index": 249.11660777385157,
+    "stratified_index": 254.44921094342226
+   },
+   "2025": {
+    "sales": 800,
+    "included": 743,
+    "median": 242500.0,
+    "median_index": 285.6301531213192,
+    "stratified_index": 283.86750613167305
+   }
+  },
+  "Clare": {
+   "2015": {
+    "sales": 1193,
+    "included": 1080,
+    "median": 108000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 1183,
+    "included": 1099,
+    "median": 127754.0,
+    "median_index": 118.29074074074073,
+    "stratified_index": 120.45072958612226
+   },
+   "2017": {
+    "sales": 1301,
+    "included": 1155,
+    "median": 142500.0,
+    "median_index": 131.94444444444443,
+    "stratified_index": 132.98442216267694
+   },
+   "2018": {
+    "sales": 1248,
+    "included": 1121,
+    "median": 165054.25,
+    "median_index": 152.82800925925926,
+    "stratified_index": 151.0383002023174
+   },
+   "2019": {
+    "sales": 1241,
+    "included": 1170,
+    "median": 175000.0,
+    "median_index": 162.03703703703704,
+    "stratified_index": 160.41326079194914
+   },
+   "2020": {
+    "sales": 1101,
+    "included": 1030,
+    "median": 180000.0,
+    "median_index": 166.66666666666669,
+    "stratified_index": 168.26684410313402
+   },
+   "2021": {
+    "sales": 1402,
+    "included": 1339,
+    "median": 195000.0,
+    "median_index": 180.55555555555557,
+    "stratified_index": 180.77261139648564
+   },
+   "2022": {
+    "sales": 1398,
+    "included": 1332,
+    "median": 225000.0,
+    "median_index": 208.33333333333334,
+    "stratified_index": 208.9353297142268
+   },
+   "2023": {
+    "sales": 1338,
+    "included": 1230,
+    "median": 235000.0,
+    "median_index": 217.5925925925926,
+    "stratified_index": 218.91387160669163
+   },
+   "2024": {
+    "sales": 1268,
+    "included": 1171,
+    "median": 270000.0,
+    "median_index": 250.0,
+    "stratified_index": 242.45793181854953
+   },
+   "2025": {
+    "sales": 1322,
+    "included": 1256,
+    "median": 292000.0,
+    "median_index": 270.3703703703704,
+    "stratified_index": 265.5420534264292
+   }
+  },
+  "Cork": {
+   "2015": {
+    "sales": 5427,
+    "included": 4904,
+    "median": 170000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 5641,
+    "included": 4908,
+    "median": 190000.0,
+    "median_index": 111.76470588235294,
+    "stratified_index": 111.57142541619889
+   },
+   "2017": {
+    "sales": 5880,
+    "included": 5172,
+    "median": 210000.0,
+    "median_index": 123.52941176470588,
+    "stratified_index": 121.88967031901457
+   },
+   "2018": {
+    "sales": 6098,
+    "included": 5410,
+    "median": 230000.0,
+    "median_index": 135.29411764705884,
+    "stratified_index": 134.71045596915405
+   },
+   "2019": {
+    "sales": 6571,
+    "included": 5730,
+    "median": 242000.0,
+    "median_index": 142.35294117647058,
+    "stratified_index": 138.66322635770365
+   },
+   "2020": {
+    "sales": 5494,
+    "included": 4824,
+    "median": 250000.0,
+    "median_index": 147.05882352941177,
+    "stratified_index": 140.37444502922835
+   },
+   "2021": {
+    "sales": 6465,
+    "included": 5930,
+    "median": 260000.0,
+    "median_index": 152.94117647058823,
+    "stratified_index": 149.4616044395283
+   },
+   "2022": {
+    "sales": 6648,
+    "included": 6096,
+    "median": 288000.0,
+    "median_index": 169.41176470588235,
+    "stratified_index": 164.8252292470584
+   },
+   "2023": {
+    "sales": 7156,
+    "included": 6327,
+    "median": 305000.0,
+    "median_index": 179.41176470588235,
+    "stratified_index": 171.5438788490051
+   },
+   "2024": {
+    "sales": 7067,
+    "included": 6182,
+    "median": 325000.0,
+    "median_index": 191.1764705882353,
+    "stratified_index": 182.54621121382354
+   },
+   "2025": {
+    "sales": 7208,
+    "included": 6591,
+    "median": 352422.0,
+    "median_index": 207.30705882352942,
+    "stratified_index": 199.96273683162076
+   }
+  },
+  "Donegal": {
+   "2015": {
+    "sales": 1503,
+    "included": 1256,
+    "median": 95000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 1468,
+    "included": 1274,
+    "median": 100000.0,
+    "median_index": 105.26315789473684,
+    "stratified_index": 104.06441987498079
+   },
+   "2017": {
+    "sales": 1333,
+    "included": 1172,
+    "median": 110000.0,
+    "median_index": 115.78947368421053,
+    "stratified_index": 114.19725887689107
+   },
+   "2018": {
+    "sales": 1490,
+    "included": 1268,
+    "median": 114750.0,
+    "median_index": 120.78947368421053,
+    "stratified_index": 118.58024811332805
+   },
+   "2019": {
+    "sales": 1555,
+    "included": 1356,
+    "median": 120000.0,
+    "median_index": 126.3157894736842,
+    "stratified_index": 123.79710201263521
+   },
+   "2020": {
+    "sales": 1377,
+    "included": 1256,
+    "median": 129000.0,
+    "median_index": 135.78947368421052,
+    "stratified_index": 135.52729060972314
+   },
+   "2021": {
+    "sales": 1699,
+    "included": 1547,
+    "median": 135000.0,
+    "median_index": 142.10526315789474,
+    "stratified_index": 142.7074598740923
+   },
+   "2022": {
+    "sales": 1627,
+    "included": 1551,
+    "median": 160000.0,
+    "median_index": 168.42105263157893,
+    "stratified_index": 169.50350031560225
+   },
+   "2023": {
+    "sales": 1518,
+    "included": 1437,
+    "median": 175000.0,
+    "median_index": 184.21052631578948,
+    "stratified_index": 182.1309721011334
+   },
+   "2024": {
+    "sales": 1522,
+    "included": 1421,
+    "median": 180000.0,
+    "median_index": 189.4736842105263,
+    "stratified_index": 189.52302899005437
+   },
+   "2025": {
+    "sales": 1445,
+    "included": 1340,
+    "median": 190000.0,
+    "median_index": 200.0,
+    "stratified_index": 197.21102735350414
+   }
+  },
+  "Dublin": {
+   "2015": {
+    "sales": 15426,
+    "included": 12569,
+    "median": 295000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 15793,
+    "included": 13826,
+    "median": 314268.5,
+    "median_index": 106.53169491525422,
+    "stratified_index": 105.60469955011413
+   },
+   "2017": {
+    "sales": 17974,
+    "included": 15551,
+    "median": 338000.0,
+    "median_index": 114.57627118644066,
+    "stratified_index": 115.09749390335718
+   },
+   "2018": {
+    "sales": 18677,
+    "included": 16026,
+    "median": 350000.0,
+    "median_index": 118.64406779661016,
+    "stratified_index": 119.39125844779635
+   },
+   "2019": {
+    "sales": 18442,
+    "included": 15961,
+    "median": 352422.9,
+    "median_index": 119.46538983050847,
+    "stratified_index": 119.10504800146073
+   },
+   "2020": {
+    "sales": 14777,
+    "included": 12936,
+    "median": 365638.0,
+    "median_index": 123.94508474576271,
+    "stratified_index": 123.24313864175127
+   },
+   "2021": {
+    "sales": 17091,
+    "included": 15266,
+    "median": 387665.19,
+    "median_index": 131.4119288135593,
+    "stratified_index": 131.4628741599838
+   },
+   "2022": {
+    "sales": 18466,
+    "included": 16287,
+    "median": 414097.0,
+    "median_index": 140.37186440677968,
+    "stratified_index": 140.8574119908817
+   },
+   "2023": {
+    "sales": 18910,
+    "included": 16433,
+    "median": 427312.0,
+    "median_index": 144.85152542372882,
+    "stratified_index": 144.00302490071667
+   },
+   "2024": {
+    "sales": 19270,
+    "included": 16856,
+    "median": 452550.0,
+    "median_index": 153.40677966101694,
+    "stratified_index": 153.98794679153914
+   },
+   "2025": {
+    "sales": 19224,
+    "included": 17383,
+    "median": 483000.0,
+    "median_index": 163.72881355932202,
+    "stratified_index": 165.56220774603514
+   }
+  },
+  "Galway": {
+   "2015": {
+    "sales": 2832,
+    "included": 2418,
+    "median": 150000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 2581,
+    "included": 2252,
+    "median": 170000.0,
+    "median_index": 113.33333333333333,
+    "stratified_index": 115.74245054777175
+   },
+   "2017": {
+    "sales": 2785,
+    "included": 2411,
+    "median": 199000.0,
+    "median_index": 132.66666666666666,
+    "stratified_index": 134.9257078159706
+   },
+   "2018": {
+    "sales": 2658,
+    "included": 2397,
+    "median": 211454.0,
+    "median_index": 140.96933333333334,
+    "stratified_index": 144.48074549011884
+   },
+   "2019": {
+    "sales": 2775,
+    "included": 2500,
+    "median": 224834.5,
+    "median_index": 149.88966666666667,
+    "stratified_index": 150.5276285228521
+   },
+   "2020": {
+    "sales": 2370,
+    "included": 2118,
+    "median": 235000.0,
+    "median_index": 156.66666666666666,
+    "stratified_index": 154.78851022594802
+   },
+   "2021": {
+    "sales": 2818,
+    "included": 2601,
+    "median": 252500.0,
+    "median_index": 168.33333333333334,
+    "stratified_index": 169.49962866414091
+   },
+   "2022": {
+    "sales": 2826,
+    "included": 2649,
+    "median": 279800.0,
+    "median_index": 186.53333333333333,
+    "stratified_index": 185.84196326050738
+   },
+   "2023": {
+    "sales": 2910,
+    "included": 2685,
+    "median": 295000.0,
+    "median_index": 196.66666666666666,
+    "stratified_index": 195.09876234959327
+   },
+   "2024": {
+    "sales": 2658,
+    "included": 2465,
+    "median": 323500.0,
+    "median_index": 215.66666666666669,
+    "stratified_index": 211.22295661129797
+   },
+   "2025": {
+    "sales": 2793,
+    "included": 2472,
+    "median": 356828.195,
+    "median_index": 237.88546333333335,
+    "stratified_index": 233.90770339890037
+   }
+  },
+  "Kerry": {
+   "2015": {
+    "sales": 1427,
+    "included": 1315,
+    "median": 116000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 1496,
+    "included": 1376,
+    "median": 126500.0,
+    "median_index": 109.05172413793103,
+    "stratified_index": 110.5453897338403
+   },
+   "2017": {
+    "sales": 1667,
+    "included": 1436,
+    "median": 145000.0,
+    "median_index": 125.0,
+    "stratified_index": 124.23954372623574
+   },
+   "2018": {
+    "sales": 1666,
+    "included": 1407,
+    "median": 159000.0,
+    "median_index": 137.06896551724137,
+    "stratified_index": 139.60070342205324
+   },
+   "2019": {
+    "sales": 1600,
+    "included": 1416,
+    "median": 170000.0,
+    "median_index": 146.55172413793102,
+    "stratified_index": 149.33576996197718
+   },
+   "2020": {
+    "sales": 1373,
+    "included": 1255,
+    "median": 170000.0,
+    "median_index": 146.55172413793102,
+    "stratified_index": 151.04562737642587
+   },
+   "2021": {
+    "sales": 1661,
+    "included": 1542,
+    "median": 198250.0,
+    "median_index": 170.9051724137931,
+    "stratified_index": 173.94242870722434
+   },
+   "2022": {
+    "sales": 1743,
+    "included": 1577,
+    "median": 224669.0,
+    "median_index": 193.6801724137931,
+    "stratified_index": 194.0168498098859
+   },
+   "2023": {
+    "sales": 1547,
+    "included": 1407,
+    "median": 240000.0,
+    "median_index": 206.89655172413794,
+    "stratified_index": 210.32173954372624
+   },
+   "2024": {
+    "sales": 1468,
+    "included": 1313,
+    "median": 250000.0,
+    "median_index": 215.51724137931038,
+    "stratified_index": 227.8713747623574
+   },
+   "2025": {
+    "sales": 1331,
+    "included": 1227,
+    "median": 286000.0,
+    "median_index": 246.55172413793105,
+    "stratified_index": 250.91690232889735
+   }
+  },
+  "Kildare": {
+   "2015": {
+    "sales": 2301,
+    "included": 2091,
+    "median": 230000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 2329,
+    "included": 2069,
+    "median": 245000.0,
+    "median_index": 106.5217391304348,
+    "stratified_index": 105.09857126149727
+   },
+   "2017": {
+    "sales": 2845,
+    "included": 2520,
+    "median": 260000.0,
+    "median_index": 113.04347826086956,
+    "stratified_index": 111.66416358118
+   },
+   "2018": {
+    "sales": 3113,
+    "included": 2642,
+    "median": 277516.0,
+    "median_index": 120.6591304347826,
+    "stratified_index": 116.31464494513727
+   },
+   "2019": {
+    "sales": 3497,
+    "included": 2877,
+    "median": 285000.0,
+    "median_index": 123.91304347826086,
+    "stratified_index": 119.35051421176635
+   },
+   "2020": {
+    "sales": 2849,
+    "included": 2541,
+    "median": 297356.0,
+    "median_index": 129.28521739130434,
+    "stratified_index": 121.52171016857905
+   },
+   "2021": {
+    "sales": 3504,
+    "included": 3104,
+    "median": 315000.0,
+    "median_index": 136.95652173913044,
+    "stratified_index": 133.1137343057607
+   },
+   "2022": {
+    "sales": 3958,
+    "included": 3613,
+    "median": 343612.0,
+    "median_index": 149.39652173913043,
+    "stratified_index": 143.83207271679964
+   },
+   "2023": {
+    "sales": 4204,
+    "included": 3778,
+    "median": 361650.0,
+    "median_index": 157.23913043478262,
+    "stratified_index": 151.69671873380156
+   },
+   "2024": {
+    "sales": 3385,
+    "included": 2985,
+    "median": 380000.0,
+    "median_index": 165.2173913043478,
+    "stratified_index": 164.16246877547698
+   },
+   "2025": {
+    "sales": 3575,
+    "included": 3231,
+    "median": 405286.34,
+    "median_index": 176.21145217391305,
+    "stratified_index": 178.40317010625995
+   }
+  },
+  "Kilkenny": {
+   "2015": {
+    "sales": 774,
+    "included": 657,
+    "median": 140000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 722,
+    "included": 656,
+    "median": 160000.0,
+    "median_index": 114.28571428571428,
+    "stratified_index": 113.69190382916867
+   },
+   "2017": {
+    "sales": 803,
+    "included": 710,
+    "median": 162500.0,
+    "median_index": 116.07142857142858,
+    "stratified_index": 115.21068226746036
+   },
+   "2018": {
+    "sales": 874,
+    "included": 731,
+    "median": 185000.0,
+    "median_index": 132.14285714285714,
+    "stratified_index": 131.12019210645408
+   },
+   "2019": {
+    "sales": 933,
+    "included": 820,
+    "median": 186750.0,
+    "median_index": 133.39285714285714,
+    "stratified_index": 132.93373462678625
+   },
+   "2020": {
+    "sales": 739,
+    "included": 663,
+    "median": 200000.0,
+    "median_index": 142.85714285714286,
+    "stratified_index": 140.213359149021
+   },
+   "2021": {
+    "sales": 966,
+    "included": 854,
+    "median": 220500.0,
+    "median_index": 157.5,
+    "stratified_index": 160.54477051110067
+   },
+   "2022": {
+    "sales": 961,
+    "included": 898,
+    "median": 240000.0,
+    "median_index": 171.42857142857142,
+    "stratified_index": 170.00344835058644
+   },
+   "2023": {
+    "sales": 1027,
+    "included": 894,
+    "median": 265000.0,
+    "median_index": 189.28571428571428,
+    "stratified_index": 178.18052244752636
+   },
+   "2024": {
+    "sales": 1059,
+    "included": 974,
+    "median": 295000.0,
+    "median_index": 210.71428571428572,
+    "stratified_index": 191.87757127197807
+   },
+   "2025": {
+    "sales": 1074,
+    "included": 946,
+    "median": 313375.405,
+    "median_index": 223.839575,
+    "stratified_index": 212.4231482455445
+   }
+  },
+  "Laois": {
+   "2015": {
+    "sales": 667,
+    "included": 568,
+    "median": 112000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 783,
+    "included": 643,
+    "median": 128000.0,
+    "median_index": 114.28571428571428,
+    "stratified_index": 114.74194232336166
+   },
+   "2017": {
+    "sales": 790,
+    "included": 680,
+    "median": 148000.0,
+    "median_index": 132.14285714285714,
+    "stratified_index": 130.22967349551857
+   },
+   "2018": {
+    "sales": 838,
+    "included": 709,
+    "median": 156676.95,
+    "median_index": 139.89013392857143,
+    "stratified_index": 139.29448259806773
+   },
+   "2019": {
+    "sales": 909,
+    "included": 811,
+    "median": 173000.0,
+    "median_index": 154.46428571428572,
+    "stratified_index": 155.44314980793854
+   },
+   "2020": {
+    "sales": 744,
+    "included": 690,
+    "median": 180000.0,
+    "median_index": 160.71428571428572,
+    "stratified_index": 156.4655595245024
+   },
+   "2021": {
+    "sales": 1077,
+    "included": 1020,
+    "median": 195000.0,
+    "median_index": 174.10714285714286,
+    "stratified_index": 172.35766909411012
+   },
+   "2022": {
+    "sales": 1024,
+    "included": 961,
+    "median": 220000.0,
+    "median_index": 196.42857142857142,
+    "stratified_index": 194.4806308927948
+   },
+   "2023": {
+    "sales": 1224,
+    "included": 1124,
+    "median": 245000.0,
+    "median_index": 218.75,
+    "stratified_index": 209.84504132231402
+   },
+   "2024": {
+    "sales": 1222,
+    "included": 1064,
+    "median": 261500.0,
+    "median_index": 233.48214285714283,
+    "stratified_index": 214.77904929577468
+   },
+   "2025": {
+    "sales": 1225,
+    "included": 1107,
+    "median": 302000.0,
+    "median_index": 269.64285714285717,
+    "stratified_index": 235.95637700791525
+   }
+  },
+  "Leitrim": {
+   "2015": {
+    "sales": 486,
+    "included": 455,
+    "median": 72000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 509,
+    "included": 424,
+    "median": 80000.0,
+    "median_index": 111.11111111111111,
+    "stratified_index": 111.11111111111111
+   },
+   "2017": {
+    "sales": 499,
+    "included": 463,
+    "median": 87500.0,
+    "median_index": 121.52777777777777,
+    "stratified_index": 121.52777777777779
+   },
+   "2018": {
+    "sales": 493,
+    "included": 447,
+    "median": 100000.0,
+    "median_index": 138.88888888888889,
+    "stratified_index": 138.88888888888889
+   },
+   "2019": {
+    "sales": 464,
+    "included": 406,
+    "median": 104250.0,
+    "median_index": 144.79166666666669,
+    "stratified_index": 144.79166666666669
+   },
+   "2020": {
+    "sales": 443,
+    "included": 405,
+    "median": 107000.0,
+    "median_index": 148.61111111111111,
+    "stratified_index": 148.61111111111111
+   },
+   "2021": {
+    "sales": 559,
+    "included": 502,
+    "median": 135500.0,
+    "median_index": 188.19444444444443,
+    "stratified_index": 188.19444444444443
+   },
+   "2022": {
+    "sales": 574,
+    "included": 530,
+    "median": 155500.0,
+    "median_index": 215.97222222222223,
+    "stratified_index": 215.97222222222223
+   },
+   "2023": {
+    "sales": 534,
+    "included": 492,
+    "median": 160000.0,
+    "median_index": 222.22222222222223,
+    "stratified_index": 222.22222222222223
+   },
+   "2024": {
+    "sales": 494,
+    "included": 463,
+    "median": 175000.0,
+    "median_index": 243.05555555555554,
+    "stratified_index": 243.05555555555557
+   },
+   "2025": {
+    "sales": 461,
+    "included": 439,
+    "median": 200000.0,
+    "median_index": 277.77777777777777,
+    "stratified_index": 277.77777777777777
+   }
+  },
+  "Limerick": {
+   "2015": {
+    "sales": 2027,
+    "included": 1697,
+    "median": 125000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 1937,
+    "included": 1685,
+    "median": 140000.0,
+    "median_index": 112.00000000000001,
+    "stratified_index": 111.45412727130125
+   },
+   "2017": {
+    "sales": 2101,
+    "included": 1839,
+    "median": 156387.67,
+    "median_index": 125.11013600000001,
+    "stratified_index": 123.24214402111187
+   },
+   "2018": {
+    "sales": 2153,
+    "included": 1967,
+    "median": 180000.0,
+    "median_index": 144.0,
+    "stratified_index": 142.14096506276715
+   },
+   "2019": {
+    "sales": 2177,
+    "included": 1988,
+    "median": 189427.155,
+    "median_index": 151.541724,
+    "stratified_index": 144.74936051734423
+   },
+   "2020": {
+    "sales": 1884,
+    "included": 1695,
+    "median": 200000.0,
+    "median_index": 160.0,
+    "stratified_index": 152.8650571841867
+   },
+   "2021": {
+    "sales": 2187,
+    "included": 1996,
+    "median": 210000.0,
+    "median_index": 168.0,
+    "stratified_index": 164.01937406815702
+   },
+   "2022": {
+    "sales": 2300,
+    "included": 2136,
+    "median": 231000.0,
+    "median_index": 184.8,
+    "stratified_index": 179.06945439935689
+   },
+   "2023": {
+    "sales": 2229,
+    "included": 2040,
+    "median": 245500.0,
+    "median_index": 196.4,
+    "stratified_index": 190.73976322761723
+   },
+   "2024": {
+    "sales": 2113,
+    "included": 1948,
+    "median": 280000.0,
+    "median_index": 224.00000000000003,
+    "stratified_index": 210.22285669513602
+   },
+   "2025": {
+    "sales": 2238,
+    "included": 2021,
+    "median": 320000.0,
+    "median_index": 256.0,
+    "stratified_index": 239.1057311046632
+   }
+  },
+  "Longford": {
+   "2015": {
+    "sales": 488,
+    "included": 426,
+    "median": 64218.59,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 462,
+    "included": 436,
+    "median": 70000.0,
+    "median_index": 109.00270466853914,
+    "stratified_index": 109.00270466853912
+   },
+   "2017": {
+    "sales": 411,
+    "included": 370,
+    "median": 86750.0,
+    "median_index": 135.0854947142253,
+    "stratified_index": 135.0854947142253
+   },
+   "2018": {
+    "sales": 475,
+    "included": 403,
+    "median": 93000.0,
+    "median_index": 144.81787905963054,
+    "stratified_index": 144.81787905963054
+   },
+   "2019": {
+    "sales": 454,
+    "included": 384,
+    "median": 110850.0,
+    "median_index": 172.61356875010804,
+    "stratified_index": 172.61356875010804
+   },
+   "2020": {
+    "sales": 400,
+    "included": 354,
+    "median": 105080.5,
+    "median_index": 163.6294101131775,
+    "stratified_index": 163.6294101131775
+   },
+   "2021": {
+    "sales": 614,
+    "included": 514,
+    "median": 128000.0,
+    "median_index": 199.31923139390014,
+    "stratified_index": 199.31923139390014
+   },
+   "2022": {
+    "sales": 549,
+    "included": 498,
+    "median": 146000.0,
+    "median_index": 227.34849830866733,
+    "stratified_index": 227.34849830866733
+   },
+   "2023": {
+    "sales": 494,
+    "included": 437,
+    "median": 168000.0,
+    "median_index": 261.6064912044939,
+    "stratified_index": 261.6064912044939
+   },
+   "2024": {
+    "sales": 481,
+    "included": 406,
+    "median": 181000.0,
+    "median_index": 281.84985064293693,
+    "stratified_index": 281.84985064293693
+   },
+   "2025": {
+    "sales": 494,
+    "included": 405,
+    "median": 190000.0,
+    "median_index": 295.8644841003205,
+    "stratified_index": 295.8644841003205
+   }
+  },
+  "Louth": {
+   "2015": {
+    "sales": 1285,
+    "included": 1152,
+    "median": 135000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 1258,
+    "included": 1159,
+    "median": 150000.0,
+    "median_index": 111.11111111111111,
+    "stratified_index": 110.92138574841172
+   },
+   "2017": {
+    "sales": 1371,
+    "included": 1253,
+    "median": 176000.0,
+    "median_index": 130.37037037037038,
+    "stratified_index": 125.03039701937828
+   },
+   "2018": {
+    "sales": 1589,
+    "included": 1385,
+    "median": 198000.0,
+    "median_index": 146.66666666666666,
+    "stratified_index": 139.37453021550883
+   },
+   "2019": {
+    "sales": 1730,
+    "included": 1415,
+    "median": 200000.0,
+    "median_index": 148.14814814814815,
+    "stratified_index": 140.48439607594807
+   },
+   "2020": {
+    "sales": 1368,
+    "included": 1239,
+    "median": 201680.0,
+    "median_index": 149.3925925925926,
+    "stratified_index": 140.52269882824163
+   },
+   "2021": {
+    "sales": 1703,
+    "included": 1530,
+    "median": 222000.0,
+    "median_index": 164.44444444444443,
+    "stratified_index": 155.0937117415233
+   },
+   "2022": {
+    "sales": 1832,
+    "included": 1684,
+    "median": 241671.5,
+    "median_index": 179.01592592592593,
+    "stratified_index": 169.82192509962007
+   },
+   "2023": {
+    "sales": 1800,
+    "included": 1586,
+    "median": 275000.0,
+    "median_index": 203.70370370370372,
+    "stratified_index": 185.7134546278277
+   },
+   "2024": {
+    "sales": 1763,
+    "included": 1570,
+    "median": 299559.0,
+    "median_index": 221.89555555555555,
+    "stratified_index": 198.22577508005645
+   },
+   "2025": {
+    "sales": 2057,
+    "included": 1902,
+    "median": 330396.0,
+    "median_index": 244.73777777777775,
+    "stratified_index": 216.0568510023785
+   }
+  },
+  "Mayo": {
+   "2015": {
+    "sales": 1317,
+    "included": 1195,
+    "median": 95000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 1221,
+    "included": 1103,
+    "median": 102500.0,
+    "median_index": 107.89473684210526,
+    "stratified_index": 107.61671474933428
+   },
+   "2017": {
+    "sales": 1291,
+    "included": 1179,
+    "median": 118000.0,
+    "median_index": 124.21052631578948,
+    "stratified_index": 123.2139042875029
+   },
+   "2018": {
+    "sales": 1286,
+    "included": 1209,
+    "median": 121500.0,
+    "median_index": 127.89473684210526,
+    "stratified_index": 128.85050152637177
+   },
+   "2019": {
+    "sales": 1319,
+    "included": 1224,
+    "median": 133000.0,
+    "median_index": 140.0,
+    "stratified_index": 142.20341944495277
+   },
+   "2020": {
+    "sales": 1249,
+    "included": 1169,
+    "median": 134000.0,
+    "median_index": 141.05263157894737,
+    "stratified_index": 141.40668425143832
+   },
+   "2021": {
+    "sales": 1580,
+    "included": 1490,
+    "median": 155000.0,
+    "median_index": 163.1578947368421,
+    "stratified_index": 164.3255185521113
+   },
+   "2022": {
+    "sales": 1564,
+    "included": 1490,
+    "median": 175000.0,
+    "median_index": 184.21052631578948,
+    "stratified_index": 186.67730709294307
+   },
+   "2023": {
+    "sales": 1501,
+    "included": 1414,
+    "median": 190000.0,
+    "median_index": 200.0,
+    "stratified_index": 207.30270191951092
+   },
+   "2024": {
+    "sales": 1408,
+    "included": 1333,
+    "median": 205000.0,
+    "median_index": 215.78947368421052,
+    "stratified_index": 223.0292745240436
+   },
+   "2025": {
+    "sales": 1433,
+    "included": 1321,
+    "median": 221000.0,
+    "median_index": 232.63157894736844,
+    "stratified_index": 237.3752712265666
+   }
+  },
+  "Meath": {
+   "2015": {
+    "sales": 1661,
+    "included": 1604,
+    "median": 190000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 1725,
+    "included": 1588,
+    "median": 210000.0,
+    "median_index": 110.5263157894737,
+    "stratified_index": 107.70454977901527
+   },
+   "2017": {
+    "sales": 2359,
+    "included": 2216,
+    "median": 233550.0,
+    "median_index": 122.92105263157896,
+    "stratified_index": 115.0351109362118
+   },
+   "2018": {
+    "sales": 2598,
+    "included": 2411,
+    "median": 250000.0,
+    "median_index": 131.57894736842107,
+    "stratified_index": 124.22889580896717
+   },
+   "2019": {
+    "sales": 2700,
+    "included": 2546,
+    "median": 265000.0,
+    "median_index": 139.4736842105263,
+    "stratified_index": 128.50827955979096
+   },
+   "2020": {
+    "sales": 2306,
+    "included": 2195,
+    "median": 262000.0,
+    "median_index": 137.89473684210526,
+    "stratified_index": 128.2557972166939
+   },
+   "2021": {
+    "sales": 2611,
+    "included": 2508,
+    "median": 280000.0,
+    "median_index": 147.36842105263156,
+    "stratified_index": 140.1851684187247
+   },
+   "2022": {
+    "sales": 2826,
+    "included": 2690,
+    "median": 306000.0,
+    "median_index": 161.05263157894737,
+    "stratified_index": 155.96464640039406
+   },
+   "2023": {
+    "sales": 2771,
+    "included": 2587,
+    "median": 325000.0,
+    "median_index": 171.05263157894737,
+    "stratified_index": 164.23313125649406
+   },
+   "2024": {
+    "sales": 2603,
+    "included": 2481,
+    "median": 342000.0,
+    "median_index": 180.0,
+    "stratified_index": 176.41495041605302
+   },
+   "2025": {
+    "sales": 2858,
+    "included": 2721,
+    "median": 378854.63,
+    "median_index": 199.39717368421051,
+    "stratified_index": 190.8688968998658
+   }
+  },
+  "Monaghan": {
+   "2015": {
+    "sales": 352,
+    "included": 319,
+    "median": 100000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 412,
+    "included": 340,
+    "median": 125000.0,
+    "median_index": 125.0,
+    "stratified_index": 125.0
+   },
+   "2017": {
+    "sales": 475,
+    "included": 372,
+    "median": 133500.0,
+    "median_index": 133.5,
+    "stratified_index": 133.5
+   },
+   "2018": {
+    "sales": 432,
+    "included": 339,
+    "median": 149779.74,
+    "median_index": 149.77973999999998,
+    "stratified_index": 149.77973999999998
+   },
+   "2019": {
+    "sales": 391,
+    "included": 329,
+    "median": 150000.0,
+    "median_index": 150.0,
+    "stratified_index": 150.0
+   },
+   "2020": {
+    "sales": 373,
+    "included": 300,
+    "median": 141000.0,
+    "median_index": 141.0,
+    "stratified_index": 141.0
+   },
+   "2021": {
+    "sales": 461,
+    "included": 372,
+    "median": 168000.0,
+    "median_index": 168.0,
+    "stratified_index": 168.0
+   },
+   "2022": {
+    "sales": 549,
+    "included": 508,
+    "median": 195000.0,
+    "median_index": 195.0,
+    "stratified_index": 195.0
+   },
+   "2023": {
+    "sales": 540,
+    "included": 480,
+    "median": 200000.0,
+    "median_index": 200.0,
+    "stratified_index": 200.0
+   },
+   "2024": {
+    "sales": 461,
+    "included": 419,
+    "median": 215000.0,
+    "median_index": 215.0,
+    "stratified_index": 215.0
+   },
+   "2025": {
+    "sales": 469,
+    "included": 433,
+    "median": 241000.0,
+    "median_index": 241.0,
+    "stratified_index": 240.99999999999997
+   }
+  },
+  "Offaly": {
+   "2015": {
+    "sales": 580,
+    "included": 522,
+    "median": 100000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 621,
+    "included": 524,
+    "median": 110000.0,
+    "median_index": 110.00000000000001,
+    "stratified_index": 110.00000000000001
+   },
+   "2017": {
+    "sales": 692,
+    "included": 605,
+    "median": 140000.0,
+    "median_index": 140.0,
+    "stratified_index": 140.0
+   },
+   "2018": {
+    "sales": 662,
+    "included": 563,
+    "median": 154185.02,
+    "median_index": 154.18501999999998,
+    "stratified_index": 154.18502
+   },
+   "2019": {
+    "sales": 705,
+    "included": 587,
+    "median": 155000.0,
+    "median_index": 155.0,
+    "stratified_index": 155.0
+   },
+   "2020": {
+    "sales": 641,
+    "included": 578,
+    "median": 166000.0,
+    "median_index": 166.0,
+    "stratified_index": 166.0
+   },
+   "2021": {
+    "sales": 808,
+    "included": 719,
+    "median": 185000.0,
+    "median_index": 185.0,
+    "stratified_index": 185.0
+   },
+   "2022": {
+    "sales": 931,
+    "included": 836,
+    "median": 220000.0,
+    "median_index": 220.00000000000003,
+    "stratified_index": 220.00000000000003
+   },
+   "2023": {
+    "sales": 875,
+    "included": 803,
+    "median": 229074.88,
+    "median_index": 229.07488000000004,
+    "stratified_index": 229.07487999999998
+   },
+   "2024": {
+    "sales": 872,
+    "included": 768,
+    "median": 249000.0,
+    "median_index": 249.00000000000003,
+    "stratified_index": 248.99999999999997
+   },
+   "2025": {
+    "sales": 788,
+    "included": 732,
+    "median": 272000.0,
+    "median_index": 272.0,
+    "stratified_index": 272.0
+   }
+  },
+  "Roscommon": {
+   "2015": {
+    "sales": 722,
+    "included": 602,
+    "median": 75000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 684,
+    "included": 606,
+    "median": 75000.0,
+    "median_index": 100.0,
+    "stratified_index": 99.79766891611294
+   },
+   "2017": {
+    "sales": 737,
+    "included": 648,
+    "median": 90000.0,
+    "median_index": 120.0,
+    "stratified_index": 122.19389534883722
+   },
+   "2018": {
+    "sales": 876,
+    "included": 744,
+    "median": 100000.0,
+    "median_index": 133.33333333333331,
+    "stratified_index": 133.6658669435216
+   },
+   "2019": {
+    "sales": 818,
+    "included": 703,
+    "median": 115000.0,
+    "median_index": 153.33333333333334,
+    "stratified_index": 155.22300664451828
+   },
+   "2020": {
+    "sales": 739,
+    "included": 689,
+    "median": 108500.0,
+    "median_index": 144.66666666666669,
+    "stratified_index": 143.23504983388705
+   },
+   "2021": {
+    "sales": 935,
+    "included": 877,
+    "median": 135000.0,
+    "median_index": 180.0,
+    "stratified_index": 180.43425539867113
+   },
+   "2022": {
+    "sales": 942,
+    "included": 884,
+    "median": 155000.0,
+    "median_index": 206.66666666666669,
+    "stratified_index": 205.5054588870432
+   },
+   "2023": {
+    "sales": 895,
+    "included": 803,
+    "median": 165000.0,
+    "median_index": 220.00000000000003,
+    "stratified_index": 219.43091985049833
+   },
+   "2024": {
+    "sales": 803,
+    "included": 759,
+    "median": 185000.0,
+    "median_index": 246.66666666666669,
+    "stratified_index": 246.6551785714286
+   },
+   "2025": {
+    "sales": 763,
+    "included": 709,
+    "median": 200000.0,
+    "median_index": 266.66666666666663,
+    "stratified_index": 268.0637226848007
+   }
+  },
+  "Sligo": {
+   "2015": {
+    "sales": 668,
+    "included": 620,
+    "median": 98839.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 788,
+    "included": 658,
+    "median": 99750.0,
+    "median_index": 100.92170094800635,
+    "stratified_index": 101.67010184714161
+   },
+   "2017": {
+    "sales": 781,
+    "included": 711,
+    "median": 115000.0,
+    "median_index": 116.35083317314016,
+    "stratified_index": 118.95668335760502
+   },
+   "2018": {
+    "sales": 952,
+    "included": 816,
+    "median": 120501.5,
+    "median_index": 121.91695585750564,
+    "stratified_index": 123.61643093209915
+   },
+   "2019": {
+    "sales": 869,
+    "included": 767,
+    "median": 140000.0,
+    "median_index": 141.6444925586054,
+    "stratified_index": 140.76306901802752
+   },
+   "2020": {
+    "sales": 674,
+    "included": 627,
+    "median": 130000.0,
+    "median_index": 131.5270288044193,
+    "stratified_index": 130.65937518702495
+   },
+   "2021": {
+    "sales": 953,
+    "included": 874,
+    "median": 159000.0,
+    "median_index": 160.86767369155902,
+    "stratified_index": 160.09390315265892
+   },
+   "2022": {
+    "sales": 988,
+    "included": 896,
+    "median": 185000.0,
+    "median_index": 187.17307945244286,
+    "stratified_index": 187.33092943922435
+   },
+   "2023": {
+    "sales": 869,
+    "included": 833,
+    "median": 185000.0,
+    "median_index": 187.17307945244286,
+    "stratified_index": 193.67336307445754
+   },
+   "2024": {
+    "sales": 749,
+    "included": 693,
+    "median": 230000.0,
+    "median_index": 232.70166634628032,
+    "stratified_index": 231.79316703988536
+   },
+   "2025": {
+    "sales": 855,
+    "included": 817,
+    "median": 254000.0,
+    "median_index": 256.98357935632697,
+    "stratified_index": 239.95013545760435
+   }
+  },
+  "Tipperary": {
+   "2015": {
+    "sales": 1281,
+    "included": 1114,
+    "median": 110000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 1389,
+    "included": 1236,
+    "median": 110500.0,
+    "median_index": 100.45454545454547,
+    "stratified_index": 99.47005109416568
+   },
+   "2017": {
+    "sales": 1581,
+    "included": 1398,
+    "median": 124962.5,
+    "median_index": 113.60227272727272,
+    "stratified_index": 113.11151362699314
+   },
+   "2018": {
+    "sales": 1605,
+    "included": 1351,
+    "median": 140000.0,
+    "median_index": 127.27272727272727,
+    "stratified_index": 128.0253497467364
+   },
+   "2019": {
+    "sales": 1660,
+    "included": 1389,
+    "median": 150000.0,
+    "median_index": 136.36363636363635,
+    "stratified_index": 141.9076314245122
+   },
+   "2020": {
+    "sales": 1415,
+    "included": 1231,
+    "median": 150000.0,
+    "median_index": 136.36363636363635,
+    "stratified_index": 139.60772805875303
+   },
+   "2021": {
+    "sales": 1651,
+    "included": 1544,
+    "median": 170000.0,
+    "median_index": 154.54545454545453,
+    "stratified_index": 158.74414757385543
+   },
+   "2022": {
+    "sales": 1740,
+    "included": 1576,
+    "median": 185000.0,
+    "median_index": 168.1818181818182,
+    "stratified_index": 176.40893050718284
+   },
+   "2023": {
+    "sales": 1715,
+    "included": 1520,
+    "median": 200000.0,
+    "median_index": 181.8181818181818,
+    "stratified_index": 190.67458622563979
+   },
+   "2024": {
+    "sales": 1592,
+    "included": 1407,
+    "median": 220000.0,
+    "median_index": 200.0,
+    "stratified_index": 200.63178329749243
+   },
+   "2025": {
+    "sales": 1555,
+    "included": 1422,
+    "median": 255000.0,
+    "median_index": 231.81818181818184,
+    "stratified_index": 228.79401786203405
+   }
+  },
+  "Waterford": {
+   "2015": {
+    "sales": 1284,
+    "included": 1168,
+    "median": 118000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 1475,
+    "included": 1337,
+    "median": 130000.0,
+    "median_index": 110.16949152542372,
+    "stratified_index": 109.77470465653698
+   },
+   "2017": {
+    "sales": 1395,
+    "included": 1250,
+    "median": 150000.0,
+    "median_index": 127.11864406779661,
+    "stratified_index": 122.43080339072405
+   },
+   "2018": {
+    "sales": 1598,
+    "included": 1386,
+    "median": 164278.5,
+    "median_index": 139.21906779661018,
+    "stratified_index": 135.88523041959039
+   },
+   "2019": {
+    "sales": 1578,
+    "included": 1418,
+    "median": 172500.0,
+    "median_index": 146.18644067796612,
+    "stratified_index": 147.79093332260726
+   },
+   "2020": {
+    "sales": 1407,
+    "included": 1252,
+    "median": 189001.005,
+    "median_index": 160.170343220339,
+    "stratified_index": 158.79998574714224
+   },
+   "2021": {
+    "sales": 1760,
+    "included": 1541,
+    "median": 193000.0,
+    "median_index": 163.55932203389833,
+    "stratified_index": 164.74321326203594
+   },
+   "2022": {
+    "sales": 1896,
+    "included": 1687,
+    "median": 235000.0,
+    "median_index": 199.15254237288136,
+    "stratified_index": 198.57356264939327
+   },
+   "2023": {
+    "sales": 1784,
+    "included": 1564,
+    "median": 250000.0,
+    "median_index": 211.86440677966104,
+    "stratified_index": 204.65494464705327
+   },
+   "2024": {
+    "sales": 1766,
+    "included": 1549,
+    "median": 266000.0,
+    "median_index": 225.42372881355934,
+    "stratified_index": 217.41883656560432
+   },
+   "2025": {
+    "sales": 1643,
+    "included": 1551,
+    "median": 297500.0,
+    "median_index": 252.11864406779662,
+    "stratified_index": 233.2672415042599
+   }
+  },
+  "Westmeath": {
+   "2015": {
+    "sales": 972,
+    "included": 888,
+    "median": 108000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 991,
+    "included": 869,
+    "median": 127500.0,
+    "median_index": 118.05555555555556,
+    "stratified_index": 118.19436269421617
+   },
+   "2017": {
+    "sales": 996,
+    "included": 921,
+    "median": 146000.0,
+    "median_index": 135.1851851851852,
+    "stratified_index": 132.33973664580577
+   },
+   "2018": {
+    "sales": 1035,
+    "included": 960,
+    "median": 170000.0,
+    "median_index": 157.40740740740742,
+    "stratified_index": 157.19867099931008
+   },
+   "2019": {
+    "sales": 1183,
+    "included": 938,
+    "median": 176211.225,
+    "median_index": 163.15854166666668,
+    "stratified_index": 163.3153857458251
+   },
+   "2020": {
+    "sales": 951,
+    "included": 865,
+    "median": 185000.0,
+    "median_index": 171.2962962962963,
+    "stratified_index": 166.9266623812845
+   },
+   "2021": {
+    "sales": 1125,
+    "included": 1031,
+    "median": 200000.0,
+    "median_index": 185.1851851851852,
+    "stratified_index": 184.19497094272018
+   },
+   "2022": {
+    "sales": 1201,
+    "included": 1099,
+    "median": 232500.0,
+    "median_index": 215.27777777777777,
+    "stratified_index": 211.21812525255078
+   },
+   "2023": {
+    "sales": 1296,
+    "included": 1134,
+    "median": 244000.0,
+    "median_index": 225.9259259259259,
+    "stratified_index": 217.8034432684762
+   },
+   "2024": {
+    "sales": 1154,
+    "included": 1021,
+    "median": 280000.0,
+    "median_index": 259.25925925925924,
+    "stratified_index": 244.30527380955516
+   },
+   "2025": {
+    "sales": 1223,
+    "included": 1097,
+    "median": 308000.0,
+    "median_index": 285.18518518518516,
+    "stratified_index": 273.2239455454241
+   }
+  },
+  "Wexford": {
+   "2015": {
+    "sales": 1675,
+    "included": 1543,
+    "median": 122500.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 1634,
+    "included": 1476,
+    "median": 136000.0,
+    "median_index": 111.0204081632653,
+    "stratified_index": 111.90676017035459
+   },
+   "2017": {
+    "sales": 1828,
+    "included": 1571,
+    "median": 155000.0,
+    "median_index": 126.53061224489797,
+    "stratified_index": 127.85828256642904
+   },
+   "2018": {
+    "sales": 1816,
+    "included": 1605,
+    "median": 170000.0,
+    "median_index": 138.77551020408163,
+    "stratified_index": 138.78649564392185
+   },
+   "2019": {
+    "sales": 1949,
+    "included": 1686,
+    "median": 178000.0,
+    "median_index": 145.3061224489796,
+    "stratified_index": 145.2804412137765
+   },
+   "2020": {
+    "sales": 1838,
+    "included": 1590,
+    "median": 185000.0,
+    "median_index": 151.0204081632653,
+    "stratified_index": 149.10156559577817
+   },
+   "2021": {
+    "sales": 2174,
+    "included": 1945,
+    "median": 210000.0,
+    "median_index": 171.42857142857142,
+    "stratified_index": 170.7349208406629
+   },
+   "2022": {
+    "sales": 2360,
+    "included": 2150,
+    "median": 233480.17,
+    "median_index": 190.59605714285715,
+    "stratified_index": 185.94702473845012
+   },
+   "2023": {
+    "sales": 2249,
+    "included": 2097,
+    "median": 246696.03,
+    "median_index": 201.3845142857143,
+    "stratified_index": 195.2544356772521
+   },
+   "2024": {
+    "sales": 2224,
+    "included": 2044,
+    "median": 270000.0,
+    "median_index": 220.4081632653061,
+    "stratified_index": 213.50189300064807
+   },
+   "2025": {
+    "sales": 2177,
+    "included": 1980,
+    "median": 290748.895,
+    "median_index": 237.34603673469388,
+    "stratified_index": 229.90154415331912
+   }
+  },
+  "Wicklow": {
+   "2015": {
+    "sales": 1412,
+    "included": 1310,
+    "median": 250000.0,
+    "median_index": 100.0,
+    "stratified_index": 100.0
+   },
+   "2016": {
+    "sales": 1443,
+    "included": 1360,
+    "median": 268375.0,
+    "median_index": 107.35,
+    "stratified_index": 106.55778250643957
+   },
+   "2017": {
+    "sales": 1673,
+    "included": 1602,
+    "median": 295000.0,
+    "median_index": 118.0,
+    "stratified_index": 118.03854411848398
+   },
+   "2018": {
+    "sales": 1623,
+    "included": 1484,
+    "median": 307750.0,
+    "median_index": 123.10000000000001,
+    "stratified_index": 122.86910423598691
+   },
+   "2019": {
+    "sales": 1981,
+    "included": 1807,
+    "median": 310000.0,
+    "median_index": 124.0,
+    "stratified_index": 121.70974591913861
+   },
+   "2020": {
+    "sales": 1734,
+    "included": 1550,
+    "median": 325000.0,
+    "median_index": 130.0,
+    "stratified_index": 127.13617530291697
+   },
+   "2021": {
+    "sales": 2147,
+    "included": 1943,
+    "median": 376000.0,
+    "median_index": 150.4,
+    "stratified_index": 143.84224034483105
+   },
+   "2022": {
+    "sales": 2171,
+    "included": 2005,
+    "median": 400000.0,
+    "median_index": 160.0,
+    "stratified_index": 155.56697696988326
+   },
+   "2023": {
+    "sales": 2371,
+    "included": 2149,
+    "median": 405286.0,
+    "median_index": 162.1144,
+    "stratified_index": 156.52239031882712
+   },
+   "2024": {
+    "sales": 2595,
+    "included": 2481,
+    "median": 418502.0,
+    "median_index": 167.4008,
+    "stratified_index": 158.59417929803539
+   },
+   "2025": {
+    "sales": 2380,
+    "included": 2228,
+    "median": 418502.2,
+    "median_index": 167.40088,
+    "stratified_index": 173.1075360627591
+   }
+  }
+ },
+ "sensitivity": {
+  "Dublin": {
+   "2015": {
+    "none": {
+     "n": 14737,
+     "median": 275000.0
+    },
+    "R5b": {
+     "n": 12569,
+     "median": 295000.0
+    },
+    "R5": {
+     "n": 10639,
+     "median": 302000.0
+    }
+   },
+   "2016": {
+    "none": {
+     "n": 15198,
+     "median": 300000.0
+    },
+    "R5b": {
+     "n": 13826,
+     "median": 314268.5
+    },
+    "R5": {
+     "n": 11664,
+     "median": 322000.0
+    }
+   },
+   "2017": {
+    "none": {
+     "n": 17117,
+     "median": 328000.0
+    },
+    "R5b": {
+     "n": 15551,
+     "median": 338000.0
+    },
+    "R5": {
+     "n": 13276,
+     "median": 345000.0
+    }
+   },
+   "2018": {
+    "none": {
+     "n": 17744,
+     "median": 344584.845
+    },
+    "R5b": {
+     "n": 16026,
+     "median": 350000.0
+    },
+    "R5": {
+     "n": 13758,
+     "median": 360000.0
+    }
+   },
+   "2019": {
+    "none": {
+     "n": 17455,
+     "median": 345000.0
+    },
+    "R5b": {
+     "n": 15961,
+     "median": 352422.9
+    },
+    "R5": {
+     "n": 13348,
+     "median": 362500.0
+    }
+   },
+   "2020": {
+    "none": {
+     "n": 14211,
+     "median": 360000.0
+    },
+    "R5b": {
+     "n": 12936,
+     "median": 365638.0
+    },
+    "R5": {
+     "n": 11059,
+     "median": 372500.0
+    }
+   },
+   "2021": {
+    "none": {
+     "n": 16495,
+     "median": 380000.0
+    },
+    "R5b": {
+     "n": 15266,
+     "median": 387665.19
+    },
+    "R5": {
+     "n": 12828,
+     "median": 399000.0
+    }
+   },
+   "2022": {
+    "none": {
+     "n": 17692,
+     "median": 405260.5
+    },
+    "R5b": {
+     "n": 16287,
+     "median": 414097.0
+    },
+    "R5": {
+     "n": 13810,
+     "median": 425000.0
+    }
+   },
+   "2023": {
+    "none": {
+     "n": 18044,
+     "median": 420000.0
+    },
+    "R5b": {
+     "n": 16433,
+     "median": 427312.0
+    },
+    "R5": {
+     "n": 13703,
+     "median": 440484.58
+    }
+   },
+   "2024": {
+    "none": {
+     "n": 18123,
+     "median": 447000.0
+    },
+    "R5b": {
+     "n": 16856,
+     "median": 452550.0
+    },
+    "R5": {
+     "n": 14295,
+     "median": 463500.0
+    }
+   },
+   "2025": {
+    "none": {
+     "n": 18477,
+     "median": 475000.0
+    },
+    "R5b": {
+     "n": 17383,
+     "median": 483000.0
+    },
+    "R5": {
+     "n": 14799,
+     "median": 492000.0
+    }
+   }
+  },
+  "Rest of Ireland": {
+   "2015": {
+    "none": {
+     "n": 31780,
+     "median": 130000.0
+    },
+    "R5b": {
+     "n": 30074,
+     "median": 135000.0
+    },
+    "R5": {
+     "n": 28189,
+     "median": 136500.0
+    }
+   },
+   "2016": {
+    "none": {
+     "n": 32102,
+     "median": 145000.0
+    },
+    "R5b": {
+     "n": 30276,
+     "median": 150000.0
+    },
+    "R5": {
+     "n": 28467,
+     "median": 150000.0
+    }
+   },
+   "2017": {
+    "none": {
+     "n": 34677,
+     "median": 165000.0
+    },
+    "R5b": {
+     "n": 32895,
+     "median": 170000.0
+    },
+    "R5": {
+     "n": 30919,
+     "median": 170000.0
+    }
+   },
+   "2018": {
+    "none": {
+     "n": 35923,
+     "median": 183500.0
+    },
+    "R5b": {
+     "n": 34115,
+     "median": 185000.0
+    },
+    "R5": {
+     "n": 32075,
+     "median": 186500.0
+    }
+   },
+   "2019": {
+    "none": {
+     "n": 37459,
+     "median": 198237.89
+    },
+    "R5b": {
+     "n": 35568,
+     "median": 200000.0
+    },
+    "R5": {
+     "n": 33366,
+     "median": 200000.0
+    }
+   },
+   "2020": {
+    "none": {
+     "n": 32311,
+     "median": 200000.0
+    },
+    "R5b": {
+     "n": 31285,
+     "median": 203000.0
+    },
+    "R5": {
+     "n": 29663,
+     "median": 205000.0
+    }
+   },
+   "2021": {
+    "none": {
+     "n": 40169,
+     "median": 220000.0
+    },
+    "R5b": {
+     "n": 38822,
+     "median": 223000.0
+    },
+    "R5": {
+     "n": 36590,
+     "median": 225000.0
+    }
+   },
+   "2022": {
+    "none": {
+     "n": 41891,
+     "median": 250000.0
+    },
+    "R5b": {
+     "n": 40863,
+     "median": 250000.0
+    },
+    "R5": {
+     "n": 38543,
+     "median": 250000.0
+    }
+   },
+   "2023": {
+    "none": {
+     "n": 41452,
+     "median": 270000.0
+    },
+    "R5b": {
+     "n": 40289,
+     "median": 270000.0
+    },
+    "R5": {
+     "n": 37913,
+     "median": 270000.0
+    }
+   },
+   "2024": {
+    "none": {
+     "n": 39140,
+     "median": 290748.0
+    },
+    "R5b": {
+     "n": 38238,
+     "median": 291000.0
+    },
+    "R5": {
+     "n": 36120,
+     "median": 294000.0
+    }
+   },
+   "2025": {
+    "none": {
+     "n": 40167,
+     "median": 320000.0
+    },
+    "R5b": {
+     "n": 39296,
+     "median": 320503.3
+    },
+    "R5": {
+     "n": 37293,
+     "median": 321585.9
+    }
+   }
+  },
+  "Ireland": {
+   "2015": {
+    "none": {
+     "n": 46517,
+     "median": 168600.0
+    },
+    "R5b": {
+     "n": 42643,
+     "median": 170500.0
+    },
+    "R5": {
+     "n": 38828,
+     "median": 170000.0
+    }
+   },
+   "2016": {
+    "none": {
+     "n": 47300,
+     "median": 190000.0
+    },
+    "R5b": {
+     "n": 44102,
+     "median": 192000.0
+    },
+    "R5": {
+     "n": 40131,
+     "median": 190000.0
+    }
+   },
+   "2017": {
+    "none": {
+     "n": 51794,
+     "median": 216988.53
+    },
+    "R5b": {
+     "n": 48446,
+     "median": 220000.0
+    },
+    "R5": {
+     "n": 44195,
+     "median": 219920.0
+    }
+   },
+   "2018": {
+    "none": {
+     "n": 53667,
+     "median": 235000.0
+    },
+    "R5b": {
+     "n": 50141,
+     "median": 235682.82
+    },
+    "R5": {
+     "n": 45833,
+     "median": 235000.0
+    }
+   },
+   "2019": {
+    "none": {
+     "n": 54914,
+     "median": 243000.0
+    },
+    "R5b": {
+     "n": 51529,
+     "median": 245000.0
+    },
+    "R5": {
+     "n": 46714,
+     "median": 242328.5
+    }
+   },
+   "2020": {
+    "none": {
+     "n": 46522,
+     "median": 247500.0
+    },
+    "R5b": {
+     "n": 44221,
+     "median": 247000.0
+    },
+    "R5": {
+     "n": 40722,
+     "median": 245000.0
+    }
+   },
+   "2021": {
+    "none": {
+     "n": 56664,
+     "median": 263436.12
+    },
+    "R5b": {
+     "n": 54088,
+     "median": 264097.0
+    },
+    "R5": {
+     "n": 49418,
+     "median": 260000.0
+    }
+   },
+   "2022": {
+    "none": {
+     "n": 59583,
+     "median": 290000.0
+    },
+    "R5b": {
+     "n": 57150,
+     "median": 290000.0
+    },
+    "R5": {
+     "n": 52353,
+     "median": 288000.0
+    }
+   },
+   "2023": {
+    "none": {
+     "n": 59496,
+     "median": 310000.0
+    },
+    "R5b": {
+     "n": 56722,
+     "median": 310000.0
+    },
+    "R5": {
+     "n": 51616,
+     "median": 308370.04
+    }
+   },
+   "2024": {
+    "none": {
+     "n": 57263,
+     "median": 335000.0
+    },
+    "R5b": {
+     "n": 55094,
+     "median": 335000.0
+    },
+    "R5": {
+     "n": 50415,
+     "median": 332500.0
+    }
+   },
+   "2025": {
+    "none": {
+     "n": 58644,
+     "median": 361233.48
+    },
+    "R5b": {
+     "n": 56679,
+     "median": 361233.48
+    },
+    "R5": {
+     "n": 52092,
+     "median": 360000.0
+    }
+   }
+  }
+ }
+}

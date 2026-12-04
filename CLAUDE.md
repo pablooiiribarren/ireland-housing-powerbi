@@ -36,6 +36,12 @@ Tomadas por Claude por delegación de Pablo (2026-12-04). Son obligatorias (moti
 5. **Geografía:** condado.
 6. **Datos de referencia:** se versionan en git `data/ref/HPM09.json`, `HPQ01.json` y `HPA02.json`; HPM02 y HPM05 solo constan en el manifiesto.
 7. **Reproducibilidad:** al publicar, el zip del PPR usado se adjunta como asset de una Release.
+8. **Duplicados:** R3 (filas idénticas en todas las columnas): se deja una. R3b (misma fecha, condado, precio y dirección normalizada): se deja una, la marcada Not Full Market Price si la hay y si no la primera del fichero. Los casi duplicados B (misma dirección y precio a 1–30 días) y C (misma dirección y fecha, precios distintos) no tienen regla: son una limitación. Los grupos de bloque se forman después de R3 y R3b.
+9. **R4:** las ventas Not Full Market Price quedan fuera de las medidas de precio y dentro de los recuentos.
+10. **R7:** los precios altos no se excluyen.
+11. **R8:** no hay gráficos mensuales después de 2025-12.
+12. **Estratos pequeños:** si un condado tiene menos de 30 ventas incluidas en la vivienda nueva o de segunda mano en algún año de 2015–2025, su vivienda nueva se une a la de segunda mano en todos los años.
+13. **Pesos del índice estratificado:** número de ventas incluidas de cada estrato en 2015, base fija.
 
 ## Publicación
 - Repositorio público; autoría de los commits con la dirección noreply de GitHub.

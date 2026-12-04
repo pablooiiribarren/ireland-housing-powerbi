@@ -1,6 +1,6 @@
 # PPR raw profiling
 
-Generated 2026-12-04T11:05:55 by `script/profile_raw.py` from `PPR-ALL.csv` (820,884 data rows).
+Generated 2026-12-04T11:45:40 by `script/profile_raw.py` from `PPR-ALL.csv` (820,884 data rows).
 Addresses are not reproduced; `row_id` = data-row number in the CSV.
 
 
@@ -511,7 +511,7 @@ Share of rows under €10,000 flagged Not Full Market Price: 16.4%
 | 818,664 | 2026-11-09 | Dublin | 141,919,661 | New Dwelling house /Apartment | No | False |
 
 
-## 10. Impact of candidate cleaning rules
+## 10. Impact of cleaning rules
 
 Rows each candidate rule would touch (rules overlap; nothing is applied here):
 
@@ -520,6 +520,7 @@ Rows each candidate rule would touch (rules overlap; nothing is applied here):
 | R1 unparseable date or price | 0 | 0.00 |
 | R2 sale date before 2010 or after profiling date | 0 | 0.00 |
 | R3 exact duplicate (excess copies) | 1,093 | 0.13 |
+| R3b near-duplicate A: same date, county, price, normalised address (excess) | 123 | 0.01 |
 | R4 Not Full Market Price = Yes | 41,759 | 5.09 |
 | R5 bulk candidate (same date+price+county, >=2 addresses) | 112,891 | 13.75 |
 | R5b bulk candidate, group size >= 3 | 46,947 | 5.72 |
@@ -530,17 +531,18 @@ Rows each candidate rule would touch (rules overlap; nothing is applied here):
 | R8 sale in the latest 2 months of data (incomplete, filing lag) | 9,157 | 1.12 |
 | R9 unexpected NFMP/VAT flag value | 0 | 0.00 |
 
-Applied in sequence (R1, R2, R3, R4, R5, R6):
+Approved rules applied in sequence (R1, R2, R3, R3b, R4, R5b, R6c). In this table the R5b groups are formed after R3 and R3b (the table above forms them on all rows):
 
 | rule (applied in order) | rows removed at this step |
 |---|---|
 | R1 unparseable date or price | 0 |
 | R2 sale date before 2010 or after profiling date | 0 |
 | R3 exact duplicate (excess copies) | 1,093 |
-| R4 Not Full Market Price = Yes | 41,519 |
-| R5 bulk candidate (same date+price+county, >=2 addresses) | 102,744 |
-| R6 price < €10,000 | 422 |
+| R3b near-duplicate A: same date, county, price, normalised address (excess) | 123 |
+| R4 Not Full Market Price = Yes | 41,503 |
+| R5b bulk candidate, group size >= 3 | 40,647 |
+| R6c price < €25,000 (CSO market-sale floor) | 4,896 |
 
-Rows remaining for price measures: **675,106** of 820,884. R8 cutoff: sales on or after 2026-10-01.
+Rows remaining for price measures: **732,622** of 820,884. R8 cutoff: sales on or after 2026-10-01.
 
-R7 (not excluded): 981 of the remaining rows have price > €5,000,000.
+R7 (not excluded): 991 of the remaining rows have price > €5,000,000.

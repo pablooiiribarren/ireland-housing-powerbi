@@ -1,6 +1,7 @@
 # Source data: re-downloadable with script/download_data.py.
 # data/manifest.json (sha256 + download date) IS committed. Raw PPR data is never
-# committed. Of the CSO tables (CC BY 4.0) only the three small ones are.
+# committed. Of the CSO tables (CC BY 4.0) only the three small ones are, plus the
+# CSV versions of two of them (script/prepare_ref.py).
 data/raw/*
 !data/raw/.gitkeep
 data/ref/*
@@ -8,6 +9,8 @@ data/ref/*
 !data/ref/HPM09.json
 !data/ref/HPQ01.json
 !data/ref/HPA02.json
+!data/ref/rppi_hpm09.csv
+!data/ref/cso_hpa02.csv
 data/manifest.failed.json
 
 # Power BI (.pbi holds local editor settings and the data cache)

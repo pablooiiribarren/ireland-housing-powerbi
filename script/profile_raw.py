@@ -393,10 +393,25 @@ def profile(csv_path: Path, today: dt.date) -> tuple[str, dict]:
 
     # ---- 10. Candidate rule impact ----------------------------------------
     cutoff = (last.to_period("M") - 1).to_timestamp()  # first day of the month before the latest
+    # Approved sequence: R1, R2, R3, R3b, R4, R5b, R6c (R7 is reported, never excluded).
+    # R3b and the bulk groups are formed on what is left after the previous de-duplication,
+    # so that a repeated copy never adds to a group.
+    exact_excess_mask = df.duplicated(subset=raw_cols, keep="first")
+    # R3b keeps one row per key: a copy flagged NFMP if there is one, else the first in the file.
+    ordered = df[~exact_excess_mask].sort_values("nfmp", key=lambda s: ~s.fillna(False).astype(bool),
+                                                 kind="stable")
+    r3b = (ordered.duplicated(subset=k1, keep="first")
+           .reindex(df.index, fill_value=False).astype(bool))
+    deduped = df[~exact_excess_mask & ~r3b]
+    sizes = deduped.groupby(["sale_date", "price", "county"]).agg(rows=("row_id", "size"),
+                                                                  addrs=("addr_norm", "nunique"))
+    keys3 = df.set_index(["sale_date", "price", "county"]).index
+    r5b_seq = pd.Series(keys3.isin(sizes[(sizes["rows"] >= 3) & (sizes["addrs"] >= 2)].index), index=df.index)
     rules = [
         ("R1 unparseable date or price", df["sale_date"].isna() | df["price"].isna()),
         ("R2 sale date before 2010 or after profiling date", (df["sale_date"] < "2010-01-01") | (df["sale_date"].dt.date > today)),
-        ("R3 exact duplicate (excess copies)", df.duplicated(subset=raw_cols, keep="first")),
+        ("R3 exact duplicate (excess copies)", exact_excess_mask),
+        ("R3b near-duplicate A: same date, county, price, normalised address (excess)", r3b),
         ("R4 Not Full Market Price = Yes", df["nfmp"] == True),  # noqa: E712
         ("R5 bulk candidate (same date+price+county, >=2 addresses)", df["bulk_candidate"]),
         ("R5b bulk candidate, group size >= 3", pd.Series(df.set_index(["sale_date", "price", "county"]).index.isin(bulk[bulk["rows"] >= 3].index), index=df.index)),
@@ -410,13 +425,14 @@ def profile(csv_path: Path, today: dt.date) -> tuple[str, dict]:
     imp = pd.DataFrame({"rows": [int(m.fillna(False).sum()) for _, m in rules]},
                        index=[r for r, _ in rules])
     imp["% of all"] = imp["rows"] / n * 100
-    # Sequential (cumulative) application for the price-measure set R1-R6. R7 is
-    # reported but not excluded; R8 is shown separately.
+    # Sequential application of the approved rules. R8 is shown separately.
+    by_id = {name.split()[0]: (name, m) for name, m in rules}
     remaining = pd.Series(True, index=df.index)
     seq = []
-    for name, m in rules:
-        if name.split()[0] not in ("R1", "R2", "R3", "R4", "R5", "R6"):
-            continue
+    for rid in ("R1", "R2", "R3", "R3b", "R4", "R5b", "R6c"):
+        name, m = by_id[rid]
+        if rid == "R5b":
+            m = r5b_seq
         hit = remaining & m.fillna(False)
         seq.append((name, int(hit.sum())))
         remaining &= ~m.fillna(False)
@@ -427,12 +443,13 @@ def profile(csv_path: Path, today: dt.date) -> tuple[str, dict]:
     S["r7_in_remaining"] = int((remaining & (df["price"] > 5_000_000)).sum())
     body = ["Rows each candidate rule would touch (rules overlap; nothing is applied here):", "",
             md_table(imp, floatfmt="{:,.2f}"),
-            "\nApplied in sequence (R1, R2, R3, R4, R5, R6):", "",
+            "\nApproved rules applied in sequence (R1, R2, R3, R3b, R4, R5b, R6c). In this table the R5b "
+            "groups are formed after R3 and R3b (the table above forms them on all rows):", "",
             md_table(seq_df, index=False),
             f"\nRows remaining for price measures: **{int(remaining.sum()):,}** of {n:,}."
             f" R8 cutoff: sales on or after {cutoff:%Y-%m-%d}.",
             f"\nR7 (not excluded): {S['r7_in_remaining']:,} of the remaining rows have price > €5,000,000."]
-    out.append(section("10. Impact of candidate cleaning rules", "\n".join(body)))
+    out.append(section("10. Impact of cleaning rules", "\n".join(body)))
 
     return "\n".join(out), S
 

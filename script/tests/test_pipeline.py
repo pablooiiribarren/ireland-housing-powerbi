@@ -93,7 +93,7 @@ def new_tests(tmp: Path) -> None:
     alone = short(S["rule_impact"])
     check("rules: each rule alone", {k: alone.get(k) for k in X["alone"]} == X["alone"], str(alone))
     seq = short(S["rule_sequential"])
-    check("rules: sequence is R1-R6, without R7", seq == X["sequence"], str(seq))
+    check("rules: approved sequence, without R7", seq == X["sequence"], str(seq))
     check("rules: R7 reported, not excluded", S.get("r7_in_remaining") == X["r7_not_excluded"]
           and S["rows_after_price_rules"] == X["rows_after_price_rules"],
           f"{S.get('r7_in_remaining')} {S['rows_after_price_rules']}")
@@ -262,6 +262,120 @@ def fix_tests(tmp: Path) -> None:
         check(f"8b: groups of 2, {cls}", got == exp, str(got))
 
 
+def phase1_tests(tmp: Path) -> None:
+    import csv as _csv
+    import hashlib
+    import profile_raw
+
+    # approved sequence
+    _, S = profile_raw.profile(syn.write_rows(tmp / "seq.csv", syn.seq_rows()), dt.date(2026, 12, 4))
+    X = syn.EXPECTED_SEQ
+    short = {k.split()[0]: v for k, v in S["rule_sequential"].items()}
+    alone = {k.split()[0]: v for k, v in S["rule_impact"].items()}
+    check("sequence: rows removed per step", short == X["sequence"], str(short))
+    check("sequence: R3b alone", alone.get("R3b") == X["alone_r3b"], str(alone.get("R3b")))
+    check("sequence: rows left", S["rows_after_price_rules"] == X["rows_after_price_rules"]
+          and S["rows"] == X["rows"], str(S["rows_after_price_rules"]))
+
+    # prepare_ref
+    try:
+        import prepare_ref
+    except ImportError as e:
+        check("prepare_ref: module exists", False, str(e))
+        prepare_ref = None
+
+    root = tmp / "p1root"
+    raw, ref = root / "data" / "raw", root / "data" / "ref"
+    raw.mkdir(parents=True); ref.mkdir(parents=True)
+    src = tmp / "p1src"; syn.write_cso(src)
+    doc = json.loads((src / "HPM09.json").read_text(encoding="utf-8"))
+    doc["value"][1] = None                       # a missing value must survive the conversion
+    (src / "HPM09.json").write_text(json.dumps(doc), encoding="utf-8")
+
+    def zipped(rows, name):
+        c = syn.write_rows(src / f"{name}.csv", rows)
+        with zipfile.ZipFile(src / f"{name}.zip", "w") as z:
+            z.write(c, "PPR-ALL.csv")
+        return (src / f"{name}.zip").read_bytes()
+
+    zip1, zip2 = zipped(syn.ppr_rows(), "one"), zipped(syn.contrast_rows(), "two")
+    h9 = (src / "HPM09.json").read_bytes()
+    served = {"PPR": zip1, "HPM09": h9, "HPQ01": h9, "HPM02": (src / "HPM02.json").read_bytes(),
+              "HPA02": (src / "HPA02.json").read_bytes(), "HPM05": h9}
+
+    def fake_fetch(url, dest, timeout=300):
+        key = "PPR" if url == dl.PPR_URL else url.split("ReadDataset/")[1].split("/")[0]
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(served[key])
+        return {}
+
+    names = ("ROOT", "RAW_DIR", "REF_DIR", "MANIFEST", "fetch")
+    old = {k: getattr(dl, k) for k in names}
+    dl.ROOT, dl.RAW_DIR, dl.REF_DIR, dl.fetch = root, raw, ref, fake_fetch
+    dl.MANIFEST = root / "data" / "manifest.json"
+    load = lambda: json.loads(dl.MANIFEST.read_text(encoding="utf-8"))
+    cso = lambda m: [e for e in m["files"] if e["source"].startswith("CSO")]
+    try:
+        dl.main([], today=TODAY)
+        first = load()
+
+        if prepare_ref:
+            rc = prepare_ref.main(root=root)
+            man = load()
+            derived = man.get("derived", [])
+            check("prepare_ref: rc 0, two derived files in manifest", rc == 0 and
+                  [e["path"] for e in derived] == ["data/ref/rppi_hpm09.csv", "data/ref/cso_hpa02.csv"],
+                  f"rc={rc} {[e.get('path') for e in derived]}")
+            check("prepare_ref: sha256 of file and of its source", bool(derived) and all(
+                e["sha256"] == hashlib.sha256((root / e["path"]).read_bytes()).hexdigest()
+                and e["source_sha256"] == hashlib.sha256((root / e["source_path"]).read_bytes()).hexdigest()
+                for e in derived))
+
+            def rows(name):
+                with open(ref / name, encoding="utf-8", newline="") as f:
+                    return list(_csv.reader(f))
+
+            for name, header, n in [("rppi_hpm09.csv", syn.HPM09_HEADER, syn.EXPECTED_REF["rppi_rows"]),
+                                    ("cso_hpa02.csv", syn.HPA02_HEADER, syn.EXPECTED_REF["hpa02_rows"])]:
+                r = rows(name)
+                check(f"prepare_ref {name}: header and every cell kept", r[0] == header and len(r) - 1 == n,
+                      f"{r[0]} {len(r) - 1}")
+                check(f"prepare_ref {name}: sorted", r[1:] == sorted(r[1:], key=lambda x: x[:-1]))
+            r = rows("rppi_hpm09.csv")
+            check("prepare_ref: missing value kept as empty", sum(x[-1] == "" for x in r[1:]) == 1)
+            got = [x[-1] for x in r[1:] if x[0] == "2020-01" and x[2] == "Dublin - all residential properties"
+                   and x[3].startswith("Residential Property Price Index")]
+            check("prepare_ref: value lands on right row", got == ["125.0"], str(got))
+            before = (ref / "rppi_hpm09.csv").read_bytes()
+            prepare_ref.main(root=root)
+            check("prepare_ref: deterministic, LF only", (ref / "rppi_hpm09.csv").read_bytes() == before
+                  and b"\r" not in before)
+            check("verify-only passes with derived files", dl.main(["--verify-only"], today=TODAY) == 0)
+            (ref / "cso_hpa02.csv").write_bytes(before)
+            check("verify-only fails on altered derived file", dl.main(["--verify-only"], today=TODAY) == 1)
+            prepare_ref.main(root=root)
+
+        # --skip-cso keeps the CSO entries (and derived) of the previous manifest
+        prev = load()
+        served["PPR"] = zip2
+        rc = dl.main(["--skip-cso"], today=TODAY)
+        man = load()
+        check("--skip-cso: rc 0, CSO entries kept unchanged", rc == 0 and len(man["files"]) == 7
+              and cso(man) == cso(prev) == cso(first), f"rc={rc} files={len(man['files'])}")
+        check("--skip-cso: PPR entry updated", man["files"][0]["sha256"] != prev["files"][0]["sha256"])
+        check("--skip-cso: derived entries kept", man.get("derived") == prev.get("derived"))
+        rc = dl.main([], today=TODAY)
+        check("full download keeps derived entries", rc == 0 and load().get("derived") == prev.get("derived"))
+        doc["value"][0] = 1.0
+        served["HPM09"] = json.dumps(doc).encode()
+        dl.main([], today=TODAY)
+        check("verify-only fails when derived files are older than their source",
+              (not prepare_ref) is False and dl.main(["--verify-only"], today=TODAY) == 1)
+    finally:
+        for k, v in old.items():
+            setattr(dl, k, v)
+
+
 def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="ppr_test_"))
     try:
@@ -348,6 +462,7 @@ def main() -> int:
 
         new_tests(tmp)
         fix_tests(tmp)
+        phase1_tests(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

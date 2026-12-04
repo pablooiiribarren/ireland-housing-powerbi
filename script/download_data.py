@@ -22,6 +22,7 @@ The manifest records URL, size, sha256, UTC download time and the checks run.
 Usage
   python script/download_data.py                 # download everything
   python script/download_data.py --ppr-file X    # register a PPR-ALL.zip downloaded by hand
+  python script/download_data.py --skip-cso      # PPR only; keeps the CSO entries of the manifest
   python script/download_data.py --verify-only   # re-hash local files against the manifest
 Only the Python standard library is used.
 """
@@ -262,14 +263,22 @@ def verify_only() -> int:
         return 1
     man = json.loads(MANIFEST.read_text(encoding="utf-8"))
     ok = True
-    for e in man["files"]:
+    sources = {e["path"]: e["sha256"] for e in man["files"]}
+    for e in man["files"] + man.get("derived", []):
         p = ROOT / e["path"]
         if not p.exists():
             print(f"[FAIL] missing {e['path']}"); ok = False; continue
         if p.stat().st_size != e["bytes"] or sha256_of(p) != e["sha256"]:
             print(f"[FAIL] {e['path']} differs from manifest"); ok = False; continue
+        if "source_path" in e and sources.get(e["source_path"]) != e["source_sha256"]:
+            print(f"[FAIL] {e['path']} was made from another version of {e['source_path']}; "
+                  "run script/prepare_ref.py"); ok = False; continue
         print(f"[OK]   {e['path']}")
     return 0 if ok else 1
+
+
+def previous_manifest() -> dict:
+    return json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.exists() else {}
 
 
 def main(argv: list[str] | None = None, today: dt.date | None = None) -> int:
@@ -318,7 +327,12 @@ def download_all(args: argparse.Namespace, today: dt.date, staging: Path) -> int
         print(f"[FAIL] PPR: {e}")
 
     # CSO
-    if not args.skip_cso:
+    previous = previous_manifest()
+    if args.skip_cso:
+        kept = [e for e in previous.get("files", []) if e["source"].startswith("CSO")]
+        files += kept
+        print(f"CSO skipped: {len(kept)} entries kept from the previous manifest")
+    else:
         for t in CSO_TABLES:
             p, final = staging / f"{t}.json", REF_DIR / f"{t}.json"
             url = CSO_URL.format(table=t)
@@ -341,6 +355,8 @@ def download_all(args: argparse.Namespace, today: dt.date, staging: Path) -> int
         "files": files,
         "errors": errors,
     }
+    if previous.get("derived"):  # written by prepare_ref.py; verify-only detects stale ones
+        manifest["derived"] = previous["derived"]
     failed = MANIFEST.with_name("manifest.failed.json")
     if errors:
         manifest["note"] = "Nothing was replaced: the files listed here were checked and then discarded."

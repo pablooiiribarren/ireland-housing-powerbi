@@ -231,5 +231,27 @@
       }
     }
   ],
-  "errors": []
+  "errors": [],
+  "derived": [
+    {
+      "source": "derived from CSO HPM09",
+      "path": "data/ref/rppi_hpm09.csv",
+      "bytes": 2084953,
+      "sha256": "815c20e404d65b1c424f9b3bbc07c5b8cb3f58d7e633a518747fdc17ba862e5f",
+      "rows": 20880,
+      "source_path": "data/ref/HPM09.json",
+      "source_sha256": "d130557c03cf73fb0af48e69a5a64d8668d4e8c88491b96a43f9e46e75236dda",
+      "script": "script/prepare_ref.py"
+    },
+    {
+      "source": "derived from CSO HPA02",
+      "path": "data/ref/cso_hpa02.csv",
+      "bytes": 17978034,
+      "sha256": "eab73c715f41563c2761ca13215aedce5fbb537da574381aa222f8706b170766",
+      "rows": 186624,
+      "source_path": "data/ref/HPA02.json",
+      "source_sha256": "2aeb302b2c58aadd3b0e8a4b4ff0f3f8c00db6b2350b80025a0edb282358905f",
+      "script": "script/prepare_ref.py"
+    }
+  ]
 }

@@ -114,10 +114,11 @@ def diag_rows() -> list[list[str]]:
 
 
 EXPECTED_DIAG = {
-    "alone": {"R3": 1, "R4": 1, "R5": 8, "R5b": 4, "R6": 1, "R6b": 4, "R6c": 3, "R7": 1, "R8": 4},
-    "sequence": {"R1": 0, "R2": 0, "R3": 1, "R4": 1, "R5": 6, "R6": 1},   # no R7 step
+    "alone": {"R3": 1, "R3b": 0, "R4": 1, "R5": 8, "R5b": 4, "R6": 1, "R6b": 4, "R6c": 3, "R7": 1, "R8": 4},
+    # approved sequence; bulk groups are formed after R3/R3b (group C: 3 rows)
+    "sequence": {"R1": 0, "R2": 0, "R3": 1, "R3b": 0, "R4": 1, "R5b": 3, "R6c": 3},   # no R7 step
     "r7_not_excluded": 1,
-    "rows_after_price_rules": 11,
+    "rows_after_price_rules": 12,
     "lt_25000": 3,
     "by_size": {"2": {"groups": 2, "rows": 4, "new_pct": 75.0, "round_pct": 50.0, "nfmp_pct": 25.0},
                 "3-5": {"groups": 1, "rows": 4, "new_pct": 100.0, "round_pct": 0.0, "nfmp_pct": 0.0}},
@@ -128,6 +129,41 @@ EXPECTED_DIAG = {
     "sens_2020_national": (200_000, 200_000, 200_000, 0.0),
     "sens_2020_dublin": (300_000, 300_000, 350_000, 16.67),
 }
+
+# ------------------------------------ approved sequence R3, R3b, R4, R5b, R6c
+# Worked out by hand. Bulk groups (R5b) are formed after R3 and R3b, over all
+# remaining rows (NFMP and cheap rows included).
+def seq_rows() -> list[list[str]]:
+    r = _row
+    k = r("01/02/2020", "1 K Street", "Cork", 200_000)
+    return [
+        # exact duplicate must not push a pair to 3 rows
+        k, list(k), r("01/02/2020", "2 K Street", "Cork", 200_000),
+        # near-duplicate A: same date, county, price and normalised address
+        r("03/02/2020", "5 Elm Road, Town", "Cork", 180_000), r("03/02/2020", "5 elm road  town", "Cork", 180_000),
+        # near-duplicate must not push a pair to 3 rows
+        r("04/02/2020", "1 M Hill", "Galway", 300_000), r("04/02/2020", "1, M HILL", "Galway", 300_000),
+        r("04/02/2020", "2 M Hill", "Galway", 300_000),
+        # group of 3, one NFMP: it still counts towards the group size
+        r("05/02/2020", "1 N Way", "Dublin", 400_000, "Yes"), r("05/02/2020", "2 N Way", "Dublin", 400_000),
+        r("05/02/2020", "3 N Way", "Dublin", 400_000),
+        # cheap group of 3: removed by R5b, which comes before R6c
+        r("06/02/2020", "1 O Park", "Dublin", 20_000), r("06/02/2020", "2 O Park", "Dublin", 20_000),
+        r("06/02/2020", "3 O Park", "Dublin", 20_000),
+        r("07/02/2020", "1 P Lane", "Cork", 24_000),
+        r("08/02/2020", "1 Q Lane", "Cork", 250_000),
+        # near-duplicate whose second copy is flagged NFMP: the flagged copy is the one kept
+        r("09/02/2020", "4 Fir Road", "Cork", 210_000), r("09/02/2020", "4 FIR ROAD.", "Cork", 210_000, "Yes"),
+    ]
+
+
+EXPECTED_SEQ = {
+    "rows": 18,
+    "alone_r3b": 3,
+    "sequence": {"R1": 0, "R2": 0, "R3": 1, "R3b": 3, "R4": 2, "R5b": 5, "R6c": 1},
+    "rows_after_price_rules": 6,
+}
+
 
 # Last 15 calendar months, profiling date 2026-12-04: September 2025 .. November 2026
 RECENT_DATES = ["31/08/2025", "01/09/2025", "28/09/2025", "15/11/2025", "30/11/2026", "02/12/2026"]
@@ -267,3 +303,12 @@ def write_cso(ref_dir: Path) -> None:
     ref_dir.mkdir(parents=True, exist_ok=True)
     for name, fn in [("HPM02", hpm02), ("HPA02", hpa02), ("HPM09", hpm09)]:
         (ref_dir / f"{name}.json").write_text(json.dumps(fn()), encoding="utf-8")
+
+
+# prepare_ref: expected shape of the CSVs made from the synthetic JSON-stat.
+# HPM09 fixture: 2 statistics x 192 months x 2 series = 768 rows.
+# HPA02 fixture: 2 x 16 years x 4 counties x 3 statuses x 2 events x 2 buyers x 2 sale types = 3,072.
+HPM09_HEADER = ["month", "series_code", "series", "statistic", "value"]
+HPA02_HEADER = ["year", "county", "dwelling_status", "stamp_duty_event", "buyer_type", "sale_type",
+                "statistic", "value"]
+EXPECTED_REF = {"rppi_rows": 768, "hpa02_rows": 3072}
