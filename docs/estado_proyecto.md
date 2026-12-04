@@ -1,10 +1,23 @@
 # Estado del proyecto — Power BI · Vivienda en Irlanda
 
-Última actualización: 2026-12-04 (fase 1: modelo escrito en el PBIP y validado; pendiente el aviso de consultas sin aplicar de Desktop).
+Última actualización: 2026-12-04 (fase 1: modelo escrito en el PBIP, validado y guardado por Desktop; siguiente, el informe).
 
 ## 0. Estado actual
 
-**Fase 1 (modelo):** el modelo semántico está en `powerbi/` (TMDL) y sus resultados coinciden con `docs/expected_metrics.json` (1.976 valores, 0 diferencias). **Abierto:** al actualizar el proyecto, Power BI Desktop muestra «cambios pendientes en sus consultas» (§10). No pulsar «Aplicar cambios» ni «Descartar cambios» sobre el original. El informe no se ha tocado.
+**Fase 1 (modelo): cerrada.** El modelo semántico está en `powerbi/` (TMDL); Desktop lo abre, actualiza y guarda sin avisos, y sus resultados coinciden con `docs/expected_metrics.json` (1.976 valores, 0 diferencias). El informe no se ha tocado.
+
+### Aviso «cambios pendientes en sus consultas»: causa probable y solución
+
+| Cómo se abrió | Conexiones externas | ¿Aviso? |
+|---|---|---|
+| Original, TMDL sin anotaciones de consulta | Sí | Sí |
+| Copia, sin anotaciones | Todavía no | No |
+| La misma sesión de la copia | Después, sí | Sí |
+| Original, con anotaciones | Primero no, después sí (CLI, ADOMD, MCP) | No |
+
+- **Causa probable, no demostrada:** coinciden un TMDL escrito fuera de Desktop sin las anotaciones que Desktop pone a sus consultas y una conexión externa. Cada caso se ha observado una vez y no se conoce el mecanismo. No se sabe qué anotación importa.
+- **Solución (comprobada en una sesión):** añadir al TMDL, con Desktop cerrado, `PBI_QueryOrder` (modelo), `PBI_ResultType` (parámetro) y `UnderlyingDateTimeDataType` (columnas de fecha), copiadas de lo que Desktop escribió en una copia desechable. Al guardar la copia, Desktop cambió a «Long Date» tres formatos de fecha; no se copió ese cambio, y al guardar el original no los volvió a tocar.
+- **Si reaparece:** no pulsar «Aplicar cambios» ni «Descartar cambios»; cerrar sin guardar. El incidente en que «Aplicar» borró tablas (§10) fue con consultas creadas en el modelo en vivo; no se ha probado qué hace con consultas cargadas desde TMDL.
 
 ### Resumen de la fase 0
 
@@ -331,8 +344,9 @@ Decisiones 8–15, tomadas por Claude por delegación de Pablo (2026-12-04), al 
 | 2026-12-04 | Copia desechable del proyecto: abrir, actualizar y guardar **sin conexiones externas** | Si el problema está en la definición, sale el aviso | No salió, ni al actualizar ni al guardar. Desktop añadió al guardar `PBI_QueryOrder`, `PBI_ResultType` y `UnderlyingDateTimeDataType` (5 columnas) y cambió a «Long Date» el formato de `month_start` (2) y `year_start` |
 | 2026-12-04 | La misma copia, después de dos lecturas externas (`powerbi-desktop status` y `verify.py compare` por ADOMD) | Sin aviso (solo se lee) | `verify.py`: 0 diferencias, 13/13. **El aviso apareció** (visto por Pablo). Hipótesis: lo provoca la conexión externa, no la definición. No se sabe cuál de las dos lecturas |
 | 2026-12-04 | Anotaciones llevadas al original con Desktop cerrado, conservando los formatos `yyyy-mm` / `yyyy` | Solo líneas añadidas; carga con 7 tablas, 30 medidas, 7 relaciones | 14 líneas añadidas, ninguna cambiada; 7 / 30 / 7 sin conexión |
+| 2026-12-04 | Original con anotaciones: abrir, actualizar y Ctrl+S sin conexiones externas | Sin aviso; TMDL sin cambios | Sin aviso (visto por Pablo). Desktop solo escribió `diagramLayout.json` (se conserva) y una línea de `report.json` (restaurada) |
+| 2026-12-04 | Tres lecturas externas, de una en una, mirando la barra tras cada una: `powerbi-desktop status`, `verify.py compare` (ADOMD) y conexión del Modeling MCP | Con la hipótesis «basta una conexión externa», alguna lo provoca | Ninguna (visto por Pablo): la hipótesis así planteada no se sostiene. 1.976 valores, 0 diferencias, 13/13; 7 tablas, 30 medidas, 7 relaciones, 0 errores; `fact_sale` 819.668 |
 
 ## 11. Siguiente paso
-1. Averiguar con una copia desechable por qué Desktop marca consultas pendientes y corregirlo en el original antes de tocar el informe.
-2. Informe (PBIR) en inglés, incluida la página de metodología con la sensibilidad de bloques.
-3. Pendiente además: revisión manual de una muestra de casi duplicados (§6), README en inglés y `README.es.md` (atribución a PSRA y CSO, cómo cambiar `DataFolder`), revisión por un agente independiente, reproducción desde un clon limpio y la Release con el zip.
+1. Informe (PBIR) en inglés, incluida la página de metodología con la sensibilidad de bloques. Antes de la primera recarga, comprobar que el aviso no reaparece con `powerbi-desktop reload`, que no se ha probado.
+2. Pendiente además: revisión manual de una muestra de casi duplicados (§6), README en inglés y `README.es.md` (atribución a PSRA y CSO, cómo cambiar `DataFolder`), revisión por un agente independiente, reproducción desde un clon limpio y la Release con el zip.

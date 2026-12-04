@@ -7,7 +7,99 @@
         "x": 0,
         "y": 0
       },
-      "nodes": [],
+      "nodes": [
+        {
+          "location": {
+            "x": 334.50922640519752,
+            "y": 101.7076075421478
+          },
+          "nodeIndex": "dim_date",
+          "nodeLineageTag": "9503441e-37ba-43f3-a6b3-096643da9365",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1034.9516363332796,
+            "y": 481.72096466315787
+          },
+          "nodeIndex": "dim_geography",
+          "nodeLineageTag": "478ea28a-4cf9-4266-bb00-37c0142efa39",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 621.75503919945231,
+            "y": -50
+          },
+          "nodeIndex": "dim_property",
+          "nodeLineageTag": "95c76fdc-6001-4cc1-8797-29497ee36e43",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 152.99562954312535
+          },
+          "nodeIndex": "dim_rppi_series",
+          "nodeLineageTag": "36df8e26-9c6a-4324-9c0d-ec01658a97ca",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 747.93821270983267,
+            "y": 565.12675750872927
+          },
+          "nodeIndex": "fact_cso_transactions",
+          "nodeLineageTag": "683605ff-1c0d-4c37-a3e6-4e2c4fcb9f68",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 334.00764133336611,
+            "y": 425.45869759216788
+          },
+          "nodeIndex": "fact_rppi",
+          "nodeLineageTag": "8b1be3ee-af45-4b59-b7d1-1c44d71bee75",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 785.24196168117953,
+            "y": 129.77801402287707
+          },
+          "nodeIndex": "fact_sale",
+          "nodeLineageTag": "d78b7018-dcd6-40ed-b926-b4600855bee3",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
       "name": "Todas las tablas",
       "zoomValue": 100,
       "pinKeyFieldsToTop": false,
