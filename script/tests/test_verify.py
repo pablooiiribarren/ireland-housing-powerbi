@@ -430,6 +430,39 @@ def part6(tmp: Path) -> None:
           report("words", {"a": good + [textbox(["In the five starred counties the mix is not held."])]}) != [])
 
 
+def part7() -> None:
+    """Row counts of the model tables, worked out by hand."""
+    if not hasattr(verify, "table_rows"):
+        check("table row counts exist", False)
+        return
+
+    def cube(dims, values=None):
+        doc = {"id": [], "size": [], "dimension": {}, "value": values}
+        for i, (label, cats) in enumerate(dims):
+            key = f"d{i}"
+            doc["id"].append(key)
+            doc["size"].append(len(cats))
+            doc["dimension"][key] = {"label": label, "category": {
+                "index": [str(n) for n in range(len(cats))], "label": {str(n): c for n, c in enumerate(cats)}}}
+        return doc
+
+    # 2 statistics x 2 months x 3 series; the index has one blank value: 6 - 1 = 5 rows
+    hpm = cube([("Statistic", ["Residential Property Price Index", "Percentage Change"]),
+                ("Month", ["2015 January", "2015 February"]),
+                ("Type of Residential Property", ["a", "b", "c"])], [1, 2, None, 4, 5, 6, 7, 7, 7, 7, 7, 7])
+    # 3 years x (3 counties - "All Counties") x 2 statuses x 2 sale types = 24 rows
+    hpa = cube([("Year", ["2015", "2016", "2017"]), ("County", ["All Counties", "Carlow", "Dublin"]),
+                ("Dwelling Status", ["All", "New"]), ("Type of Sale", ["All", "Market"])])
+    got = verify.table_rows(fact_sale=10, hpm09=hpm, hpa02=hpa)
+    want = {"fact_sale": 10, "fact_rppi": 5, "fact_cso_transactions": 24, "dim_date": 8035,
+            "dim_geography": 26, "dim_property": 2, "dim_rppi_series": 3, "dim_source": 3}
+    check("table row counts", got == want, got)
+    E = {"tables": want, "rows": None}
+    check("compare: a table row count that differs is reported",
+          verify.compare_table(E["tables"], [{**want, "dim_date": 8034}]) != []
+          and verify.compare_table(E["tables"], [want]) == [])
+
+
 def main() -> int:
     if verify is None:
         check("verify module exists", False)
@@ -446,6 +479,7 @@ def main() -> int:
                 with tempfile.TemporaryDirectory() as t:
                     part4(Path(t))
                 part5(E)
+                part7()
                 with tempfile.TemporaryDirectory() as t:
                     part6(Path(t))
             except Exception as e:  # noqa: BLE001

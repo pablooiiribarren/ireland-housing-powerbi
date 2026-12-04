@@ -166,6 +166,42 @@ def rppi_annual(doc: dict) -> dict[tuple[str, int], float]:
     return {k: sum(v) / len(v) for k, v in months.items() if len(v) == 12}
 
 
+# ------------------------------------------------------------ row counts of the model tables
+HPA02 = ROOT / "data" / "ref" / "HPA02.json"
+CALENDAR = (dt.date(2005, 1, 1), dt.date(2026, 12, 31))     # the date table
+COUNTY_COUNT = 26
+
+
+def _categories(doc: dict, label: str) -> list[str]:
+    dim = next(d for d in doc["id"] if doc["dimension"][d]["label"] == label)
+    return list(doc["dimension"][dim]["category"]["label"].values())
+
+
+def table_rows(fact_sale: int, hpm09: dict, hpa02: dict) -> dict[str, int]:
+    """Rows each table of the model must have, from the register counts and the CSO JSON-stat files."""
+    labels = [hpm09["dimension"][d]["label"] for d in hpm09["id"]]
+    i_stat = labels.index("Statistic")
+    stats = _categories(hpm09, "Statistic")
+    values = hpm09["value"]
+    index_rows = 0
+    for pos, combo in enumerate(itertools.product(*[range(n) for n in hpm09["size"]])):
+        value = values[pos] if isinstance(values, list) else values.get(str(pos))
+        index_rows += value is not None and stats[combo[i_stat]] == RPPI_STATISTIC
+    counties = [c for c in _categories(hpa02, "County") if c != "All Counties"]
+    cso_rows = (len(_categories(hpa02, "Year")) * len(counties) * len(_categories(hpa02, "Dwelling Status"))
+                * len(_categories(hpa02, "Type of Sale")))
+    return {"fact_sale": fact_sale, "fact_rppi": index_rows, "fact_cso_transactions": cso_rows,
+            "dim_date": (CALENDAR[1] - CALENDAR[0]).days + 1, "dim_geography": COUNTY_COUNT, "dim_property": 2,
+            "dim_rppi_series": len(_categories(hpm09, "Type of Residential Property")),
+            "dim_source": len(SOURCES)}
+
+
+def compare_table(expected: dict, rows: list[dict]) -> list[str]:
+    got = rows[0] if rows else {}
+    return [f"tables {name}: expected {value} rows, model {got.get(name, 'absent')}"
+            for name, value in expected.items() if got.get(name) != value]
+
+
 # ------------------------------------------------------------ measures
 def median(values: list[float]):
     return float(statistics.median(values)) if values else None
@@ -490,6 +526,7 @@ def report_tables(E: dict) -> dict[str, list[dict]]:
                                                           ("gap", "remaining_gap"))}}
                          for a, rules in R["rules"].items()],
         "report_sources": R.get("sources", []),
+        **({"tables": [E["tables"]]} if "tables" in E else {}),
     }
 
 
@@ -519,7 +556,8 @@ def uncovered_measures(report_dir: Path, dax_dir: Path) -> list[str]:
 KEYS = {"reasons": ("exclusion_reason",), "totals": (), "by_year": ("year",), "strata": ("stratum",),
         "annual": ("area", "year"), "county": ("county", "year"), "sensitivity": ("area", "year"),
         "report_cards": (), "report_areas": ("area",), "report_county": ("county",), "report_series": ("year",),
-        "report_reasons": ("exclusion_label",), "report_rules": ("area",), "report_sources": ("sort_order",)}
+        "report_reasons": ("exclusion_label",), "report_rules": ("area",), "report_sources": ("sort_order",),
+        "tables": ()}
 
 
 def expected_tables(E: dict) -> dict[str, list[dict]]:
@@ -1070,10 +1108,13 @@ def input_hash(path: Path) -> str:
 
 
 def write_expected() -> int:
-    result = compute(read_register(PPR_CSV), json.loads(HPM09.read_text(encoding="utf-8")))
+    hpm09 = json.loads(HPM09.read_text(encoding="utf-8"))
+    result = compute(read_register(PPR_CSV), hpm09)
+    result["tables"] = table_rows(result["rows"]["fact_sale"], hpm09,
+                                  json.loads(HPA02.read_text(encoding="utf-8-sig")))
     result["report"]["sources"] = source_rows(json.loads(MANIFEST.read_text(encoding="utf-8")))
     meta = {"script": "script/verify.py expected",
-            "inputs": {p.relative_to(ROOT).as_posix(): input_hash(p) for p in (PPR_CSV, HPM09, MANIFEST)},
+            "inputs": {p.relative_to(ROOT).as_posix(): input_hash(p) for p in (PPR_CSV, HPM09, HPA02, MANIFEST)},
             "definitions": {"years": [YEARS[0], YEARS[-1]], "base_year": BASE_YEAR,
                             "min_stratum_n": MIN_STRATUM_N, "bulk_min_rows": BULK_MIN,
                             "bulk_sensitivity_min_rows": BULK_ALT_MIN, "price_floor": PRICE_FLOOR,

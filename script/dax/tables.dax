@@ -1,0 +1,11 @@
+EVALUATE
+ROW (
+    "fact_sale", COUNTROWS ( fact_sale ),
+    "fact_rppi", COUNTROWS ( fact_rppi ),
+    "fact_cso_transactions", COUNTROWS ( fact_cso_transactions ),
+    "dim_date", COUNTROWS ( dim_date ),
+    "dim_geography", COUNTROWS ( dim_geography ),
+    "dim_property", COUNTROWS ( dim_property ),
+    "dim_rppi_series", COUNTROWS ( dim_rppi_series ),
+    "dim_source", COUNTROWS ( dim_source )
+)
