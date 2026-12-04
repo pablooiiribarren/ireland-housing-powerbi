@@ -213,8 +213,8 @@ def fix_tests(tmp: Path) -> None:
         rc = run(["--ppr-file", str(raw / "PPR-ALL.zip")])
         man = (json.loads(dl.MANIFEST.read_text(encoding="utf-8")) if dl.MANIFEST.exists()
                else {"files": [{"url": None}]})
-        check("--ppr-file on the target file itself: rc 0, unchanged", rc == 0
-              and zp.exists() and zp.read_bytes() == zbytes and str(man["files"][0]["url"]).startswith("manual"),
+        check("--ppr-file on the target file itself: rc 0, zip and its entry unchanged", rc == 0
+              and zp.exists() and zp.read_bytes() == zbytes and man["files"][0]["url"] == dl.PPR_URL,
               f"rc={rc}")
         check("success removes the stale failed manifest", not failed.exists())
     finally:
@@ -355,14 +355,33 @@ def phase1_tests(tmp: Path) -> None:
             check("verify-only fails on altered derived file", dl.main(["--verify-only"], today=TODAY) == 1)
             prepare_ref.main(root=root)
 
+        # same bytes again: the manifest describes versions of the data, not runs of the script
+        old_man = load()
+        old_man["generated_at_utc"] = "2000-01-01T00:00:00+00:00"
+        for e in old_man["files"]:
+            e["downloaded_at_utc"] = "2000-01-01T00:00:00+00:00"
+        dl.MANIFEST.write_text(json.dumps(old_man, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n")
+        kept_bytes = dl.MANIFEST.read_bytes()
+        dl.main([], today=TODAY)
+        check("same data downloaded again: manifest unchanged, first download date kept",
+              dl.MANIFEST.read_bytes() == kept_bytes)
+        by_hand = root / "by-hand.zip"
+        by_hand.write_bytes(zip1)
+        dl.main(["--ppr-file", str(by_hand), "--skip-cso"], today=TODAY)
+        check("same zip given by hand with --skip-cso: manifest unchanged", dl.MANIFEST.read_bytes() == kept_bytes)
+        by_hand.unlink()
+
         # --skip-cso keeps the CSO entries (and derived) of the previous manifest
         prev = load()
+        first = prev
         served["PPR"] = zip2
         rc = dl.main(["--skip-cso"], today=TODAY)
         man = load()
         check("--skip-cso: rc 0, CSO entries kept unchanged", rc == 0 and len(man["files"]) == 7
               and cso(man) == cso(prev) == cso(first), f"rc={rc} files={len(man['files'])}")
         check("--skip-cso: PPR entry updated", man["files"][0]["sha256"] != prev["files"][0]["sha256"])
+        check("changed data: new download date", man["files"][0]["downloaded_at_utc"][:4] != "2000"
+              and man["generated_at_utc"][:4] != "2000")
         check("--skip-cso: derived entries kept", man.get("derived") == prev.get("derived"))
         rc = dl.main([], today=TODAY)
         check("full download keeps derived entries", rc == 0 and load().get("derived") == prev.get("derived"))

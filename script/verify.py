@@ -566,7 +566,7 @@ def self_test(E: dict, export: dict) -> list[str]:
 
 def run_compare(export: bool) -> int:
     E = json.loads(EXPECTED.read_text(encoding="utf-8"))
-    stale = [p for p, h in E["meta"]["inputs"].items() if (ROOT / p).exists() and sha256(ROOT / p) != h]
+    stale = [p for p, h in E["meta"]["inputs"].items() if (ROOT / p).exists() and input_hash(ROOT / p) != h]
     if stale:
         print(f"[FAIL] expected_metrics.json was computed from other versions of {stale}")
         return 1
@@ -604,11 +604,19 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def input_hash(path: Path) -> str:
+    """sha256 of an input of expected_metrics.json. The manifest is text that git may check out with
+    other line endings, so its CR LF pairs count as LF; the data files are hashed as they are."""
+    if path.suffix == ".json" and path.name != "HPM09.json":
+        return hashlib.sha256(path.read_bytes().replace(bytes([13, 10]), bytes([10]))).hexdigest()
+    return sha256(path)
+
+
 def write_expected() -> int:
     result = compute(read_register(PPR_CSV), json.loads(HPM09.read_text(encoding="utf-8")))
     result["report"]["sources"] = source_rows(json.loads(MANIFEST.read_text(encoding="utf-8")))
     meta = {"script": "script/verify.py expected",
-            "inputs": {p.relative_to(ROOT).as_posix(): sha256(p) for p in (PPR_CSV, HPM09, MANIFEST)},
+            "inputs": {p.relative_to(ROOT).as_posix(): input_hash(p) for p in (PPR_CSV, HPM09, MANIFEST)},
             "definitions": {"years": [YEARS[0], YEARS[-1]], "base_year": BASE_YEAR,
                             "min_stratum_n": MIN_STRATUM_N, "bulk_min_rows": BULK_MIN,
                             "bulk_sensitivity_min_rows": BULK_ALT_MIN, "price_floor": PRICE_FLOOR,

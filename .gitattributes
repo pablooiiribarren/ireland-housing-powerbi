@@ -1,3 +1,6 @@
 # Versioned CSO tables: keep the exact bytes, so they match the sha256 in data/manifest.json
 data/ref/*.json -text
 data/ref/*.csv -text
+# Written by the scripts with LF and compared byte for byte in a clean clone
+data/manifest.json text eol=lf
+docs/expected_metrics.json text eol=lf

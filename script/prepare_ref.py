@@ -88,7 +88,7 @@ def main(root: Path = ROOT) -> int:
     for path, data in outputs:
         path.write_bytes(data)
     manifest["derived"] = derived
-    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n")
     for e in derived:
         print(f"[OK]   {e['path']}: {e['rows']:,} rows, sha256 {e['sha256'][:12]}")
     return 0

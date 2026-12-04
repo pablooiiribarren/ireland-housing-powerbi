@@ -18,6 +18,8 @@ of them pass do they replace the previous files and data/manifest.json. If any
 is missing, empty, truncated or structurally invalid, nothing is replaced, the
 errors go to data/manifest.failed.json and the script exits with status 1.
 The manifest records URL, size, sha256, UTC download time and the checks run.
+A file whose bytes have not changed keeps its previous entry (and download
+time), so running the script again on the same data leaves the manifest as it is.
 
 Usage
   python script/download_data.py                 # download everything
@@ -349,8 +351,12 @@ def download_all(args: argparse.Namespace, today: dt.date, staging: Path) -> int
                 errors.append(f"CSO {t}: {e}")
                 print(f"[FAIL] CSO {t}: {e}")
 
+    before = {e["path"]: e for e in previous.get("files", [])}
+    files = [before[e["path"]] if before.get(e["path"], {}).get("sha256") == e["sha256"] else e for e in files]
+    unchanged = not errors and files == previous.get("files")
     manifest = {
-        "generated_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "generated_at_utc": (previous["generated_at_utc"] if unchanged
+                             else dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")),
         "script": "script/download_data.py",
         "files": files,
         "errors": errors,
@@ -360,13 +366,13 @@ def download_all(args: argparse.Namespace, today: dt.date, staging: Path) -> int
     failed = MANIFEST.with_name("manifest.failed.json")
     if errors:
         manifest["note"] = "Nothing was replaced: the files listed here were checked and then discarded."
-        failed.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+        failed.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n")
         print(f"{len(errors)} source(s) failed; see above. Previous files and manifest kept; "
               f"details in {failed.relative_to(ROOT)}")
         return 1
     for staged, final in pending:
         os.replace(staged, final)
-    MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+    MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n")
     failed.unlink(missing_ok=True)
     print(f"Manifest -> {MANIFEST.relative_to(ROOT)}")
     return 0

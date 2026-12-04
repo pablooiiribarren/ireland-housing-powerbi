@@ -287,6 +287,12 @@ def part3(E: dict) -> None:
 
 
 def part4(tmp: Path) -> None:
+    lf = bytes([123, 10]) + b' "a": 1' + bytes([10, 125])
+    (tmp / "lf.json").write_bytes(lf)
+    (tmp / "crlf.json").write_bytes(lf.replace(bytes([10]), bytes([13, 10])))
+    check("manifest hash ignores line endings (git may convert them in a clone)",
+          verify.input_hash(tmp / "lf.json") == verify.input_hash(tmp / "crlf.json")
+          if hasattr(verify, "input_hash") else False)
     visual = {"visual": {"query": {"queryState": {"Y": {"projections": [
         {"field": {"Measure": {"Expression": {"SourceRef": {"Entity": "fact_sale"}}, "Property": "Covered"}}},
         {"field": {"Measure": {"Expression": {"SourceRef": {"Entity": "fact_sale"}}, "Property": "Nobody"}}}]}}}}}
