@@ -11,7 +11,11 @@ Comparisons
   C. Naive PPR median index vs RPPI (HPM09), 2015 = 100, annual
      Indicative only: shows how far a raw median drifts from a mix-adjusted index.
 
-Only complete calendar years present in both sources are compared.
+  D. Annual medians by dwelling status (new / existing).
+  E. Gap in market volumes vs non-household purchases and very large PPR prices.
+
+Only calendar years present in both sources are compared, and only once they are
+complete: the run date must be after 1 April of the following year.
 Usage: python script/contrast_official.py
 """
 from __future__ import annotations
@@ -58,7 +62,12 @@ def complete_years(periods: pd.Series) -> set[int]:
     return set(counts[counts == 12].index)
 
 
-def main() -> int:
+def year_is_complete(year: int, today: dt.date) -> bool:
+    """44 days to file a stamp duty return, plus late returns."""
+    return today > dt.date(year + 1, 4, 1)
+
+
+def main(today: dt.date | None = None) -> int:
     for p in [PPR_CSV_DEFAULT, REF_DIR / "HPM02.json", REF_DIR / "HPA02.json", REF_DIR / "HPM09.json"]:
         if not p.exists():
             print(f"[FAIL] missing {p}. Run script/download_data.py first.")
@@ -72,13 +81,15 @@ def main() -> int:
     ppr["year"] = ppr["sale_date"].dt.year
     ppr["period"] = ppr["sale_date"].dt.to_period("M")
     ppr["county_n"] = ppr["county"].str.strip().str.title()
-    today = dt.date.today()
-    ppr_complete = {y for y in ppr["year"].unique() if y < today.year}
+    today = today or dt.date.today()
+    ppr_complete = {y for y in ppr["year"].unique() if year_is_complete(int(y), today)}
 
     out = ["# Contrast with official figures (CSO)\n",
            f"Generated {dt.datetime.now().isoformat(timespec='seconds')} by `script/contrast_official.py`. "
            "PPR rows exclude unparseable dates/prices and exact duplicates; nothing else is removed "
-           "unless stated.\n"]
+           "unless stated.\n",
+           "A year is compared only if the run date is after 1 April of the following year: a stamp duty "
+           "return is due 44 days after the deed and some arrive later. Later years are left out.\n"]
 
     # ---- A. Volumes ---------------------------------------------------------
     h2 = cso_monthly("HPM02")
@@ -164,7 +175,7 @@ def main() -> int:
                             f"{name}: RPPI annual mean (2015=100)": r / r.loc[2015] * 100}).loc[years]
         idx[f"{name}: gap (pts)"] = idx.iloc[:, 0] - idx.iloc[:, 1]
         rows.append(idx)
-    out += ["## C. Naive PPR median index vs RPPI (2015 = 100), indicative\n",
+    out += ["\n## C. Naive PPR median index vs RPPI (2015 = 100), indicative\n",
             "The RPPI is mix-adjusted (hedonic) and restricted to household market purchases; the PPR "
             "median is not. The gap is a rough signal of composition effects plus scope differences, "
             "**not** a measurement of the composition effect on its own.\n",
@@ -172,7 +183,7 @@ def main() -> int:
 
     # ---- D. Medians by dwelling status ---------------------------------------
     st_all = pick(pick(pick(pick(a2, sa, "Median Price"), ea, "Executions"), ta, "Market"), ba, "All Buyer Types")
-    status = dwelling_status(clean["description"])
+    ppr_status = dwelling_status(clean["description"])
 
     def num(x: float, fmt: str = "{:,.0f}") -> str:
         return "" if pd.isna(x) else fmt.format(x)
@@ -187,7 +198,7 @@ def main() -> int:
         in_area = pd.Series(True, index=clean.index) if title == "National" else clean["county_n"] == "Dublin"
 
         def ppr_med(st: str) -> pd.Series:
-            return clean[in_area & (status == st)].groupby("year")["price"].median().reindex(yrs_b)
+            return clean[in_area & (ppr_status == st)].groupby("year")["price"].median().reindex(yrs_b)
 
         def cso_med(st: str) -> pd.Series:
             return pick(pick(st_all, da, st), ca, county_label).set_index("year")["value"].reindex(yrs_b)
@@ -204,6 +215,26 @@ def main() -> int:
                          "PPR new × 1.135": num(vat),
                          "× 1.135 diff %": num((vat / c_new[y] - 1) * 100, "{:.1f}")})
         out += [f"\n### {title}\n", md_table(pd.DataFrame(rows), index=False)]
+
+    # ---- E. 2019 hypothesis: non-household purchases and very large prices -----
+    nonhh = pick(pick(pick(h2, stat, "Volume of Sales"), status, "All Dwelling Statuses"), buyer, "Non-Household Buyer")
+    nonhh = pick(pick(pick(nonhh, event, "Executions"), sale, "Market"), county, "All Counties")
+    e = pd.DataFrame({"ppr": clean.groupby("year").size(), "cso": exec_mkt["All Counties"],
+                      "nonhh": nonhh.groupby("year")["value"].sum(min_count=1)}).loc[years]
+    e["gap"] = e["cso"] - e["ppr"]
+    e["big"] = clean[clean["price"] > 5_000_000].groupby("year").size().reindex(e.index, fill_value=0)
+    d_gap, d_nonhh = e["gap"].diff(), e["nonhh"].diff()
+    rows = [{"year": str(y), "PPR excl. NFMP": num(r["ppr"]), "CSO executions, market": num(r["cso"]),
+             "gap (CSO - PPR)": num(r["gap"]), "change in gap": num(d_gap[y], "{:+,.0f}"),
+             "CSO market, non-household": num(r["nonhh"]), "change in non-household": num(d_nonhh[y], "{:+,.0f}"),
+             "PPR excl. NFMP, price > €5,000,000": num(r["big"])} for y, r in e.iterrows()]
+    out += ["\n## E. Market volume gap and non-household purchases\n",
+            "Hypothesis for the 2019 change of sign in block A: purchases of many dwellings by non-household "
+            "buyers. The CSO counts every dwelling; the PPR may hold one row for the whole purchase. If so, the "
+            "gap should move with the CSO non-household volume. CSO table HPM02: Volume of Sales, Executions, "
+            "Market, All Dwelling Statuses, All Counties; Type of Buyer = All Buyer Types for the gap and "
+            "Non-Household Buyer for the comparison. Assessment in docs/estado_proyecto.md, section 8.\n",
+            md_table(pd.DataFrame(rows), index=False)]
 
     (DOCS_DIR / "contrast.md").write_text("\n".join(out), encoding="utf-8")
     print(f"[OK] {DOCS_DIR / 'contrast.md'}")

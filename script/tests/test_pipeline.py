@@ -139,6 +139,129 @@ def new_tests(tmp: Path) -> None:
     check("contrast D: VAT warning", all(s in dtxt for s in ("13.5%", "9%", "8 October 2025")))
 
 
+def fix_tests(tmp: Path) -> None:
+    import profile_raw
+    import contrast_official as co
+
+    # ---- download_data: staging, failed manifest, --ppr-file onto itself
+    root = tmp / "dlroot"
+    raw, ref = root / "data" / "raw", root / "data" / "ref"
+    raw.mkdir(parents=True); ref.mkdir(parents=True)
+    src = tmp / "dlsrc"; src.mkdir()
+    syn.write_cso(src)
+
+    def zipped(rows, name):
+        c = syn.write_rows(src / f"{name}.csv", rows)
+        with zipfile.ZipFile(src / f"{name}.zip", "w") as z:
+            z.write(c, "PPR-ALL.csv")
+        return (src / f"{name}.zip").read_bytes()
+
+    zip1, zip2 = zipped(syn.ppr_rows(), "one"), zipped(syn.contrast_rows(), "two")
+    h9 = (src / "HPM09.json").read_bytes()
+    good = {"PPR": zip1, "HPM09": h9, "HPQ01": h9, "HPM02": (src / "HPM02.json").read_bytes(),
+            "HPA02": (src / "HPA02.json").read_bytes(), "HPM05": h9}
+    served = dict(good)
+
+    def fake_fetch(url, dest, timeout=300):
+        key = "PPR" if url == dl.PPR_URL else url.split("ReadDataset/")[1].split("/")[0]
+        if served[key] is None:
+            raise OSError("network down")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(served[key])
+        return {}
+
+    names = ("ROOT", "RAW_DIR", "REF_DIR", "MANIFEST", "fetch")
+    old = {k: getattr(dl, k) for k in names}
+    dl.ROOT, dl.RAW_DIR, dl.REF_DIR, dl.fetch = root, raw, ref, fake_fetch
+    dl.MANIFEST = root / "data" / "manifest.json"
+    failed = root / "data" / "manifest.failed.json"
+
+    def snapshot():
+        return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*")
+                if p.is_file() and p.name != "manifest.failed.json"}
+
+    def run(argv):
+        try:
+            return dl.main(argv, today=TODAY)
+        except Exception as e:  # noqa: BLE001 - a crash is a test failure, not an abort
+            return f"{type(e).__name__}: {e}"
+
+    try:
+        rc = run([])
+        before = snapshot()
+        man = json.loads(before.get("data/manifest.json", b'{"files": []}'))
+        check("download ok: rc 0, 7 files, final paths", rc == 0 and len(man["files"]) == 7
+              and man["files"][0]["path"] == "data/raw/PPR-ALL.zip"
+              and man["files"][1]["path"] == "data/raw/PPR-ALL.csv" and len(before) == 8 and not failed.exists(),
+              f"rc={rc} files={len(man['files'])} on disk={len(before)}")
+        for label, key, payload in [("HTML instead of zip", "PPR", b"<!DOCTYPE html><html></html>"),
+                                    ("truncated CSO table", "HPA02", good["HPA02"][:200]),
+                                    ("network error", "HPM05", None)]:
+            failed.unlink(missing_ok=True)
+            served.clear(); served.update(good); served["PPR"] = zip2; served[key] = payload
+            rc = run([])
+            after = snapshot()
+            changed = sorted(k for k in set(before) | set(after) if before.get(k) != after.get(k))
+            check(f"download fails ({label}): rc 1, nothing replaced", rc == 1 and not changed,
+                  f"rc={rc} changed={changed}")
+            err = json.loads(failed.read_text(encoding="utf-8"))["errors"] if failed.exists() else []
+            check(f"download fails ({label}): manifest.failed.json", len(err) == 1 and key in err[0], str(err)[:80])
+        check("verify-only passes after the failed runs", run(["--verify-only"]) == 0)
+        served.clear(); served.update(good)
+        zp = raw / "PPR-ALL.zip"
+        zbytes = zp.read_bytes() if zp.exists() else zip1
+        rc = run(["--ppr-file", str(raw / "PPR-ALL.zip")])
+        man = (json.loads(dl.MANIFEST.read_text(encoding="utf-8")) if dl.MANIFEST.exists()
+               else {"files": [{"url": None}]})
+        check("--ppr-file on the target file itself: rc 0, unchanged", rc == 0
+              and zp.exists() and zp.read_bytes() == zbytes and str(man["files"][0]["url"]).startswith("manual"),
+              f"rc={rc}")
+        check("success removes the stale failed manifest", not failed.exists())
+    finally:
+        for k, v in old.items():
+            setattr(dl, k, v)
+
+    # ---- contrast: complete years, blank lines, block E
+    out = tmp / "contrast_fix"; out.mkdir()
+    co.PPR_CSV_DEFAULT = syn.write_rows(tmp / "contrast_e.csv", syn.contrast_rows())
+    co.REF_DIR = tmp / "ref"
+    co.DOCS_DIR = out
+
+    def report(today):
+        try:
+            rc = co.main(today=today)
+        except TypeError:
+            return ""
+        return (out / "contrast.md").read_text(encoding="utf-8") if rc == 0 else ""
+
+    for today, last in [(dt.date(2026, 4, 1), "2024"), (dt.date(2026, 4, 2), "2025")]:
+        txt = report(today)
+        got = table_rows(txt, "## A.")[-1][0] if txt else None
+        check(f"contrast run on {today}: last complete year {last}", got == last, str(got))
+    txt = report(dt.date(2026, 12, 4))
+    check("contrast: completeness criterion documented", "1 April" in txt and "44 days" in txt)
+    lines = txt.splitlines()
+    bad = [l for i, l in enumerate(lines) if l.startswith("## ") and i and lines[i - 1] != ""]
+    check("contrast: blank line before every section", bool(txt) and not bad, str(bad)[:100])
+    e = table_rows(txt, "## E.") if "## E." in txt else []
+    cols = [e[0].index(c) for c in syn.E_COLUMNS] if e and set(syn.E_COLUMNS) <= set(e[0]) else []
+    rows = {r[0]: [r[i] for i in cols] for r in e[1:]}
+    for y, exp in syn.EXPECTED_E.items():
+        check(f"contrast E: {y}", rows.get(y) == exp, str(rows.get(y)))
+
+    # ---- 8b: VAT-aware rounding and groups of exactly 2
+    md, S = profile_raw.profile(syn.write_rows(tmp / "round.csv", syn.round_rows()), dt.date(2026, 12, 4))
+    B = S["bulk_diag"]
+    for st, exp in syn.EXPECTED_ROUND_STATUS.items():
+        r = B.get("round_by_status", {}).get(st, {})
+        got = (r.get("rows"), r.get("multiple_1000_pct"), r.get("round_pct"))
+        check(f"8b: rounding, {st}", got == exp, str(got))
+    for cls, exp in syn.EXPECTED_PAIRS2.items():
+        r = B.get("pairs_of_2", {}).get(cls, {})
+        got = (r.get("same_day"), r.get("seven_days"))
+        check(f"8b: groups of 2, {cls}", got == exp, str(got))
+
+
 def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="ppr_test_"))
     try:
@@ -224,6 +347,7 @@ def main() -> int:
         check("contrast: runs and writes contrast.md", rc == 0 and "## C." in txt, f"rc={rc}")
 
         new_tests(tmp)
+        fix_tests(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

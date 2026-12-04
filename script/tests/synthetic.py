@@ -119,8 +119,8 @@ EXPECTED_DIAG = {
     "r7_not_excluded": 1,
     "rows_after_price_rules": 11,
     "lt_25000": 3,
-    "by_size": {"2": {"groups": 2, "rows": 4, "new_pct": 75.0, "round_1000_pct": 50.0, "nfmp_pct": 25.0},
-                "3-5": {"groups": 1, "rows": 4, "new_pct": 100.0, "round_1000_pct": 100.0, "nfmp_pct": 0.0}},
+    "by_size": {"2": {"groups": 2, "rows": 4, "new_pct": 75.0, "round_pct": 50.0, "nfmp_pct": 25.0},
+                "3-5": {"groups": 1, "rows": 4, "new_pct": 100.0, "round_pct": 0.0, "nfmp_pct": 0.0}},
     # pairs of rows with different addresses, exact duplicates removed
     "same_day_pairs": 5,
     "seven_day_pairs": 2,
@@ -158,6 +158,45 @@ def write_rows(path: Path, rows: list[list[str]]) -> Path:
     return path
 
 
+# ------------------------------------ VAT-aware rounding and the groups-of-2 control
+# "Round": second-hand = multiple of 1,000; new = price x 1.135 within 1 euro of one.
+def round_rows() -> list[list[str]]:
+    r = _row
+    w1 = r("01/04/2019", "1 W Road", "Galway", 180_000)
+    return [
+        # same-day groups of exactly 2: two round, one non-round, one mixed
+        r("04/03/2019", "1 P Road", "Dublin", 250_000), r("04/03/2019", "2 P Road", "Dublin", 250_000),
+        r("05/03/2019", "1 Q Road", "Dublin", 308_370, desc=NEW),     # x1.135 = 349,999.95
+        r("05/03/2019", "2 Q Road", "Dublin", 308_370, desc=NEW),
+        r("06/03/2019", "1 N Road", "Cork", 251_234), r("06/03/2019", "2 N Road", "Cork", 251_234),
+        r("07/03/2019", "1 M Road", "Galway", 300_000),               # round
+        r("07/03/2019", "2 M Road", "Galway", 300_000, desc=NEW),     # 340,500: not round
+        # one row on a day and one 7 days later
+        w1, list(w1),                                                 # exact duplicate removed
+        r("08/04/2019", "2 W Road", "Galway", 180_000),
+        r("02/04/2019", "1 X Road", "Cork", 181_111), r("09/04/2019", "2 X Road", "Cork", 181_111),
+        r("06/05/2019", "1 Y Road", "Dublin", 220_000), r("13/05/2019", "2 Y Road", "Dublin", 220_000),
+        # three rows on one day: neither a group of 2 nor a 1 + 1 pair
+        r("03/06/2019", "1 T Road", "Dublin", 500_000), r("03/06/2019", "2 T Road", "Dublin", 500_000),
+        r("03/06/2019", "3 T Road", "Dublin", 500_000), r("10/06/2019", "4 T Road", "Dublin", 500_000),
+        # same address: never a pair
+        r("01/07/2019", "9 Same Road", "Cork", 99_000), r("08/07/2019", "9 Same Road", "Cork", 99_000),
+        r("02/07/2019", "8 Same Road", "Cork", 98_000), r("02/07/2019", "8  SAME ROAD", "Cork", 98_000),
+        r("01/08/2019", "1 Z Road", "Dublin", 308_372, desc=NEW),     # x1.135 = 350,002.22: not round
+    ]
+
+
+# status: (rows, % multiple of 1,000 as recorded, % round by the VAT-aware definition)
+EXPECTED_ROUND_STATUS = {"second-hand": (20, 80.0, 80.0), "new": (4, 25.0, 50.0)}
+# price class: (same-day groups of 2, 1 + 1 pairs 7 days apart)
+EXPECTED_PAIRS2 = {"round": (2, 2), "not round": (1, 1), "mixed": (1, 0)}
+
+# Block E, contrast_rows(): year -> PPR excl. NFMP, CSO market, gap, CSO non-household, PPR > 5M
+EXPECTED_E = {"2015": ["45", "360", "315", "24", "0"], "2021": ["46", "360", "314", "24", "1"]}
+E_COLUMNS = ["PPR excl. NFMP", "CSO executions, market", "gap (CSO - PPR)", "CSO market, non-household",
+             "PPR excl. NFMP, price > €5,000,000"]
+
+
 # ---------------------------------------------------------------- JSON-stat
 
 def jsonstat(label: str, dims: list[tuple[str, str, list[tuple[str, str]]]], value_fn,
@@ -182,6 +221,8 @@ CO = [("-", "All Counties"), ("06", "Dublin"), ("12", "Cork"), ("17", "Galway")]
 
 def hpm02() -> dict:
     def v(lab, code):
+        if lab["Statistic"] == "Volume of Sales" and lab["Type of Buyer"] == "Non-Household Buyer":
+            return 1.0 if lab["County"] != "All Counties" else 2.0
         if lab["Statistic"] == "Volume of Sales":
             return 10.0 if lab["County"] != "All Counties" else 30.0
         return 300000.0
@@ -192,7 +233,8 @@ def hpm02() -> dict:
         ("C1", "County", CO),
         ("C2", "Dwelling Status", [("-", "All Dwelling Statuses"), ("01", "New"), ("02", "Existing")]),
         ("C3", "Stamp Duty Event", [("01", "Filings"), ("02", "Executions")]),
-        ("C4", "Type of Buyer", [("-", "All Buyer Types"), ("10", "Household Buyer - All")]),
+        ("C4", "Type of Buyer", [("-", "All Buyer Types"), ("01", "Household Buyer - All"),
+                                 ("05", "Non-Household Buyer")]),
         ("C5", "Type of Sale", [("-", "All Sale Types"), ("01", "Market"), ("02", "Non-Market")]),
     ], v, time_dim="TLIST(M1)")
 

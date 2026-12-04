@@ -1,6 +1,8 @@
 # Contrast with official figures (CSO)
 
-Generated 2026-12-04T10:50:23 by `script/contrast_official.py`. PPR rows exclude unparseable dates/prices and exact duplicates; nothing else is removed unless stated.
+Generated 2026-12-04T11:03:04 by `script/contrast_official.py`. PPR rows exclude unparseable dates/prices and exact duplicates; nothing else is removed unless stated.
+
+A year is compared only if the run date is after 1 April of the following year: a stamp duty return is due 44 days after the deed and some arrive later. Later years are left out.
 
 ## A. Annual volumes
 
@@ -80,6 +82,7 @@ CSO table HPA02 (annual), Dwelling Status = All, Stamp Duty Event = Executions, 
 | 2023 | 310,000 | 330,000 | 330,000 | 418,503 | 425,000 | 445,000 | -6 | -2 |
 | 2024 | 335,000 | 354,120 | 357,499 | 446,000 | 464,999 | 475,000 | -5 | -4 |
 | 2025 | 361,233 | 389,000 | 387,500 | 475,000 | 470,000 | 500,000 | -7 | 1 |
+
 ## C. Naive PPR median index vs RPPI (2015 = 100), indicative
 
 The RPPI is mix-adjusted (hedonic) and restricted to household market purchases; the PPR median is not. The gap is a rough signal of composition effects plus scope differences, **not** a measurement of the composition effect on its own.
@@ -149,3 +152,26 @@ PPR excl. NFMP vs CSO table HPA02 (Executions, Market, All Buyer Types). The CSO
 | 2023 | 410,000 | 410,000 | 0.0 | 439,144 | 450,000 | -2.4 | 498,428 | 10.8 |
 | 2024 | 450,000 | 440,000 | 2.3 | 440,528 | 476,906 | -7.6 | 499,999 | 4.8 |
 | 2025 | 482,000 | 470,000 | 2.6 | 453,744 | 475,000 | -4.5 |  |  |
+
+## E. Market volume gap and non-household purchases
+
+Hypothesis for the 2019 change of sign in block A: purchases of many dwellings by non-household buyers. The CSO counts every dwelling; the PPR may hold one row for the whole purchase. If so, the gap should move with the CSO non-household volume. CSO table HPM02: Volume of Sales, Executions, Market, All Dwelling Statuses, All Counties; Type of Buyer = All Buyer Types for the gap and Non-Household Buyer for the comparison. Assessment in docs/estado_proyecto.md, section 8.
+
+| year | PPR excl. NFMP | CSO executions, market | gap (CSO - PPR) | change in gap | CSO market, non-household | change in non-household | PPR excl. NFMP, price > €5,000,000 |
+|---|---|---|---|---|---|---|---|
+| 2010 | 19,816 | 18,602 | -1,214 |  | 669 |  | 3 |
+| 2011 | 17,336 | 15,870 | -1,466 | -252 | 844 | +175 | 4 |
+| 2012 | 23,648 | 22,164 | -1,484 | -18 | 1,410 | +566 | 8 |
+| 2013 | 28,341 | 26,563 | -1,778 | -294 | 1,985 | +575 | 17 |
+| 2014 | 42,531 | 40,847 | -1,684 | +94 | 5,590 | +3,605 | 28 |
+| 2015 | 47,444 | 45,448 | -1,996 | -312 | 6,063 | +473 | 17 |
+| 2016 | 47,940 | 46,658 | -1,282 | +714 | 6,884 | +821 | 31 |
+| 2017 | 52,292 | 51,200 | -1,092 | +190 | 8,016 | +1,132 | 28 |
+| 2018 | 54,105 | 54,018 | -87 | +1,005 | 9,621 | +1,605 | 39 |
+| 2019 | 55,249 | 58,382 | 3,133 | +3,220 | 13,109 | +3,488 | 76 |
+| 2020 | 46,844 | 48,858 | 2,014 | -1,119 | 10,952 | -2,157 | 79 |
+| 2021 | 56,969 | 58,057 | 1,088 | -926 | 11,698 | +746 | 83 |
+| 2022 | 59,812 | 63,148 | 3,336 | +2,248 | 13,176 | +1,478 | 110 |
+| 2023 | 59,707 | 62,926 | 3,219 | -117 | 12,687 | -489 | 113 |
+| 2024 | 57,437 | 61,295 | 3,858 | +639 | 12,436 | -251 | 130 |
+| 2025 | 58,795 | 63,447 | 4,652 | +794 | 12,876 | +440 | 134 |

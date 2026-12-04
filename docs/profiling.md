@@ -1,6 +1,6 @@
 # PPR raw profiling
 
-Generated 2026-12-04T10:51:53 by `script/profile_raw.py` from `PPR-ALL.csv` (820,884 data rows).
+Generated 2026-12-04T11:05:55 by `script/profile_raw.py` from `PPR-ALL.csv` (820,884 data rows).
 Addresses are not reproduced; `row_id` = data-row number in the CSV.
 
 
@@ -340,24 +340,41 @@ Caveat: two unrelated homes can sell for the same round price on the same day in
 
 ## 8b. Bulk-sale diagnostics
 
+Round price: second-hand = multiple of €1,000; new (recorded without VAT) = price × 1.135 within €1 of a multiple of €1,000. The factor is applied to every new dwelling, including those flagged VAT Exclusive = No and apartments sold from 8 October 2025, when their VAT rate fell to 9%.
+
+### Round prices by dwelling status (all rows)
+| status | rows | multiple of €1,000 as recorded % | round price % |
+|---|---|---|---|
+| second-hand | 673,095 | 88.2 | 88.2 |
+| new | 147,789 | 15.3 | 53.1 |
+
 ### By group size
-| group size | groups | rows | new dwelling % | price multiple of €1,000 % | NFMP % |
+| group size | groups | rows | new dwelling % | round price % | NFMP % |
 |---|---|---|---|---|---|
-| 2 | 32,972 | 65,944 | 14.0 | 86.1 | 6.0 |
-| 3-5 | 6,990 | 24,086 | 28.9 | 67.7 | 11.9 |
-| 6-10 | 1,426 | 10,614 | 51.6 | 34.7 | 15.9 |
-| 11-50 | 579 | 10,216 | 53.1 | 23.9 | 11.0 |
-| >50 | 23 | 2,031 | 42.0 | 22.5 | 9.9 |
+| 2 | 32,972 | 65,944 | 14.0 | 89.4 | 6.0 |
+| 3-5 | 6,990 | 24,086 | 28.9 | 68.6 | 11.9 |
+| 6-10 | 1,426 | 10,614 | 51.6 | 34.5 | 15.9 |
+| 11-50 | 579 | 10,216 | 53.1 | 25.7 | 11.0 |
+| >50 | 23 | 2,031 | 42.0 | 12.4 | 9.9 |
 
 Descriptions not mapped to new / second-hand: 0 rows.
 
 ### Control: same county and price
-Pairs of rows with different normalised addresses, exact duplicates removed. A single transaction cannot span two dates, so pairs 7 days apart (same weekday) are coincidences.
+Pairs of rows with different normalised addresses, exact duplicates removed. A single transaction cannot span two dates, so pairs 7 days apart (same weekday) are coincidences. By chance alone, same-day pairs should number about **half** the 7-day pairs, not the same: n sales on one day give n(n−1)/2 pairs, n sales on each of two days give n². Large groups dominate these totals.
 
 | dates | pairs |
 |---|---|
 | same day | 291,184 |
 | exactly 7 days apart | 74,414 |
+
+### Control restricted to exactly 2 rows
+Same day: county, price and date with exactly 2 rows. 7 days apart: one row on a date and one 7 days later, each the only row of its county, price and date. Different addresses, exact duplicates removed; mixed = one price round and the other not. The chance reference assumes independent sales at the same rate on both dates, so it is approximate: daily volume varies, which raises same-day pairs, so the reference is likely too low and the ratio too high.
+
+| price class | same day | 7 days apart | chance reference (7 days / 2) | same day / reference |
+|---|---|---|---|---|
+| round | 28,915 | 36,024 | 18,012 | 1.6 |
+| not round | 2,898 | 592 | 296 | 9.8 |
+| mixed | 1,222 | 1,732 | 866 | 1.4 |
 
 ### Sensitivity of annual median price (€) to the bulk rule
 Rows excluded in all three columns: exact duplicates (R3), NFMP (R4) and price < €25,000 (R6c). Bulk groups are those of section 8. Max diff % = highest of the three medians over the lowest, minus 1.

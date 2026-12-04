@@ -13,9 +13,11 @@ Sources
        HPM05  Household market purchases by RPPI region (incl. Dublin LAs),
               house vs apartment, new vs existing
 
-Every file is checked; the script exits with status 1 if any file is missing,
-empty, truncated or structurally invalid. The manifest records URL, size,
-sha256, UTC download time and the checks that were run.
+Every file is downloaded into a staging folder and checked there. Only if all
+of them pass do they replace the previous files and data/manifest.json. If any
+is missing, empty, truncated or structurally invalid, nothing is replaced, the
+errors go to data/manifest.failed.json and the script exits with status 1.
+The manifest records URL, size, sha256, UTC download time and the checks run.
 
 Usage
   python script/download_data.py                 # download everything
@@ -31,6 +33,7 @@ import datetime as dt
 import hashlib
 import io
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -237,11 +240,13 @@ def validate_jsonstat(path: Path) -> dict:
 
 # --------------------------------------------------------------------------
 
-def entry(source: str, url: str | None, path: Path, checks: dict, http: dict | None) -> dict:
+def entry(source: str, url: str | None, path: Path, checks: dict, http: dict | None,
+          final: Path | None = None) -> dict:
+    """Describe the file at `path`; `final` is where it will live if it is still staged."""
     return {
         "source": source,
         "url": url,
-        "path": path.relative_to(ROOT).as_posix(),
+        "path": (final or path).relative_to(ROOT).as_posix(),
         "bytes": path.stat().st_size,
         "sha256": sha256_of(path),
         "downloaded_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
@@ -267,31 +272,45 @@ def verify_only() -> int:
     return 0 if ok else 1
 
 
-def main() -> int:
+def main(argv: list[str] | None = None, today: dt.date | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--ppr-file", type=Path, help="use a PPR-ALL.zip downloaded by hand")
     ap.add_argument("--verify-only", action="store_true")
     ap.add_argument("--skip-cso", action="store_true")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     if args.verify_only:
         return verify_only()
 
-    today = dt.date.today()
+    today = today or dt.date.today()
+    RAW_DIR.mkdir(parents=True, exist_ok=True)
+    REF_DIR.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=".staging-", dir=RAW_DIR))
+    try:
+        return download_all(args, today, staging)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+
+
+def download_all(args: argparse.Namespace, today: dt.date, staging: Path) -> int:
     files, errors = [], []
+    pending: list[tuple[Path, Path]] = []  # (staged, final)
 
     # PPR
-    zip_path = RAW_DIR / "PPR-ALL.zip"
+    zip_path, final_zip = staging / "PPR-ALL.zip", RAW_DIR / "PPR-ALL.zip"
     try:
         if args.ppr_file:
             shutil.copyfile(args.ppr_file, zip_path)
             http, url = None, f"manual download of {PPR_URL}"
         else:
-            print(f"Downloading PPR -> {zip_path}")
+            print(f"Downloading PPR -> {final_zip}")
             http, url = fetch(PPR_URL, zip_path), PPR_URL
-        checks = validate_ppr_zip(zip_path, RAW_DIR, today)
-        files.append(entry("PPR", url, zip_path, checks, http))
-        csv_path = ROOT / checks["extracted_csv"]
-        files.append(entry("PPR", None, csv_path, {"extracted_from": zip_path.name}, None))
+        checks = validate_ppr_zip(zip_path, staging, today)
+        csv_path = staging / Path(checks["zip_member"]).name
+        final_csv = RAW_DIR / csv_path.name
+        checks["extracted_csv"] = final_csv.relative_to(ROOT).as_posix()
+        files.append(entry("PPR", url, zip_path, checks, http, final_zip))
+        files.append(entry("PPR", None, csv_path, {"extracted_from": final_zip.name}, None, final_csv))
+        pending += [(zip_path, final_zip), (csv_path, final_csv)]
         print(f"[OK]   PPR: {checks['rows']:,} rows, {checks['min_sale_date']} .. "
               f"{checks['max_sale_date']}, encoding {checks['encoding']}")
     except Exception as e:  # noqa: BLE001 - report every failure, then exit 1
@@ -301,13 +320,14 @@ def main() -> int:
     # CSO
     if not args.skip_cso:
         for t in CSO_TABLES:
-            p = REF_DIR / f"{t}.json"
+            p, final = staging / f"{t}.json", REF_DIR / f"{t}.json"
             url = CSO_URL.format(table=t)
             try:
-                print(f"Downloading CSO {t} -> {p}")
+                print(f"Downloading CSO {t} -> {final}")
                 http = fetch(url, p)
                 checks = validate_jsonstat(p)
-                files.append(entry(f"CSO {t}", url, p, checks, http))
+                files.append(entry(f"CSO {t}", url, p, checks, http, final))
+                pending.append((p, final))
                 lp = checks["last_period"]
                 print(f"[OK]   {t}: {checks['non_null']:,} values, last period "
                       f"{lp['label'] if lp else '?'}, updated {checks['updated']}")
@@ -321,11 +341,18 @@ def main() -> int:
         "files": files,
         "errors": errors,
     }
-    MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"Manifest -> {MANIFEST.relative_to(ROOT)}")
+    failed = MANIFEST.with_name("manifest.failed.json")
     if errors:
-        print(f"{len(errors)} source(s) failed; see above.")
+        manifest["note"] = "Nothing was replaced: the files listed here were checked and then discarded."
+        failed.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+        print(f"{len(errors)} source(s) failed; see above. Previous files and manifest kept; "
+              f"details in {failed.relative_to(ROOT)}")
         return 1
+    for staged, final in pending:
+        os.replace(staged, final)
+    MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+    failed.unlink(missing_ok=True)
+    print(f"Manifest -> {MANIFEST.relative_to(ROOT)}")
     return 0
 
 

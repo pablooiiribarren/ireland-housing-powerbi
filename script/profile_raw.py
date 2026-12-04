@@ -41,6 +41,14 @@ def section(title: str, body: str) -> str:
     return f"\n## {title}\n\n{body}\n"
 
 
+def vat_aware_round(price: pd.Series, status: pd.Series) -> pd.Series:
+    """Second-hand: multiple of 1,000. New (recorded without VAT): price x 1.135
+    within 1 euro of a multiple of 1,000. Unmapped status counts as not round."""
+    off = (price * 1.135) % 1000
+    new_round = np.minimum(off, 1000 - off) <= 1 + 1e-6
+    return ((status == "second-hand") & (price % 1000 == 0)) | ((status == "new") & new_round)
+
+
 def bulk_diagnostics(df: pd.DataFrame, bulk: pd.DataFrame, exact_excess: pd.Series) -> tuple[str, dict]:
     """Section 8b: what bulk candidates look like, a chance control and median sensitivity."""
     S: dict = {}
@@ -51,6 +59,7 @@ def bulk_diagnostics(df: pd.DataFrame, bulk: pd.DataFrame, exact_excess: pd.Seri
     labels = ["2", "3-5", "6-10", "11-50", ">50"]
     bins = pd.Series(pd.cut(size, [1, 2, 5, 10, 50, np.inf], labels=labels), index=df.index)
     status = dwelling_status(df["description"])
+    is_round = vat_aware_round(df["price"], status)
     S["by_size"], table = {}, []
     for lab in labels:
         sel = bins == lab
@@ -59,14 +68,24 @@ def bulk_diagnostics(df: pd.DataFrame, bulk: pd.DataFrame, exact_excess: pd.Seri
             continue
         groups = int((pd.cut(bulk["rows"], [1, 2, 5, 10, 50, np.inf], labels=labels) == lab).sum())
         share = {"new_pct": pct((status[sel] == "new").sum(), rows),
-                 "round_1000_pct": pct((df.loc[sel, "price"] % 1000 == 0).sum(), rows),
+                 "round_pct": pct(is_round[sel].sum(), rows),
                  "nfmp_pct": pct(df.loc[sel, "nfmp"].fillna(False).sum(), rows)}
         S["by_size"][lab] = {"groups": groups, "rows": rows, **{k: round(float(v), 2) for k, v in share.items()}}
         table.append({"group size": lab, "groups": f"{groups:,}", "rows": f"{rows:,}",
                       "new dwelling %": f"{share['new_pct']:.1f}",
-                      "price multiple of €1,000 %": f"{share['round_1000_pct']:.1f}",
+                      "round price %": f"{share['round_pct']:.1f}",
                       "NFMP %": f"{share['nfmp_pct']:.1f}"})
     unmapped = int(status.isna().sum())
+
+    S["round_by_status"], status_table = {}, []
+    for st in ("second-hand", "new"):
+        sel = status == st
+        rows = int(sel.sum())
+        naive, aware = pct((df.loc[sel, "price"] % 1000 == 0).sum(), rows), pct(is_round[sel].sum(), rows)
+        S["round_by_status"][st] = {"rows": rows, "multiple_1000_pct": round(float(naive), 2),
+                                    "round_pct": round(float(aware), 2)}
+        status_table.append({"status": st, "rows": f"{rows:,}", "multiple of €1,000 as recorded %": f"{naive:.1f}",
+                             "round price %": f"{aware:.1f}"})
 
     # Control: pairs with same county and price, same day vs exactly 7 days apart.
     # Pairs of rows with different normalised addresses, exact duplicates removed.
@@ -86,6 +105,25 @@ def bulk_diagnostics(df: pd.DataFrame, bulk: pd.DataFrame, exact_excess: pd.Seri
     S["control"] = {"same_day_pairs": same_day(cell) - same_day(cell_a),
                     "seven_day_pairs": week_apart(cell) - week_apart(cell_a)}
 
+    # Control restricted to exactly 2 rows: both on one day, or one on each of two days 7 days apart
+    v = u.assign(is_round=is_round[u.index].astype(int))
+    g = v.groupby(["county", "price", "sale_date"]).agg(
+        n=("row_id", "size"), addrs=("addr_norm", "nunique"), addr=("addr_norm", "first"),
+        rounds=("is_round", "sum")).reset_index()
+    two = g[(g["n"] == 2) & (g["addrs"] == 2)]
+    one = g[g["n"] == 1]
+    later = one.assign(sale_date=one["sale_date"] - pd.Timedelta(days=7))
+    week = one.merge(later, on=["county", "price", "sale_date"], suffixes=("", "_later"))
+    week = week[week["addr"] != week["addr_later"]]
+    week_rounds = week["rounds"] + week["rounds_later"]
+    S["pairs_of_2"], pair_table = {}, []
+    for label, k in [("round", 2), ("not round", 0), ("mixed", 1)]:
+        same, apart = int((two["rounds"] == k).sum()), int((week_rounds == k).sum())
+        S["pairs_of_2"][label] = {"same_day": same, "seven_days": apart}
+        pair_table.append({"price class": label, "same day": f"{same:,}", "7 days apart": f"{apart:,}",
+                           "chance reference (7 days / 2)": f"{apart / 2:,.0f}",
+                           "same day / reference": f"{same / (apart / 2):.1f}" if apart else ""})
+
     # Sensitivity of annual medians to the bulk rule, after R3, R4 and R6c
     idx = pd.MultiIndex.from_frame(df[keys])
     keep = (~exact_excess & ~df["nfmp"].fillna(False).astype(bool) & ~(df["price"] < 25_000)
@@ -94,14 +132,28 @@ def bulk_diagnostics(df: pd.DataFrame, bulk: pd.DataFrame, exact_excess: pd.Seri
                 "R5b": keep & ~idx.isin(bulk[bulk["rows"] >= 3].index),
                 "R5": keep & ~idx.isin(bulk.index)}
     S["sensitivity"] = {}
-    body = ["### By group size", md_table(pd.DataFrame(table), index=False) if table else "No candidate groups.",
+    body = ["Round price: second-hand = multiple of €1,000; new (recorded without VAT) = price × 1.135 within "
+            "€1 of a multiple of €1,000. The factor is applied to every new dwelling, including those flagged "
+            "VAT Exclusive = No and apartments sold from 8 October 2025, when their VAT rate fell to 9%.",
+            "\n### Round prices by dwelling status (all rows)", md_table(pd.DataFrame(status_table), index=False),
+            "\n### By group size", md_table(pd.DataFrame(table), index=False) if table else "No candidate groups.",
             f"\nDescriptions not mapped to new / second-hand: {unmapped:,} rows.",
             "\n### Control: same county and price",
             "Pairs of rows with different normalised addresses, exact duplicates removed. A single "
-            "transaction cannot span two dates, so pairs 7 days apart (same weekday) are coincidences.", "",
+            "transaction cannot span two dates, so pairs 7 days apart (same weekday) are coincidences. "
+            "By chance alone, same-day pairs should number about **half** the 7-day pairs, not the same: "
+            "n sales on one day give n(n−1)/2 pairs, n sales on each of two days give n². Large groups "
+            "dominate these totals.", "",
             md_table(pd.DataFrame({"dates": ["same day", "exactly 7 days apart"],
                                    "pairs": [f"{S['control']['same_day_pairs']:,}",
                                              f"{S['control']['seven_day_pairs']:,}"]}), index=False),
+            "\n### Control restricted to exactly 2 rows",
+            "Same day: county, price and date with exactly 2 rows. 7 days apart: one row on a date and one "
+            "7 days later, each the only row of its county, price and date. Different addresses, exact "
+            "duplicates removed; mixed = one price round and the other not. The chance reference assumes "
+            "independent sales at the same rate on both dates, so it is approximate: daily volume varies, which "
+            "raises same-day pairs, so the reference is likely too low and the ratio too high.", "",
+            md_table(pd.DataFrame(pair_table), index=False),
             "\n### Sensitivity of annual median price (€) to the bulk rule",
             "Rows excluded in all three columns: exact duplicates (R3), NFMP (R4) and price < €25,000 (R6c). "
             "Bulk groups are those of section 8. Max diff % = highest of the three medians over the lowest, minus 1."]

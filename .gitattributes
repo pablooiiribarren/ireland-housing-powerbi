@@ -1,0 +1,2 @@
+# Versioned CSO tables: keep the exact bytes, so they match the sha256 in data/manifest.json
+data/ref/*.json -text

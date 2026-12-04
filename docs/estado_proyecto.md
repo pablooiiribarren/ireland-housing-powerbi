@@ -1,6 +1,6 @@
 # Estado del proyecto — Power BI · Vivienda en Irlanda
 
-Última actualización: 2026-12-04 (fase 0: descarga, perfilado y contraste ejecutados con datos reales; **decisiones de §9 pendientes**).
+Última actualización: 2026-12-04 (fase 0 cerrada: datos reales perfilados y contrastados; decisiones de §9 tomadas).
 
 ## 0. Resumen de la fase 0
 
@@ -8,9 +8,9 @@
 |---|---|
 | 1. Fuentes: URL, licencia, frecuencia, tablas CSO | Hecho (verificado en web el 03/12/2026; definiciones de la CSO leídas el 04/12/2026). Ver §1. |
 | 2. `script/download_data.py` | Ejecutado contra las fuentes reales el 04/12/2026 sin errores. |
-| 3. `script/profile_raw.py` → `docs/profiling.md` | Generado con los datos reales, incluida la §8b (diagnóstico de bloques). |
-| 4. Contraste con cifras oficiales → `docs/contrast.md` | Generado (bloques A–D). Resultados en §8. |
-| 5. Propuesta (preguntas, modelo, reglas, medida) | Redactada en §4–§7, con recuentos reales en §6. **Sin aprobar.** |
+| 3. `script/profile_raw.py` → `docs/profiling.md` | Generado con los datos reales, incluida la §8b (diagnóstico de bloques). Su §10 aún aplica la secuencia propuesta (R5, R6), no la aprobada (§6). |
+| 4. Contraste con cifras oficiales → `docs/contrast.md` | Generado (bloques A–E). Resultados en §8. |
+| 5. Pregunta, modelo, reglas y medida | §4–§7 reescritas según las decisiones del 04/12/2026 (§9). |
 
 La fase 0 empezó en un entorno en la nube sin acceso a las fuentes; la descarga y el perfilado se hicieron en el PC. Orden, con el intérprete de `.venv` (`py -3.11 -m venv .venv`):
 
@@ -23,6 +23,8 @@ python script/contrast_official.py      # -> docs/contrast.md
 ```
 
 En este PC, Avast intercepta el TLS y `pip` necesita `--use-feature=truststore` (usa el almacén de certificados de Windows; la verificación sigue activa).
+
+`download_data.py` descarga a una carpeta temporal y solo sustituye los ficheros y el manifiesto si todas las fuentes pasan las comprobaciones; si no, deja todo como estaba y escribe `data/manifest.failed.json`.
 
 Si la web del PPR devuelve una página HTML en vez del zip (tiene un aviso que hay que aceptar), el script falla con un mensaje claro: descargar `PPR-ALL.zip` a mano y ejecutar `python script/download_data.py --ppr-file <ruta>`.
 
@@ -82,10 +84,12 @@ Metodología del RPPI (notas de la CSO):
 - **Varias viviendas en una declaración:** cada una cuenta como unidad, al precio medio del lote; el volumen son viviendas, no transacciones.
 - **Escrituras (Executions):** las cifras se dan por definitivas 12 meses después de la escritura; las declaraciones posteriores se ignoran.
 
+**En git (decisión 6):** `HPM09.json`, `HPQ01.json` y `HPA02.json` en `data/ref/` (CC BY 4.0: hay que atribuir a la CSO en el README). HPM02 y HPM05 solo constan en el manifiesto. `.gitattributes` evita que git cambie sus bytes.
+
 **Recomendación:** HPM09 como índice de contraste (mensual, Dublín y regiones, casas/pisos) y HPQ01 solo para nueva/existente a nivel nacional. HPM02/HPA02 para contrastar recuentos y medianas: el PPR no tiene tipo de comprador, así que la comparación correcta es contra "All Buyer Types" y fechas de escritura ("Executions").
 
-## 2. Pregunta de negocio (borrador, sin decidir)
-Ver propuesta en §4. El borrador original sigue siendo la base: "¿Cuánto y dónde ha subido el precio de la vivienda en Irlanda desde 2010, con foco en Dublín? ¿Qué parte de lo que muestran las medianas es subida real de precios y qué parte es efecto de qué se vende?"
+## 2. Pregunta de negocio
+Decidida el 04/12/2026: P1 por condado (§4 y §9). El borrador original fue la base: "¿Cuánto y dónde ha subido el precio de la vivienda en Irlanda desde 2010, con foco en Dublín? ¿Qué parte de lo que muestran las medianas es subida real de precios y qué parte es efecto de qué se vende?"
 
 ## 3. Hallazgos sobre los datos que condicionan el diseño (documentación y perfilado del 04/12/2026)
 
@@ -96,45 +100,44 @@ Ver propuesta en §4. El borrador original sigue siendo la base: "¿Cuánto y d�
 5. Ventas en bloque: según la PSRA el registro puede repetir el precio total en varias direcciones; hay que detectarlas y excluirlas de las medidas de precio.
 6. Direcciones en texto libre, sin normalizar: limitan el nivel geográfico por debajo del condado y el emparejamiento de ventas repetidas. profile_raw.py usa una normalización simple (mayúsculas, sin puntuación) solo para detectar duplicados y bloques.
 7. **Property Size Description no es utilizable:** rellena en el 12,4–25,3 % de las filas en 2010–2018, 0,2 % en 2019 y prácticamente nada desde 2020. Además tiene dos etiquetas parecidas ("greater than 125" y "greater than or equal to 125").
-8. **No hay columna Postal Code, solo Eircode:** 0,0–0,8 % de cobertura en 2010–2020 (0,1 % en 2015), 51,4 % en 2021 y 74–77 % en 2022–2026. Con esa columna no se pueden construir distritos de Dublín con base 2015. Afecta a lo previsto en §4, §5 y §7; la decisión está en §9.
+8. **No hay columna Postal Code, solo Eircode:** 0,0–0,8 % de cobertura en 2010–2020 (0,1 % en 2015), 51,4 % en 2021 y 74–77 % en 2022–2026. Con esa columna no se pueden construir distritos de Dublín con base 2015: la geografía es el condado (§9, decisión 5).
 9. **2.399 viviendas nuevas figuran con VAT Exclusive = No** (frente a 145.386 con Yes): "vivienda nueva = precio sin IVA" no se cumple siempre.
 10. **Etiquetas en irlandés** en Description of Property: `Teach/Árasán Cónaithe Atháimhe` (45, segunda mano), `Teach/Árasán Cónaithe Nua` (3, nueva) y `Teach/?ras?n C?naithe Nua` (1, nueva, con la codificación dañada: trae "?" en lugar de las vocales acentuadas). La correspondencia explícita está en `script/common.py` (`DWELLING_STATUS`); un valor no previsto queda sin clasificar. Property Size Description también tiene variantes en irlandés (3 filas).
+11. **El redondeo de los precios depende del IVA.** En segunda mano el 88,2 % de los precios son múltiplos de 1.000 €. En vivienda nueva solo el 15,3 % tal como figuran, pero el 53,1 % cumple que precio × 1,135 está a ≤ 1 € de un múltiplo de 1.000 € (`profiling.md` §8b). **Inferido:** muchos precios nuevos son un precio redondo con IVA registrado sin él. Para detectar "precios redondos" hay que tratar los dos estados por separado.
+12. **En algunos años la mediana de la CSO en vivienda nueva coincide con la del PPR × 1,135** (`contrast.md` D): nacional 2011 (181.312 y 181.312 €), 2019 (339.990 y 340.001 €) y 2022 (379.999 y 380.000 €); Dublín 2010 (247.663 en ambos), 2011 (209.975 y 209.987 €) y 2012 (203.000 en ambos). No ocurre todos los años (Dublín 2023: +10,8 %).
 
-## 4. Propuesta de preguntas de negocio
+## 4. Pregunta de negocio (aprobada el 04/12/2026)
 
-**P1 (recomendada como principal).** *¿Cuánto ha subido el precio de la vivienda en Dublín frente al resto de Irlanda desde 2015 y qué parte de la subida de la mediana se debe a qué se vende y dónde?*
-- Se podrá afirmar: evolución de la mediana de las ventas registradas (con las reglas de §6) por área y año; evolución del RPPI oficial; cuánto cambia la mediana al fijar la mezcla de estratos observables (condado × nueva/segunda mano, y distrito postal en Dublín si la cobertura lo permite).
-- No se podrá afirmar: que la diferencia restante con el RPPI sea "efecto composición" (también influyen superficie, tipo, BER, comprador y método hedónico, que el PPR no tiene); causas (salarios, oferta, tipos); precio por m².
-- Por qué 2015 y no 2010: es la base del RPPI, y en los primeros años hay pocas ventas (la CSO cifra 14.830 compras de mercado de hogares en 2010); 2010 puede mostrarse como contexto.
+**P1, por condado:** *¿Cuánto ha subido el precio de la vivienda en Dublín frente al resto de Irlanda desde 2015 y qué parte de la subida de la mediana se debe a qué se vende y dónde?*
 
-**P2.** *¿Dónde (condados y distritos postales de Dublín) ha subido más el precio entre 2015 y el último año completo?*
-- Se podrá afirmar: rankings de variación de la mediana con tamaño de muestra y un intervalo (p. ej. bootstrap); solo diferencias cuyos intervalos no se solapen.
-- No se podrá afirmar: rankings en condados pequeños con pocas ventas; distritos fuera de Dublín (el código postal solo existe en Dublín, a confirmar en el perfilado).
+- **Alcance:** años completos 2015–2025, base 2015. 2026 queda fuera de las comparaciones anuales. Geografía: condado (Dublín es un solo condado).
+- **Se podrá afirmar:** evolución de la mediana de las ventas incluidas (reglas de §6) en Dublín, en el resto del país y por condado; evolución del RPPI oficial (series de Dublín y nacional sin Dublín); cuánto cambia la mediana al fijar la mezcla de condado × nueva/segunda mano.
+- **No se podrá afirmar:** que la diferencia restante con el RPPI sea "efecto composición" (también influyen superficie, tipo, BER, comprador y método hedónico, que el PPR no tiene); causas (salarios, oferta, tipos de interés); precio por m²; nada por debajo del condado.
+- **Límite para la parte de Dublín:** con un solo condado, el índice estratificado de Dublín solo fija la mezcla nueva/segunda mano. Los cambios de zona o de tipo de vivienda dentro de Dublín quedan sin corregir.
+- Por qué 2015: es la base del RPPI, y en los primeros años hay pocas ventas.
 
-**P3.** *¿Cómo ha cambiado el peso de la vivienda nueva y su diferencia de precio con la de segunda mano?*
-- Se podrá afirmar: cuota de vivienda nueva en el registro por año y área; diferencia de medianas nueva vs. segunda mano **sin IVA**, contrastada con HPQ01 a nivel nacional.
-- No se podrá afirmar: "prima de vivienda nueva" con IVA ni ajustada por tamaño o tipo.
+P2 (dónde ha subido más, con distritos de Dublín) y P3 (peso y precio de la vivienda nueva) no se eligieron.
 
-P1 encaja mejor con el objetivo (una pregunta concreta, contraste oficial claro y un hallazgo explicable). P2 y P3 pueden ser páginas de apoyo.
-
-## 5. Propuesta de modelo en estrella
+## 5. Modelo en estrella (a construir en la fase 1)
 
 | Tabla | Tipo | Granularidad | Contenido |
 |---|---|---|---|
-| `fact_sale` | Hechos | Una fila por registro del PPR tras R1–R3 | `price_eur`, claves de fecha / geografía / inmueble, `is_nfmp`, `is_vat_exclusive`, `is_bulk_candidate`, `include_in_price` (bool), `exclusion_reason` |
+| `fact_sale` | Hechos | Una fila por registro del PPR tras R1–R3 | `price_eur`, claves de fecha / condado / inmueble, `is_nfmp`, `is_vat_exclusive`, `is_bulk_r5b`, `is_bulk_r5`, `is_below_25k`, `include_in_price` (regla principal), `exclusion_reason` |
 | `fact_rppi` | Hechos | Mes × serie RPPI (HPM09) | `index_value` (2015=100) |
-| `fact_cso_transactions` (opcional) | Hechos | Año × condado × estado (HPA02, filtrado a Executions / All Buyer Types) | volumen, mediana — solo para la página de contraste |
-| `dim_date` | Dimensión | Día | año, trimestre, mes, inicio de mes, `is_complete_month` (desfase de presentación) |
-| `dim_geography` | Dimensión | Condado × distrito postal (distrito solo en Dublín; "n/a" fuera) | condado, `is_dublin`, región RPPI (correspondencia de HPM05), distrito |
-| `dim_property` | Dimensión | Estado × banda de tamaño | nueva / segunda mano (unificando inglés e irlandés), banda de tamaño (escasa) |
-| `dim_rppi_series` | Dimensión | Serie RPPI | ámbito (Nacional / Dublín / región), tipo (todas / casas / pisos) |
+| `fact_cso_transactions` (opcional) | Hechos | Año × condado × estado (HPA02, Executions / All Buyer Types) | volumen, mediana: solo para la página de contraste |
+| `dim_date` | Dimensión | Día | año, trimestre, mes, inicio de mes, `is_annual_comparison_year` (2015–2025), `is_complete_month` |
+| `dim_geography` | Dimensión | Condado (26) | condado, `is_dublin`, área (Dublín / resto de Irlanda), región RPPI (**supuesto** a verificar en la fase 1 con HPM05) |
+| `dim_property` | Dimensión | Estado | nueva / segunda mano (correspondencia explícita, inglés e irlandés) |
+| `dim_rppi_series` | Dimensión | Serie RPPI | ámbito (Nacional / Dublín / sin Dublín / región), tipo (todas / casas / pisos) |
 
 Decisiones de diseño y por qué:
-- Las filas excluidas de las medidas de precio **se quedan** en `fact_sale` con su motivo: los recuentos siguen cuadrando con el registro y la exclusión es auditable. Las medidas de precio filtran por `include_in_price`.
-- `fact_rppi` va aparte porque tiene otra granularidad (mes × serie). Se relaciona con `dim_date` (por inicio de mes) y con `dim_rppi_series`; la comparación con el PPR se hace en medidas DAX, sin relación muchos-a-muchos.
+- Sin código postal ni banda de tamaño: ninguno de los dos tiene cobertura utilizable (§3).
+- Los estratos (condado × nueva/segunda mano) no son una tabla: salen de cruzar `dim_geography` y `dim_property`.
+- Las filas excluidas de las medidas de precio **se quedan** en `fact_sale` con su motivo: los recuentos siguen cuadrando con el registro y la exclusión es auditable. Las dos marcas de bloque permiten publicar la sensibilidad (sin regla / R5b / R5).
+- `fact_rppi` va aparte porque tiene otra granularidad. Se relaciona con `dim_date` (por inicio de mes) y con `dim_rppi_series`; la comparación con el PPR se hace en medidas DAX, sin relación muchos-a-muchos.
 - La correspondencia condado → región RPPI está en `dim_geography`, no en los hechos.
 
-## 6. Reglas de limpieza y exclusión (propuesta; sin aprobar)
+## 6. Reglas de limpieza y exclusión
 
 Los recuentos de cada regla los calcula `profile_raw.py` (sección 10 de `docs/profiling.md`): por separado y aplicadas en orden R1–R6. Datos descargados el 04/12/2026: 820.884 filas.
 
@@ -144,38 +147,46 @@ Los recuentos de cada regla los calcula `profile_raw.py` (sección 10 de `docs/p
 | R2 | Fecha anterior a 2010 o posterior a la descarga | Eliminar | 0 | 0 |
 | R3 | Duplicado exacto (todas las columnas brutas iguales) | Dejar uno | 1.093 | 1.093 |
 | R4 | Not Full Market Price = Yes | Fuera de medidas de precio; dentro de recuentos | 41.759 | 41.519 |
-| R5 | Posible venta en bloque: misma fecha, precio y condado con ≥2 direcciones distintas (variante R5b: ≥3) | Fuera de medidas de precio. Elegir R5 o R5b tras revisar el perfilado (en Dublín dos ventas al mismo precio redondo el mismo día pueden ser casualidad) | R5: 112.891; R5b: 46.947 | R5: 102.744 (R5b no se aplica en la secuencia) |
-| R6 | Precio < 10.000 € (variantes: R6c < 25.000 €, mínimo de venta de mercado de la CSO; R6b < 30.000 €) | Fuera de medidas de precio; umbral final tras ver la cola baja | < 10.000 €: 1.105; < 25.000 €: 8.323; < 30.000 €: 11.986 | < 10.000 €: 422 (las variantes no se aplican) |
+| R5 | Posible venta en bloque: misma fecha, precio y condado con ≥2 direcciones distintas (variante R5b: ≥3) | **Aprobada: R5b es la regla principal** (grupos de 3 o más filas con ≥2 direcciones). Sin regla y R5, como sensibilidad en la página de metodología | R5: 112.891; R5b: 46.947 | R5: 102.744 (R5b no se aplica en la secuencia) |
+| R6 | Precio < 10.000 € (variantes: R6c < 25.000 €, mínimo de venta de mercado de la CSO; R6b < 30.000 €) | **Aprobada: R6c, < 25.000 €**, fuera de medidas de precio. R6 y R6b, descartadas | < 10.000 €: 1.105; < 25.000 €: 8.323; < 30.000 €: 11.986 | < 10.000 €: 422 (las variantes no se aplican) |
 | R7 | Precio > 5 M€ | Revisar, no excluir por defecto (la mediana es robusta); excluir solo si es bloque | 1.078 | no se aplica; 981 de las filas restantes superan 5 M€ |
 | R8 | Ventas de los 2 últimos meses con datos | Fuera de gráficos de tendencia (incompletos) | 9.157 (ventas desde el 01/10/2026) | fuera de la secuencia |
 | R9 | Valores inesperados en Not Full Market Price / VAT Exclusive | Revisar antes de decidir | 0 | fuera de la secuencia |
 | — | Casi duplicados (misma dirección y precio a ≤30 días; misma dirección y fecha con precios distintos) | Revisión manual de una muestra; sin regla automática hasta verla | (§7 del perfilado) misma fecha, condado, precio y dirección normalizada con texto distinto: 228 filas, 123 sobrantes; misma dirección y precio a 1–30 días: 203 pares; misma dirección y fecha con precios distintos: 822 grupos | fuera de la secuencia |
 | — | Descripción en irlandés | Unificar con su equivalente en inglés (correspondencia explícita, valor a valor) | (§4 del perfilado) 49 filas en 3 variantes (45, 3 y 1) | fuera de la secuencia |
 
-Filas que quedan para las medidas de precio tras la secuencia R1–R6: **675.106** de 820.884. R7 se informa aparte y no se excluye.
+**Qué está aprobado:** las filas R5/R5b y R6 (decisiones 3 y 4 de §9). R1–R4, R7 y R8 siguen como propuesta: no figuran entre las decisiones tomadas, y los recuentos de abajo suponen R3 y R4.
 
-**Diagnóstico de bloques** (`profiling.md` §8b; sirve a la decisión 3 de §9, sin tomarla):
-- Parejas (grupos de 2): 14,0 % de vivienda nueva, 86,1 % de precios múltiplos de 1.000 €, 6,0 % NFMP. En las filas que no están en ningún grupo: 16,9 %, 75,8 % y 4,5 % (cálculo aparte). Los grupos de 6 o más tienen mucha más vivienda nueva (42–53 %) y menos precios redondos (22–35 %).
-- Control: 291.184 parejas de filas con mismo condado y precio el mismo día, frente a 74.414 a 7 días. Por tipo de precio (cálculo aparte): redondos, 103.909 frente a 69.820 (1,5 veces); no redondos, 187.275 frente a 4.594 (41 veces). **Inferido:** con precio redondo buena parte de las coincidencias del mismo día son casualidad; con precio no redondo casi ninguna. Los recuentos de parejas crecen con el cuadrado del tamaño del grupo, así que los grandes pesan mucho.
-- Sensibilidad de la mediana anual (sin R3, R4 ni R6c) a ninguno / R5b / R5: diferencia máxima **1,6 % nacional** y **9,8 % en Dublín** (2015, el año base propuesto: 275.000 / 295.000 / 302.000 €).
+**Secuencia con las reglas aprobadas** (R3 → R4 → R5b → R6c; R1 y R2 no quitan nada): salen 1.093, 41.519, 40.769 y 4.898 filas. Quedan **732.605** (todos los años), de ellas **560.790** en 2015–2025; 991 de las 732.605 superan 5 M€ (R7, no se excluyen). Calculado dos veces fuera del repo (pandas con el cargador común y solo biblioteca estándar). `profiling.md` §10 todavía muestra la secuencia propuesta antes (R5 y R6: 675.106).
+
+**Diagnóstico de bloques** (`profiling.md` §8b):
+- Parejas (grupos de 2): 14,0 % de vivienda nueva, 89,4 % de precios redondos (definición de §3.11), 6,0 % NFMP. En las filas fuera de cualquier grupo: 16,9 %, 83,4 % y 4,5 % (cálculo aparte).
+- **Corrección de una lectura anterior (04/12/2026):** se comparaban las parejas del mismo día con las de 7 días como si por azar fueran iguales ("1,5 veces" en precios redondos, "41 veces" en no redondos). Por azar se esperan la mitad del mismo día, así que aquellas cifras no medían el exceso sobre la casualidad.
+- Grupos de exactamente 2: mismo día / 7 días = 28.915 / 36.024 (redondos), 2.898 / 592 (no redondos), 1.222 / 1.732 (mixtos).
+- La referencia "7 días ÷ 2" se queda corta porque el volumen diario varía. Estimación mejor (cálculo aparte, una sola vía: barajar precios dentro de condado, mes y estado, sin las celdas de 3 o más): por azar saldrían unas 24.300 de las 28.915 parejas redondas (84 %), 1.160 de las 1.222 mixtas (95 %) y 570 de las 2.898 no redondas (20 %). Calibración sobre las parejas a 7 días (observado / simulado): 1,03, 1,01 y 0,77.
+- **Inferido:** las parejas redondas y mixtas son en su mayoría casualidad; las no redondas, en su mayoría no. Es coherente con dejar las parejas dentro (R5b).
+- Sensibilidad de la mediana anual (sin R3, R4 ni R6c) a ninguno / R5b / R5: diferencia máxima **1,6 % nacional** y **9,8 % en Dublín** (2015, año base: 275.000 / 295.000 / 302.000 €).
 
 ## 7. Cómo medir el precio
 
-1. **Mediana** de las ventas incluidas (no la media: la distribución tiene cola larga). Siempre con su n; ocultar celdas con n por debajo de un umbral a decidir (propuesta: 30).
-2. **Índice de mediana estratificada** (propio): mediana por estrato (condado × nueva/segunda mano; en Dublín, distrito postal si hay cobertura), agregada con pesos fijos del año base 2015 (volumen de ventas). Corrige la composición **solo en lo observable**.
-3. **Tres líneas en el mismo gráfico (2015=100):** mediana bruta, mediana estratificada y RPPI (HPM09).
-   - Bruta − estratificada = efecto de la mezcla observable (geografía y nueva/segunda mano). Se puede afirmar.
-   - Estratificada − RPPI = lo que queda: atributos no observados (superficie, tipo, BER), diferencias de ámbito (comprador, ventas no de mercado no marcadas) y de método. No se puede atribuir a una sola causa.
-4. Precios nominales sin IVA en vivienda nueva, tal como figuran en el registro (ver §3.3).
-5. Opción para más adelante: índice de ventas repetidas emparejando la misma dirección normalizada. Controla mejor la calidad, pero depende de la calidad del emparejamiento de direcciones en texto libre.
+1. **Mediana** de las ventas incluidas (R3, R4, R5b, R6c), no la media: la distribución tiene cola larga. Siempre con su n.
+2. **Índice de mediana estratificada** (propio): mediana por estrato **condado × nueva/segunda mano**, agregada con pesos fijos del año base 2015 (número de ventas incluidas). Anual, 2015–2025. Corrige la composición **solo en lo observable**. El resto de Irlanda tiene 50 estratos; Dublín, 2.
+   - **Aviso: habrá estratos con n pequeño.** Con las reglas aprobadas, 21 de los 572 estrato-año (26 condados × 2 × 11 años) tienen menos de 30 ventas, todos de vivienda nueva: Longford (9), Leitrim (5), Offaly (4) y Monaghan (3); el mínimo es 3 y uno cae en 2015, el año de los pesos. **A resolver en la fase 1** (umbral de n y qué hacer con esos estratos); el 30 es solo la propuesta inicial.
+3. **Tres líneas en el mismo gráfico (2015=100):** mediana bruta, mediana estratificada y RPPI (HPM09), para Dublín (serie "Dublin") y el resto (serie nacional sin Dublín).
+   - Bruta − estratificada = efecto de la mezcla observable (condado y nueva/segunda mano). Se puede afirmar.
+   - Estratificada − RPPI = lo que queda: atributos no observados (zona dentro del condado, superficie, tipo, BER), diferencias de ámbito (comprador, ventas no de mercado no marcadas) y de método. No se puede atribuir a una sola causa.
+4. Precios nominales tal como figuran en el registro (vivienda nueva sin IVA según la PSRA, con las excepciones de §3). La CSO publica con IVA: los niveles de vivienda nueva no son comparables directamente.
+5. La página de metodología publica la sensibilidad a la regla de bloques: sin regla, R5b (principal) y R5.
+6. Opción para más adelante: índice de ventas repetidas emparejando la misma dirección normalizada.
 
 ## 8. Contraste con cifras oficiales (método y resultados)
 
-`script/contrast_official.py` genera `docs/contrast.md` (datos del 04/12/2026; años completos 2010–2025):
+`script/contrast_official.py` genera `docs/contrast.md` (datos del 04/12/2026; años completos 2010–2025; un año cuenta como completo solo si se ejecuta después del 1 de abril del siguiente):
 - **A. Recuentos anuales** (nacional y por condado): filas del PPR frente a HPM02 *Volume of Sales*, *Executions*, *All Buyer Types*, todas las ventas y solo mercado. Se usa *Executions* porque Date of Sale es la fecha de escritura. Incluye las filas sin NFMP con precio < 25.000 €.
 - **B. Medianas anuales** (nacional y Dublín): PPR sin NFMP frente a HPA02 mercado, todos los compradores y solo hogares.
 - **C. Mediana bruta del PPR frente al RPPI** (2015=100), indicativo.
 - **D. Medianas por estado** (nueva / segunda mano) frente a HPA02; vivienda nueva también con PPR × 1,135 hasta 2024.
+- **E. Hueco de volumen de mercado** (CSO − PPR sin NFMP) frente a las compras de mercado de no hogares (HPM02, `Type of Buyer` = `Non-Household Buyer`) y a las filas del PPR > 5 M€.
 
 | Hipótesis | Resultado | Evidencia |
 |---|---|---|
@@ -184,20 +195,26 @@ Filas que quedan para las medidas de precio tras la secuencia R1–R6: **675.106
 | "Not Full Market Price" no coincide con "Non-Market" de la CSO | **Confirmada** (definición distinta y recuentos) | 2025: 3.253 filas NFMP frente a 11.372 ventas no de mercado en la CSO |
 | Las ventas < 25.000 € no marcadas explican que la ratio de mercado pase de más a menos del 100 % en 2019 | **Descartada como causa principal** (A) | Son 127–918 filas al año. Sin ellas la ratio sigue pasando de 99,4 % (2018) a 94,1 % (2019), y 2010–2017 sigue por encima del 100 % |
 | Los compradores no hogares explican la diferencia con "todos los compradores" | **Descartada** para esa comparación | El PPR y "All Buyer Types" los incluyen por igual. Solo sería relevante frente a la columna de hogares; no se ha probado por separado |
+| Las compras de muchas viviendas por no hogares (una fila en el PPR, muchas en la CSO) explican el cambio de signo de 2019 | **No se puede decidir** (E) | A favor: en 2019 los no hogares suben 3.488 y el hueco 3.220; las filas > 5 M€ pasan de 39 a 76; en 2020 bajan ambos. En contra: de 2010 a 2018 los no hogares pasan de 669 a 9.621 y el hueco sigue negativo (−87 a −1.996); las variaciones anuales solo van en el mismo sentido 9 de 15 veces. Son totales anuales con tendencia: no permiten enlazar compras con filas |
 | Bloques como una fila o varias | **No probada** | La CSO cuenta cada vivienda (§1.2); el PPR depende de lo declarado |
 | Transmisiones exentas ausentes, revisiones de la CSO, declaraciones modificadas, corte de 12 meses de la CSO | **No probadas** | Haría falta otra fuente o comparar descargas de fechas distintas |
 | Año en curso y últimos meses incompletos | **No probada** | Solo se comparan años completos |
 
-Sin explicar: el cambio de signo de 2019 (de 2018 a 2019 las ventas de mercado de la CSO crecen un 8,1 % y las filas del PPR sin NFMP un 2,1 %); que el total del PPR sea el 76,4–91,6 % de las escrituras de la CSO; las diferencias entre condados (72,4–95,2 % en 2025); el exceso del ajuste de IVA en Dublín. El bloque C es indicativo: la brecha con el RPPI no mide por sí sola el efecto composición.
+Indicio adicional sobre 2019 (cálculo aparte, una sola vía): la suma de precios del PPR sin NFMP supera todos los años el valor de mercado de la CSO (entre 0,2 % y 10,1 %), también después de que los recuentos se inviertan; es compatible con compras de varias viviendas registradas en una fila por el total, pero no lo demuestra.
 
-## 9. Decisiones pendientes (para Pablo)
-1. Pregunta principal: P1 (recomendada), P2 o P3.
-2. Año base: 2015 (recomendado, base del RPPI) o 2010.
-3. Regla de bloques: R5 (≥2 direcciones) o R5b (≥3), tras ver el perfilado.
-4. Umbral bajo de precio (R6): 10.000 € o 30.000 €, tras ver la cola baja.
-5. Nivel geográfico: condado + distritos de Dublín (si la cobertura del código postal lo permite).
-6. Datos de referencia de la CSO: ¿se versionan en git (CC BY 4.0 lo permite; HPM02 puede pesar decenas de MB) o solo el manifiesto? Ahora están en `.gitignore`.
-7. Reproducibilidad: el PPR cambia cada semana y el sha256 con él. ¿Se publica una copia del fichero usado (la reutilización está permitida citando a la PSRA) o solo el manifiesto con la fecha?
+Sin demostrar: la causa del cambio de signo de 2019 (de 2018 a 2019 las ventas de mercado de la CSO crecen un 8,1 % y las filas del PPR sin NFMP un 2,1 %); que el total del PPR sea el 76,4–91,6 % de las escrituras de la CSO; las diferencias entre condados (72,4–95,2 % en 2025); el exceso del ajuste de IVA en Dublín. El bloque C es indicativo: la brecha con el RPPI no mide por sí sola el efecto composición.
+
+## 9. Decisiones tomadas
+
+Aprobadas por Pablo el **2026-12-04**. Obligatorias; copiadas en `CLAUDE.md`, sección "Definiciones".
+
+1. **Pregunta principal:** P1, por condado.
+2. **Periodo:** base 2015; análisis anual 2015–2025. 2026 queda fuera de las comparaciones anuales.
+3. **Ventas en bloque:** R5b (≥3) como regla principal; la sensibilidad sin regla y con R5 se publica en la página de metodología.
+4. **Umbral bajo de precio:** R6c, se excluye < 25.000 €, el mínimo de una venta de mercado según la CSO (RPPI Technical Paper, tabla 2: https://www.cso.ie/en/media/csoie/methods/residentialpropertypriceindex/RPPI_Technical_Paper.pdf).
+5. **Geografía:** condado.
+6. **Datos de referencia:** se versionan HPM09, HPQ01 y HPA02 en `data/ref/`; HPM02 y HPM05 solo en el manifiesto.
+7. **Reproducibilidad:** el zip del PPR usado se adjuntará como asset de una Release al publicar (pendiente), citando a la PSRA según sus condiciones de reutilización.
 
 ## 10. Registro de validaciones
 
@@ -215,6 +232,12 @@ Sin explicar: el cambio de signo de 2019 (de 2018 a 2019 las ventas de mercado d
 | 2026-12-04 | Segunda descarga: sha256 frente al manifiesto anterior | zip `b6e16779f3d0…` si la PSRA no ha publicado otra versión | Idéntico, igual que el CSV y las 5 tablas CSO; `--verify-only` OK; sin "\" en las rutas. Las dos descargas son del mismo día (13 minutos) y de la misma publicación: no prueba la reproducibilidad entre semanas |
 | 2026-12-04 | Recuentos R1–R9 frente a la ejecución anterior | Sin cambios; la secuencia termina en R6 | Sin cambios (R6: 422 en orden); quedan 675.106 |
 | 2026-12-04 | Recálculo independiente (solo biblioteca estándar) de R6c, la secuencia, §8b, la columna < 25.000 € de A | Coinciden | Coinciden salvo dos porcentajes de §8b a 0,1 puntos, por un doble redondeo en el código nuevo; corregido y regenerado |
+| 2026-12-04 | Pruebas de los 5 fallos y de los diagnósticos 8b / E escritas antes del código (esperados a mano en `synthetic.py`; dos esperados de §8b cambian porque cambia la definición de "redondo") | Antes: fallan las nuevas. Después: todo en verde | Antes: 46/68. Después: 68/68 |
+| 2026-12-04 | Descarga con el flujo nuevo contra las fuentes reales, en una copia de los scripts fuera del repo | exit 0 y los mismos sha256 que el manifiesto | exit 0; 7 ficheros idénticos; sin restos temporales |
+| 2026-12-04 | Recálculo independiente de §8b (redondeo por estado y por tamaño, grupos de 2) y del bloque E | Coinciden | Coinciden |
+| 2026-12-04 | Etiquetas de `Type of Buyer` en HPM02; hogares + no hogares = todos (mercado, escrituras, 2010–2025) | Diferencia 0 | `Non-Household Buyer`; diferencia 0 todos los años |
+| 2026-12-04 | Recuentos con las reglas aprobadas, por dos vías | Coinciden | 732.605 filas; 560.790 en 2015–2025; 21 de 572 estratos con n < 30 |
+| 2026-12-04 | `.gitignore`: qué JSON de `data/ref/` entran | Solo HPM09, HPQ01 y HPA02 | Solo esos tres; HPM02, HPM05 y `data/raw/` ignorados |
 
 ## 11. Siguiente paso
-Decidir los puntos de §9 (con §6, §8 y `profiling.md` §8b a la vista) y escribirlos en CLAUDE.md, sección "Definiciones". Después, fase 1 (Power Query y modelo). Pendiente además: revisión manual de una muestra de casi duplicados (§6), `script/verify.py` y los README.
+Fase 1: Power Query y modelo según §5–§7. Antes: confirmar R3, R4, R7 y R8 (§6) y llevar la secuencia aprobada a `profile_raw.py` o a `script/verify.py` para que salga de un script del repo. En la fase 1: umbral de n y tratamiento de estratos pequeños (§7) y correspondencia condado → región RPPI. Pendiente además: revisión manual de una muestra de casi duplicados (§6), `script/verify.py`, los README (con la atribución a PSRA y CSO) y la Release con el zip.

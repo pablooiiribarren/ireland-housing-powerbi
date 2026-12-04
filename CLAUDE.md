@@ -26,7 +26,15 @@
 - Las afirmaciones del informe no pueden ir más allá de lo que permiten los datos: distinguir lo observado de lo inferido.
 
 ## Definiciones
-Pendientes de decidir en la fase 0 (ver `docs/estado_proyecto.md`, sección "Decisiones pendientes"). Cuando se aprueben, se escriben aquí y pasan a ser obligatorias.
+Aprobadas por Pablo el 2026-12-04. Son obligatorias (detalle en `docs/estado_proyecto.md`, §9).
+
+1. **Pregunta principal:** P1, por condado: cuánto ha subido el precio de la vivienda en Dublín frente al resto de Irlanda desde 2015 y qué parte de la subida de la mediana se debe a qué se vende y dónde.
+2. **Periodo:** base 2015; análisis anual 2015–2025. 2026 queda fuera de las comparaciones anuales.
+3. **Ventas en bloque:** regla principal R5b: se excluyen de las medidas de precio las ventas con la misma fecha, precio y condado en grupos de 3 o más filas con al menos 2 direcciones distintas. La sensibilidad sin regla y con R5 (grupos de 2 o más) se publica en la página de metodología.
+4. **Umbral bajo de precio:** R6c: se excluyen de las medidas de precio las ventas de menos de 25.000 €, mínimo de una venta de mercado según la CSO (RPPI Technical Paper, tabla 2: https://www.cso.ie/en/media/csoie/methods/residentialpropertypriceindex/RPPI_Technical_Paper.pdf).
+5. **Geografía:** condado.
+6. **Datos de referencia:** se versionan en git `data/ref/HPM09.json`, `HPQ01.json` y `HPA02.json`; HPM02 y HPM05 solo constan en el manifiesto.
+7. **Reproducibilidad:** al publicar, el zip del PPR usado se adjunta como asset de una Release.
 
 ## Publicación
 - Repositorio público; autoría de los commits con la dirección noreply de GitHub.
