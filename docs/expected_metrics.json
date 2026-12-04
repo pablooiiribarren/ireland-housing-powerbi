@@ -3,7 +3,8 @@
   "script": "script/verify.py expected",
   "inputs": {
    "data/raw/PPR-ALL.csv": "965fe29ddd7a4d86c16aa9cbf14f933250ac28146da33b6d3f187cd9531b4ca1",
-   "data/ref/HPM09.json": "d130557c03cf73fb0af48e69a5a64d8668d4e8c88491b96a43f9e46e75236dda"
+   "data/ref/HPM09.json": "d130557c03cf73fb0af48e69a5a64d8668d4e8c88491b96a43f9e46e75236dda",
+   "data/manifest.json": "c68d1efcdd1e688ad2930a4b81d6ff6211d8e75219dc1f4702f2d2eae1adfee7"
   },
   "definitions": {
    "years": [
@@ -2998,5 +2999,222 @@
     }
    }
   }
+ },
+ "report": {
+  "year": 2025,
+  "areas": {
+   "Dublin": {
+    "median": 483000.0,
+    "included": 17383,
+    "median_change": 0.6372881355932203,
+    "stratified_index": 165.56220774603514,
+    "stratified_change": 0.6556220774603514,
+    "rppi_change": 0.7053333333333334,
+    "mix_effect": -1.8333941867131216,
+    "remaining_gap": -4.971125587298189
+   },
+   "Rest of Ireland": {
+    "median": 320503.3,
+    "included": 39296,
+    "median_change": 1.3740985185185184,
+    "stratified_index": 223.93486347701366,
+    "stratified_change": 1.2393486347701366,
+    "rppi_change": 1.2525,
+    "mix_effect": 13.474988374838176,
+    "remaining_gap": -1.3151365229863359
+   }
+  },
+  "county": {
+   "Carlow": {
+    "stratified_index": 216.74096232229846,
+    "median": 273000.0,
+    "included": 605,
+    "colour": "#D55E00"
+   },
+   "Cavan": {
+    "stratified_index": 283.86750613167305,
+    "median": 242500.0,
+    "included": 743,
+    "colour": "#D55E00"
+   },
+   "Clare": {
+    "stratified_index": 265.5420534264292,
+    "median": 292000.0,
+    "included": 1256,
+    "colour": "#D55E00"
+   },
+   "Cork": {
+    "stratified_index": 199.96273683162076,
+    "median": 352422.0,
+    "included": 6591,
+    "colour": "#D55E00"
+   },
+   "Donegal": {
+    "stratified_index": 197.21102735350414,
+    "median": 190000.0,
+    "included": 1340,
+    "colour": "#D55E00"
+   },
+   "Dublin": {
+    "stratified_index": 165.56220774603514,
+    "median": 483000.0,
+    "included": 17383,
+    "colour": "#0072B2"
+   },
+   "Galway": {
+    "stratified_index": 233.90770339890037,
+    "median": 356828.195,
+    "included": 2472,
+    "colour": "#D55E00"
+   },
+   "Kerry": {
+    "stratified_index": 250.91690232889735,
+    "median": 286000.0,
+    "included": 1227,
+    "colour": "#D55E00"
+   },
+   "Kildare": {
+    "stratified_index": 178.40317010625995,
+    "median": 405286.34,
+    "included": 3231,
+    "colour": "#D55E00"
+   },
+   "Kilkenny": {
+    "stratified_index": 212.4231482455445,
+    "median": 313375.405,
+    "included": 946,
+    "colour": "#D55E00"
+   },
+   "Laois": {
+    "stratified_index": 235.95637700791525,
+    "median": 302000.0,
+    "included": 1107,
+    "colour": "#D55E00"
+   },
+   "Leitrim": {
+    "stratified_index": 277.77777777777777,
+    "median": 200000.0,
+    "included": 439,
+    "colour": "#D55E00"
+   },
+   "Limerick": {
+    "stratified_index": 239.1057311046632,
+    "median": 320000.0,
+    "included": 2021,
+    "colour": "#D55E00"
+   },
+   "Longford": {
+    "stratified_index": 295.8644841003205,
+    "median": 190000.0,
+    "included": 405,
+    "colour": "#D55E00"
+   },
+   "Louth": {
+    "stratified_index": 216.0568510023785,
+    "median": 330396.0,
+    "included": 1902,
+    "colour": "#D55E00"
+   },
+   "Mayo": {
+    "stratified_index": 237.3752712265666,
+    "median": 221000.0,
+    "included": 1321,
+    "colour": "#D55E00"
+   },
+   "Meath": {
+    "stratified_index": 190.8688968998658,
+    "median": 378854.63,
+    "included": 2721,
+    "colour": "#D55E00"
+   },
+   "Monaghan": {
+    "stratified_index": 240.99999999999997,
+    "median": 241000.0,
+    "included": 433,
+    "colour": "#D55E00"
+   },
+   "Offaly": {
+    "stratified_index": 272.0,
+    "median": 272000.0,
+    "included": 732,
+    "colour": "#D55E00"
+   },
+   "Roscommon": {
+    "stratified_index": 268.0637226848007,
+    "median": 200000.0,
+    "included": 709,
+    "colour": "#D55E00"
+   },
+   "Sligo": {
+    "stratified_index": 239.95013545760435,
+    "median": 254000.0,
+    "included": 817,
+    "colour": "#D55E00"
+   },
+   "Tipperary": {
+    "stratified_index": 228.79401786203405,
+    "median": 255000.0,
+    "included": 1422,
+    "colour": "#D55E00"
+   },
+   "Waterford": {
+    "stratified_index": 233.2672415042599,
+    "median": 297500.0,
+    "included": 1551,
+    "colour": "#D55E00"
+   },
+   "Westmeath": {
+    "stratified_index": 273.2239455454241,
+    "median": 308000.0,
+    "included": 1097,
+    "colour": "#D55E00"
+   },
+   "Wexford": {
+    "stratified_index": 229.90154415331912,
+    "median": 290748.895,
+    "included": 1980,
+    "colour": "#D55E00"
+   },
+   "Wicklow": {
+    "stratified_index": 173.1075360627591,
+    "median": 418502.2,
+    "included": 2228,
+    "colour": "#D55E00"
+   }
+  },
+  "texts": {
+   "overview": "2015 to 2025, with county and new/second-hand mix held fixed: Dublin +65.6%, rest of Ireland +123.9%. CSO price index (RPPI): +70.5% and +125.3%.",
+   "mix": "Raw median change 2015 to 2025: Dublin +63.7%, rest of Ireland +137.4%. Raw minus mix-adjusted: Dublin -1.8 points, rest of Ireland +13.5 points.",
+   "counties": "2025 stratified index (2015 = 100): highest Longford (295.9), lowest Dublin (165.6). Dublin ranks 26 of 26 counties.",
+   "data": "732,622 of 819,668 register records enter the price measures. In Dublin the three bulk-sale rules differ by at most 9.8% in any year (2015).",
+   "pooled": "New and second-hand sales are pooled in Leitrim, Longford, Monaghan, Offaly (too few sales of one type in some year)."
+  },
+  "register_rows": 820884,
+  "duplicates_removed": 1216,
+  "axis_min": 50,
+  "axis_max": 250,
+  "sources": [
+   {
+    "sort_order": 1,
+    "source": "Residential Property Price Register",
+    "attribution": "Property Services Regulatory Authority",
+    "licence": "PSRA re-use terms",
+    "downloaded": "4 December 2026"
+   },
+   {
+    "sort_order": 2,
+    "source": "CSO HPM09: Residential Property Price Index",
+    "attribution": "Government of Ireland / CSO",
+    "licence": "CC BY 4.0",
+    "downloaded": "4 December 2026"
+   },
+   {
+    "sort_order": 3,
+    "source": "CSO HPA02: residential dwelling transactions",
+    "attribution": "Government of Ireland / CSO",
+    "licence": "CC BY 4.0",
+    "downloaded": "4 December 2026"
+   }
+  ]
  }
 }

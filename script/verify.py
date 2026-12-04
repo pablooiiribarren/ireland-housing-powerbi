@@ -24,10 +24,12 @@ import io
 import itertools
 import json
 import math
+import re
 import statistics
 import subprocess
 import sys
 from collections import Counter, defaultdict
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -60,6 +62,17 @@ RPPI_SERIES = {
     "Ireland": "National - all residential properties",
 }
 RPPI_STATISTIC = "Residential Property Price Index"
+MANIFEST = ROOT / "data" / "manifest.json"
+REPORT_DIR = ROOT / "powerbi" / "ireland-housing.Report"
+DAX_DIR = ROOT / "script" / "dax"
+DUBLIN_COLOUR, REST_COLOUR = "#0072B2", "#D55E00"     # Okabe-Ito blue and vermillion
+SOURCES = (  # manifest path -> name shown, attribution
+    ("data/raw/PPR-ALL.zip", "Residential Property Price Register", "Property Services Regulatory Authority"),
+    ("data/ref/HPM09.json", "CSO HPM09: Residential Property Price Index", "Government of Ireland / CSO"),
+    ("data/ref/HPA02.json", "CSO HPA02: residential dwelling transactions", "Government of Ireland / CSO"),
+)
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September",
+          "October", "November", "December")
 
 
 # ------------------------------------------------------------ register
@@ -265,6 +278,13 @@ def compute(rows: list[list[str]], rppi_doc: dict, years: list[int] = YEARS,
                        "median": median(variants.get((("area", area), y, rule), []))}
                 for rule in ("none", "R5b", "R5")}
 
+    county_table = {c: block(("county", c), strata_of[c]) for c in counties}
+    # no report figures when the last year has no sales to describe
+    report = None
+    if all(annual[a][str(years[-1])]["stratified_index"] is not None for a in ("Dublin", "Rest of Ireland")):
+        report = report_block(annual, county_table, sensitivity, merged, years, counts, len(sales),
+                              sum(s["included"] for s in sales))
+
     sizes = [len(v) for (k, y), v in by_stratum.items()]
     all_cells = [len(by_stratum.get((k, y), [])) for k in area_strata["Ireland"] for y in years]
     return {
@@ -278,14 +298,148 @@ def compute(rows: list[list[str]], rppi_doc: dict, years: list[int] = YEARS,
                              for c, st in area_strata["Ireland"]},
         },
         "annual": annual,
-        "county": {c: block(("county", c), strata_of[c]) for c in counties},
+        "county": county_table,
         "sensitivity": sensitivity,
+        "report": report,
     }
+
+
+# ------------------------------------------------------------ figures and sentences of the report
+def number(value: float, places: int) -> str:
+    """Half away from zero with thousands separators, as DAX FORMAT does."""
+    q = Decimal(repr(float(value))).quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
+    return f"{q:,.{places}f}"
+
+
+def signed(value: float, percent: bool = False) -> str:
+    """The DAX format "+0.0;-0.0;0.0" (or its percentage version)."""
+    v = value * 100 if percent else value
+    text = number(v, 1).replace(",", "")
+    if v > 0:
+        text = "+" + text
+    return text + ("%" if percent else "")
+
+
+def report_block(annual: dict, county: dict, sensitivity: dict, merged: list[str], years: list[int],
+                 counts: dict, fact_rows: int, included_rows: int) -> dict:
+    last, base = str(years[-1]), BASE_YEAR
+    areas = {}
+    for area in ("Dublin", "Rest of Ireland"):
+        r = annual[area][last]
+        areas[area] = {
+            "median": r["median"], "included": r["included"],
+            "median_change": None if r["median_index"] is None else r["median_index"] / 100 - 1,
+            "stratified_index": r["stratified_index"],
+            "stratified_change": None if r["stratified_index"] is None else r["stratified_index"] / 100 - 1,
+            # the published index is read against its base (2015 = 100), as in the residual gap
+            "rppi_change": None if r["rppi"] is None else r["rppi"] / 100 - 1,
+            "mix_effect": r["mix_gap"], "remaining_gap": r["residual_gap"]}
+
+    latest = {c: {"stratified_index": v[last]["stratified_index"], "median": v[last]["median"],
+                  "included": v[last]["included"],
+                  "colour": DUBLIN_COLOUR if c == "Dublin" else REST_COLOUR} for c, v in county.items()}
+    ranked = {c: v["stratified_index"] for c, v in latest.items() if v["stratified_index"] is not None}
+    top = max(ranked, key=ranked.get)
+    bottom = min(ranked, key=ranked.get)
+    rank = 1 + sum(v > ranked["Dublin"] for v in ranked.values())
+
+    spread = {}
+    for y in years:
+        medians = [v["median"] for v in sensitivity["Dublin"][str(y)].values() if v["median"] is not None]
+        if medians:
+            spread[y] = max(medians) / min(medians) - 1
+    worst_year = max(spread, key=lambda y: (spread[y], y))
+
+    series = [v for a in ("Dublin", "Rest of Ireland") for y in years
+              for k, v in annual[a][str(y)].items()
+              if k in ("median_index", "stratified_index", "rppi") and v is not None]
+    d, r = areas["Dublin"], areas["Rest of Ireland"]
+    texts = {
+        "overview": f"{base} to {last}, with county and new/second-hand mix held fixed: Dublin "
+                    f"{signed(d['stratified_change'], True)}, rest of Ireland {signed(r['stratified_change'], True)}. "
+                    f"CSO price index (RPPI): {signed(d['rppi_change'], True)} and {signed(r['rppi_change'], True)}.",
+        "mix": f"Raw median change {base} to {last}: Dublin {signed(d['median_change'], True)}, rest of Ireland "
+               f"{signed(r['median_change'], True)}. Raw minus mix-adjusted: Dublin {signed(d['mix_effect'])} points, "
+               f"rest of Ireland {signed(r['mix_effect'])} points.",
+        "counties": f"{last} stratified index ({base} = 100): highest {top} ({number(ranked[top], 1)}), lowest "
+                    f"{bottom} ({number(ranked[bottom], 1)}). Dublin ranks {rank} of {len(ranked)} counties.",
+        "data": f"{number(included_rows, 0)} of {number(fact_rows, 0)} register records enter the price measures. "
+                f"In Dublin the three bulk-sale rules differ by at most {number(spread[worst_year] * 100, 1)}% "
+                f"in any year ({worst_year}).",
+        "pooled": f"New and second-hand sales are pooled in {', '.join(merged)} "
+                  "(too few sales of one type in some year).",
+    }
+    return {"year": int(last), "areas": areas, "county": latest, "texts": texts,
+            "register_rows": counts["raw"], "duplicates_removed": counts["raw"] - counts["fact_sale"],
+            "axis_min": math.floor((min(series) - 10) / 50) * 50, "axis_max": math.ceil(max(series) / 50) * 50}
+
+
+def source_rows(manifest: dict) -> list[dict]:
+    files = {f["path"]: f for f in manifest["files"]}
+    rows = []
+    for order, (path, name, attribution) in enumerate(SOURCES, 1):
+        f = files[path]
+        day = dt.date.fromisoformat(f["downloaded_at_utc"][:10])
+        rows.append({"sort_order": order, "source": name, "attribution": attribution,
+                     "licence": f["licence"].split(" (")[0],
+                     "downloaded": f"{day.day} {MONTHS[day.month - 1]} {day.year}"})
+    return rows
+
+
+CARD_FIELDS = (("median_price", "median"), ("median_change", "median_change"),
+               ("stratified_change", "stratified_change"), ("rppi_change", "rppi_change"),
+               ("mix_effect", "mix_effect"), ("remaining_gap", "remaining_gap"))
+
+
+def report_tables(E: dict) -> dict[str, list[dict]]:
+    """The report's own measures, shaped like script/dax/report_*.dax."""
+    R = E["report"]
+    cards = {f"{prefix}_{column}": R["areas"][area][key]
+             for prefix, area in (("dublin", "Dublin"), ("rest", "Rest of Ireland"))
+             for column, key in CARD_FIELDS}
+    cards.update(R["texts"])
+    cards.update({k: R[k] for k in ("year", "register_rows", "duplicates_removed", "axis_min", "axis_max")})
+    return {
+        "report_cards": [cards],
+        "report_areas": [{"area": a, **v} for a, v in R["areas"].items()],
+        "report_county": [{"county": c, **v} for c, v in R["county"].items()],
+        "report_series": [{"year": int(y), "dublin_stratified": E["annual"]["Dublin"][y]["stratified_index"],
+                           "rest_stratified": E["annual"]["Rest of Ireland"][y]["stratified_index"],
+                           "dublin_rppi": E["annual"]["Dublin"][y]["rppi"],
+                           "rest_rppi": E["annual"]["Rest of Ireland"][y]["rppi"]} for y in E["annual"]["Dublin"]],
+        "report_reasons": [{"exclusion_reason": k, "sales": v}
+                           for k, v in E["rows"]["reason_in_years"].items()],
+        "report_sources": R.get("sources", []),
+    }
+
+
+def uncovered_measures(report_dir: Path, dax_dir: Path) -> list[str]:
+    """Measures that some report file references and no exported query evaluates."""
+    used: set[str] = set()
+
+    def walk(node):
+        if isinstance(node, dict):
+            if isinstance(node.get("Measure"), dict) and "Property" in node["Measure"]:
+                used.add(node["Measure"]["Property"])
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+
+    for f in report_dir.rglob("*.json"):
+        walk(json.loads(f.read_text(encoding="utf-8-sig")))
+    queried = set()
+    for f in dax_dir.glob("*.dax"):
+        queried.update(re.findall(r"(?<![\w'\]])\[([^\]]+)\]", f.read_text(encoding="utf-8")))
+    return sorted(used - queried)
 
 
 # ------------------------------------------------------------ comparison with the model
 KEYS = {"reasons": ("exclusion_reason",), "totals": (), "by_year": ("year",), "strata": ("stratum",),
-        "annual": ("area", "year"), "county": ("county", "year"), "sensitivity": ("area", "year")}
+        "annual": ("area", "year"), "county": ("county", "year"), "sensitivity": ("area", "year"),
+        "report_cards": (), "report_areas": ("area",), "report_county": ("county",), "report_series": ("year",),
+        "report_reasons": ("exclusion_reason",), "report_sources": ("sort_order",)}
 
 
 def expected_tables(E: dict) -> dict[str, list[dict]]:
@@ -306,6 +460,7 @@ def expected_tables(E: dict) -> dict[str, list[dict]]:
                          **{f"{m}_{rule.lower()}": v[rule][m] for rule in ("none", "R5b", "R5")
                             for m in ("n", "median")}}
                         for a, ys in E["sensitivity"].items() for y, v in ys.items()],
+        **report_tables(E),
     }
 
 
@@ -380,6 +535,10 @@ def self_test(E: dict, export: dict) -> list[str]:
         "row added": lambda x: x["annual"].append({**x["annual"][0], "year": 2099}),
         "stratum renamed": relabel,
         "table removed": lambda x: x.pop("sensitivity"),
+        "card value + 1": first_number("report_cards", "dublin_median_price"),
+        "subtitle changed": lambda x: x["report_cards"][0].update(overview="changed"),
+        "county colour changed": lambda x: x["report_county"][0].update(colour="#000000"),
+        "series value + 1": first_number("report_series", "dublin_stratified"),
     }
     missed = []
     for name, change in mutations.items():
@@ -412,11 +571,16 @@ def run_compare(export: bool) -> int:
     print(f"{n:,} values compared, {len(diffs)} differences")
     if diffs:
         return 1
+    uncovered = uncovered_measures(REPORT_DIR, DAX_DIR)
+    if uncovered:
+        print(f"[FAIL] measures used by the report that no query checks: {uncovered}")
+        return 1
     missed = self_test(E, result)
     if missed:
         print(f"[FAIL] injected errors not detected: {missed}")
         return 1
-    print("[OK]   model matches docs/expected_metrics.json; 13 injected errors all detected")
+    print("[OK]   model matches docs/expected_metrics.json; 17 injected errors all detected; "
+          "every measure the report uses is checked")
     return 0
 
 
@@ -427,8 +591,9 @@ def sha256(path: Path) -> str:
 
 def write_expected() -> int:
     result = compute(read_register(PPR_CSV), json.loads(HPM09.read_text(encoding="utf-8")))
+    result["report"]["sources"] = source_rows(json.loads(MANIFEST.read_text(encoding="utf-8")))
     meta = {"script": "script/verify.py expected",
-            "inputs": {p.relative_to(ROOT).as_posix(): sha256(p) for p in (PPR_CSV, HPM09)},
+            "inputs": {p.relative_to(ROOT).as_posix(): sha256(p) for p in (PPR_CSV, HPM09, MANIFEST)},
             "definitions": {"years": [YEARS[0], YEARS[-1]], "base_year": BASE_YEAR,
                             "min_stratum_n": MIN_STRATUM_N, "bulk_min_rows": BULK_MIN,
                             "bulk_sensitivity_min_rows": BULK_ALT_MIN, "price_floor": PRICE_FLOOR,

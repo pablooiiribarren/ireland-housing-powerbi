@@ -10,6 +10,7 @@ import copy
 import datetime as dt
 import json
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -164,6 +165,7 @@ def export_like(E: dict) -> dict:
                          "n_r5b": v["R5b"]["n"], "median_r5b": v["R5b"]["median"], "n_r5": v["R5"]["n"],
                          "median_r5": v["R5"]["median"]} for a, ys in E["sensitivity"].items()
                         for y, v in ys.items()],
+        **{k: v for k, v in verify.expected_tables(E).items() if k.startswith("report_")},
     }
 
 
@@ -202,6 +204,88 @@ def part2(E: dict) -> None:
     check("self-test of the comparison passes", verify.self_test(E, good) == [], verify.self_test(E, good))
 
 
+# ---------------------------------------------------------------- part 3: report measures
+# Worked out by hand on the same fixture, with 2016 as the report year, before the code existed.
+EXPECTED_AREAS = {  # median, median change, stratified change, RPPI change, mix effect, remaining gap
+    "Dublin": (500_000, 500 / 300 - 1, 0.12, 0.065, 500 / 300 * 100 - 112, 5.5),
+    "Rest of Ireland": (185_000, -0.075, 8.9 / 7 - 1, 0.10, 92.5 - 890 / 7, 890 / 7 - 110),
+}
+EXPECTED_TEXT = {
+    "overview": "2015 to 2016, with county and new/second-hand mix held fixed: Dublin +12.0%, "
+                "rest of Ireland +27.1%. CSO price index (RPPI): +6.5% and +10.0%.",
+    "mix": "Raw median change 2015 to 2016: Dublin +66.7%, rest of Ireland -7.5%. "
+           "Raw minus mix-adjusted: Dublin +54.7 points, rest of Ireland -34.6 points.",
+    "counties": "2016 stratified index (2015 = 100): highest Cork (150.0), lowest Galway (110.0). "
+                "Dublin ranks 2 of 3 counties.",
+    "data": "25 of 30 register records enter the price measures. In Dublin the three bulk-sale rules "
+            "differ by at most 108.3% in any year (2016).",
+    "pooled": "New and second-hand sales are pooled in Cork (too few sales of one type in some year).",
+}
+MANIFEST = {"files": [
+    {"path": "data/raw/PPR-ALL.zip", "licence": "PSRA re-use terms (https://x): y",
+     "downloaded_at_utc": "2026-12-04T09:49:15+00:00", "checks": {"rows": 32}},
+    {"path": "data/ref/HPM09.json", "licence": "CC BY 4.0 (https://x). y",
+     "downloaded_at_utc": "2026-01-05T09:49:16+00:00", "checks": {}},
+    {"path": "data/ref/HPA02.json", "licence": "CC BY 4.0 (https://x). y",
+     "downloaded_at_utc": "2026-12-04T09:49:20+00:00", "checks": {}},
+    {"path": "data/ref/HPM02.json", "licence": "CC BY 4.0", "downloaded_at_utc": "2026-12-04T00:00:00+00:00"},
+]}
+
+
+def part3(E: dict) -> None:
+    R = E.get("report")
+    check("report block exists", R is not None)
+    if R is None:
+        return
+    check("report year", R["year"] == 2016, R["year"])
+    for area, values in EXPECTED_AREAS.items():
+        r = R["areas"][area]
+        got = (r["median"], r["median_change"], r["stratified_change"], r["rppi_change"],
+               r["mix_effect"], r["remaining_gap"])
+        check(f"report {area}", all(close(a, b) for a, b in zip(got, values)), got)
+    for name, text in EXPECTED_TEXT.items():
+        check(f"report text: {name}", R["texts"][name] == text, R["texts"][name])
+    check("register rows and duplicates", (R["register_rows"], R["duplicates_removed"]) == (32, 2),
+          (R["register_rows"], R["duplicates_removed"]))
+    check("axis bounds", (R["axis_min"], R["axis_max"]) == (50, 200), (R["axis_min"], R["axis_max"]))
+    check("county colours", (R["county"]["Dublin"]["colour"], R["county"]["Cork"]["colour"])
+          == ("#0072B2", "#D55E00"))
+    check("county latest", close(R["county"]["Galway"]["stratified_index"], 110.0), R["county"]["Galway"])
+    rows = verify.source_rows(MANIFEST)
+    check("sources: three, in order, with short licence and English date",
+          [(x["sort_order"], x["licence"], x["downloaded"]) for x in rows]
+          == [(1, "PSRA re-use terms", "4 December 2026"), (2, "CC BY 4.0", "5 January 2026"),
+              (3, "CC BY 4.0", "4 December 2026")], rows)
+    check("rounding is half away from zero", (verify.number(0.25, 1), verify.number(-0.25, 1),
+          verify.number(1234567.5, 0)) == ("0.3", "-0.3", "1,234,568"))
+
+    E["report"]["sources"] = rows
+    good = export_like(E)
+    check("compare: correct report export passes", not verify.compare(E, good)[0], verify.compare(E, good)[0][:2])
+    for name, change in {
+        "card off": lambda b: b["report_cards"][0].update(dublin_median_price=1),
+        "text differs": lambda b: b["report_cards"][0].update(overview="x"),
+        "county colour": lambda b: b["report_county"][0].update(colour="#000000"),
+        "source date": lambda b: b["report_sources"][0].update(downloaded="x"),
+    }.items():
+        bad = copy.deepcopy(good)
+        change(bad)
+        check(f"compare detects (report): {name}", verify.compare(E, bad)[0])
+
+
+def part4(tmp: Path) -> None:
+    visual = {"visual": {"query": {"queryState": {"Y": {"projections": [
+        {"field": {"Measure": {"Expression": {"SourceRef": {"Entity": "fact_sale"}}, "Property": "Covered"}}},
+        {"field": {"Measure": {"Expression": {"SourceRef": {"Entity": "fact_sale"}}, "Property": "Nobody"}}}]}}}}}
+    folder = tmp / "report" / "definition" / "pages" / "p" / "visuals" / "v"
+    folder.mkdir(parents=True)
+    (folder / "visual.json").write_text(json.dumps(visual), encoding="utf-8")
+    (tmp / "dax").mkdir()
+    (tmp / "dax" / "q.dax").write_text('EVALUATE ROW("a", [Covered])', encoding="utf-8")
+    missing = verify.uncovered_measures(tmp / "report", tmp / "dax")
+    check("a measure used by the report and by no query is reported", missing == ["Nobody"], missing)
+
+
 def main() -> int:
     if verify is None:
         check("verify module exists", False)
@@ -213,6 +297,12 @@ def main() -> int:
         else:
             if "part2" in globals():
                 globals()["part2"](E)
+            try:
+                part3(E)
+                with tempfile.TemporaryDirectory() as t:
+                    part4(Path(t))
+            except Exception as e:  # noqa: BLE001
+                check("report parts run", False, f"{type(e).__name__}: {e}")
     for n, ok, det in results:
         if not ok:
             print(f"[FAIL] {n}  {det[:150]}")
