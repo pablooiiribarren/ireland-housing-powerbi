@@ -373,19 +373,6 @@
             }
           }
         }
-      ],
-      "actionButtonSection": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            }
-          }
-        }
       ]
     }
   }

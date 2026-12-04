@@ -9,6 +9,15 @@
         "page": "2.3.1"
       },
       "type": "SharedResources"
+    },
+    "customTheme": {
+      "name": "IrelandHousing-3f9a1c7e.json",
+      "type": "RegisteredResources",
+      "reportVersionAtImport": {
+        "visual": "2.15.0",
+        "report": "3.4.0",
+        "page": "2.3.1"
+      }
     }
   },
   "objects": {
@@ -55,6 +64,17 @@
           "name": "Fluent2-CY26SU11",
           "path": "BaseThemes/Fluent2-CY26SU11.json",
           "type": "BaseTheme"
+        }
+      ]
+    },
+    {
+      "name": "RegisteredResources",
+      "type": "RegisteredResources",
+      "items": [
+        {
+          "name": "IrelandHousing-3f9a1c7e.json",
+          "path": "IrelandHousing-3f9a1c7e.json",
+          "type": "CustomTheme"
         }
       ]
     }

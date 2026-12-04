@@ -1,0 +1,14 @@
+{
+  "name": "IrelandHousing-3f9a1c7e.json",
+  "visualStyles": {
+    "tableEx": {
+      "*": {
+        "actionButtonSection": [
+          {
+            "show": false
+          }
+        ]
+      }
+    }
+  }
+}
