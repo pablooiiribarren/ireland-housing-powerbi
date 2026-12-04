@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "ireland-housing"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "c78a89d3-fb3e-44ee-9f9b-88574427d3fd"
+  }
+}
