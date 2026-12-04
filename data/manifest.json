@@ -1,14 +1,14 @@
 {
-  "generated_at_utc": "2026-12-04T09:36:07+00:00",
+  "generated_at_utc": "2026-12-04T09:49:21+00:00",
   "script": "script/download_data.py",
   "files": [
     {
       "source": "PPR",
       "url": "https://www.propertypriceregister.ie/website/npsra/ppr/npsra-ppr.nsf/Downloads/PPR-ALL.zip/$FILE/PPR-ALL.zip",
-      "path": "data\\raw\\PPR-ALL.zip",
+      "path": "data/raw/PPR-ALL.zip",
       "bytes": 19456289,
       "sha256": "b6e16779f3d0e309951a9ee1bbd1cb83da0525c9d901e816e21bd28d099b3b08",
-      "downloaded_at_utc": "2026-12-04T09:36:01+00:00",
+      "downloaded_at_utc": "2026-12-04T09:49:15+00:00",
       "licence": "PSRA re-use terms (https://www.psr.ie/re-use-of-public-sector-information/): free re-use, acknowledge source and PSRA copyright, reproduce accurately, not misleading, not mainly for advertising. No named open licence on the PSRA site; data.gov.ie lists the PSRA Dublin subset as CC BY.",
       "http": {
         "http_content_type": "application/x-zip",
@@ -53,16 +53,16 @@
           "2026": 52464
         },
         "zip_member": "PPR-ALL.csv",
-        "extracted_csv": "data\\raw\\PPR-ALL.csv"
+        "extracted_csv": "data/raw/PPR-ALL.csv"
       }
     },
     {
       "source": "PPR",
       "url": null,
-      "path": "data\\raw\\PPR-ALL.csv",
+      "path": "data/raw/PPR-ALL.csv",
       "bytes": 112360536,
       "sha256": "965fe29ddd7a4d86c16aa9cbf14f933250ac28146da33b6d3f187cd9531b4ca1",
-      "downloaded_at_utc": "2026-12-04T09:36:01+00:00",
+      "downloaded_at_utc": "2026-12-04T09:49:15+00:00",
       "licence": "PSRA re-use terms (https://www.psr.ie/re-use-of-public-sector-information/): free re-use, acknowledge source and PSRA copyright, reproduce accurately, not misleading, not mainly for advertising. No named open licence on the PSRA site; data.gov.ie lists the PSRA Dublin subset as CC BY.",
       "http": null,
       "checks": {
@@ -72,10 +72,10 @@
     {
       "source": "CSO HPM09",
       "url": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPM09/JSON-stat/2.0/en",
-      "path": "data\\ref\\HPM09.json",
+      "path": "data/ref/HPM09.json",
       "bytes": 112179,
       "sha256": "d130557c03cf73fb0af48e69a5a64d8668d4e8c88491b96a43f9e46e75236dda",
-      "downloaded_at_utc": "2026-12-04T09:36:02+00:00",
+      "downloaded_at_utc": "2026-12-04T09:49:16+00:00",
       "licence": "CC BY 4.0 (https://www.cso.ie/en/aboutus/whoweare/copyrightpolicy/). Copyright Government of Ireland / CSO; acknowledge the source.",
       "http": {
         "http_content_type": "application/json",
@@ -102,10 +102,10 @@
     {
       "source": "CSO HPQ01",
       "url": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPQ01/JSON-stat/2.0/en",
-      "path": "data\\ref\\HPQ01.json",
+      "path": "data/ref/HPQ01.json",
       "bytes": 6947,
       "sha256": "cc0b8265ea78955d94127c3b60fe4ab6c63024bf15b7aa82af068c17feb9b3e6",
-      "downloaded_at_utc": "2026-12-04T09:36:02+00:00",
+      "downloaded_at_utc": "2026-12-04T09:49:16+00:00",
       "licence": "CC BY 4.0 (https://www.cso.ie/en/aboutus/whoweare/copyrightpolicy/). Copyright Government of Ireland / CSO; acknowledge the source.",
       "http": {
         "http_content_type": "application/json",
@@ -132,10 +132,10 @@
     {
       "source": "CSO HPM02",
       "url": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPM02/JSON-stat/2.0/en",
-      "path": "data\\ref\\HPM02.json",
+      "path": "data/ref/HPM02.json",
       "bytes": 14214533,
       "sha256": "e85f4755b5497e2a6c4dbbcff5741c33e9d09f039e86489e4cfb0e31eb40f064",
-      "downloaded_at_utc": "2026-12-04T09:36:05+00:00",
+      "downloaded_at_utc": "2026-12-04T09:49:19+00:00",
       "licence": "CC BY 4.0 (https://www.cso.ie/en/aboutus/whoweare/copyrightpolicy/). Copyright Government of Ireland / CSO; acknowledge the source.",
       "http": {
         "http_content_type": "application/json",
@@ -166,10 +166,10 @@
     {
       "source": "CSO HPA02",
       "url": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPA02/JSON-stat/2.0/en",
-      "path": "data\\ref\\HPA02.json",
+      "path": "data/ref/HPA02.json",
       "bytes": 1242277,
       "sha256": "2aeb302b2c58aadd3b0e8a4b4ff0f3f8c00db6b2350b80025a0edb282358905f",
-      "downloaded_at_utc": "2026-12-04T09:36:05+00:00",
+      "downloaded_at_utc": "2026-12-04T09:49:20+00:00",
       "licence": "CC BY 4.0 (https://www.cso.ie/en/aboutus/whoweare/copyrightpolicy/). Copyright Government of Ireland / CSO; acknowledge the source.",
       "http": {
         "http_content_type": "application/json",
@@ -200,10 +200,10 @@
     {
       "source": "CSO HPM05",
       "url": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPM05/JSON-stat/2.0/en",
-      "path": "data\\ref\\HPM05.json",
+      "path": "data/ref/HPM05.json",
       "bytes": 4034903,
       "sha256": "03b8896049b057a4d9ed074bc0ce4511fbb9dff6b0a2698ef16b12bf2906da42",
-      "downloaded_at_utc": "2026-12-04T09:36:07+00:00",
+      "downloaded_at_utc": "2026-12-04T09:49:21+00:00",
       "licence": "CC BY 4.0 (https://www.cso.ie/en/aboutus/whoweare/copyrightpolicy/). Copyright Government of Ireland / CSO; acknowledge the source.",
       "http": {
         "http_content_type": "application/json",

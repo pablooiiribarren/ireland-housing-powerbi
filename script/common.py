@@ -152,6 +152,22 @@ def normalise_address(s: pd.Series) -> pd.Series:
              .str.strip())
 
 
+# Description of Property -> new / second-hand, value by value (the labels
+# observed in the register, including Irish and one with a mangled encoding).
+# Any other value stays missing instead of being guessed.
+DWELLING_STATUS = {
+    "New Dwelling house /Apartment": "new",
+    "Second-Hand Dwelling house /Apartment": "second-hand",
+    "Teach/Árasán Cónaithe Nua": "new",
+    "Teach/?ras?n C?naithe Nua": "new",
+    "Teach/Árasán Cónaithe Atháimhe": "second-hand",
+}
+
+
+def dwelling_status(s: pd.Series) -> pd.Series:
+    return s.map(DWELLING_STATUS)
+
+
 # --------------------------------------------------------------------------
 # JSON-stat 2.0 (CSO PxStat)
 # --------------------------------------------------------------------------

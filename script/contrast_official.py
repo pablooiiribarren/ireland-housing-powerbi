@@ -23,8 +23,8 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import (DOCS_DIR, PPR_CSV_DEFAULT, REF_DIR, jsonstat_to_df,  # noqa: E402
-                    load_jsonstat, load_ppr, md_table, month_code_to_period)
+from common import (DOCS_DIR, PPR_CSV_DEFAULT, REF_DIR, dwelling_status,  # noqa: E402
+                    jsonstat_to_df, load_jsonstat, load_ppr, md_table, month_code_to_period)
 
 
 def find_col(df: pd.DataFrame, *keywords: str) -> str:
@@ -102,6 +102,8 @@ def main() -> int:
         "CSO executions, market": exec_mkt["All Counties"],
         "CSO filings, all sale types": fil_all["All Counties"],
     }).loc[years]
+    low = ppr[(ppr["nfmp"] != True) & (ppr["price"] < 25_000)].groupby("year").size()  # noqa: E712
+    nat.insert(2, "PPR excl. NFMP, price < €25,000", low.reindex(nat.index, fill_value=0).astype(int))
     nat["PPR all / CSO exec all (%)"] = nat["PPR all rows"] / nat["CSO executions, all sale types"] * 100
     nat["PPR excl. NFMP / CSO exec market (%)"] = nat["PPR excl. NFMP"] / nat["CSO executions, market"] * 100
 
@@ -113,7 +115,9 @@ def main() -> int:
     unmatched = sorted(set(ppr_c.index) ^ set(exec_all.columns.drop("All Counties")))
     out += ["## A. Annual volumes\n",
             "CSO table HPM02, Dwelling Status = All, Type of Buyer = All Buyer Types. "
-            "Executions are dated by deed date (comparable to PPR Date of Sale); filings by filing date.\n",
+            "Executions are dated by deed date (comparable to PPR Date of Sale); filings by filing date. "
+            "The CSO treats a sale below €25,000 as non-market (RPPI Technical Paper, Table 2); the third "
+            "column counts such rows among those the PPR does not flag.\n",
             md_table(nat, floatfmt="{:,.1f}"),
             f"\n### By county, {last_y}\n", md_table(cty.sort_values("ratio %"), floatfmt="{:,.1f}"),
             f"\nCounty labels not matched between sources: {unmatched or 'none'}\n"]
@@ -165,6 +169,41 @@ def main() -> int:
             "median is not. The gap is a rough signal of composition effects plus scope differences, "
             "**not** a measurement of the composition effect on its own.\n",
             md_table(pd.concat(rows, axis=1), floatfmt="{:,.1f}")]
+
+    # ---- D. Medians by dwelling status ---------------------------------------
+    st_all = pick(pick(pick(pick(a2, sa, "Median Price"), ea, "Executions"), ta, "Market"), ba, "All Buyer Types")
+    status = dwelling_status(clean["description"])
+
+    def num(x: float, fmt: str = "{:,.0f}") -> str:
+        return "" if pd.isna(x) else fmt.format(x)
+
+    out += ["\n## D. Annual median price by dwelling status (€)\n",
+            "PPR excl. NFMP vs CSO table HPA02 (Executions, Market, All Buyer Types). The CSO prices include "
+            "VAT at 13.5% where applicable (RPPI Technical Paper); the PSRA says new-dwelling prices should be "
+            "recorded without VAT. The × 1.135 column multiplies the median of all new dwellings (including the "
+            "few flagged VAT Exclusive = No) and stops at 2024: from 8 October 2025 new apartments pay 9% VAT "
+            "and the PPR does not distinguish houses from apartments.\n"]
+    for title, county_label in [("National", "All Counties"), ("Dublin", "Dublin")]:
+        in_area = pd.Series(True, index=clean.index) if title == "National" else clean["county_n"] == "Dublin"
+
+        def ppr_med(st: str) -> pd.Series:
+            return clean[in_area & (status == st)].groupby("year")["price"].median().reindex(yrs_b)
+
+        def cso_med(st: str) -> pd.Series:
+            return pick(pick(st_all, da, st), ca, county_label).set_index("year")["value"].reindex(yrs_b)
+
+        p_old, p_new, c_old, c_new = ppr_med("second-hand"), ppr_med("new"), cso_med("Existing"), cso_med("New")
+        rows = []
+        for y in yrs_b:
+            vat = p_new[y] * 1.135 if y <= 2024 else float("nan")
+            rows.append({"year": str(y),
+                         "PPR second-hand": num(p_old[y]), "CSO existing": num(c_old[y]),
+                         "diff %": num((p_old[y] / c_old[y] - 1) * 100, "{:.1f}"),
+                         "PPR new": num(p_new[y]), "CSO new": num(c_new[y]),
+                         "new diff %": num((p_new[y] / c_new[y] - 1) * 100, "{:.1f}"),
+                         "PPR new × 1.135": num(vat),
+                         "× 1.135 diff %": num((vat / c_new[y] - 1) * 100, "{:.1f}")})
+        out += [f"\n### {title}\n", md_table(pd.DataFrame(rows), index=False)]
 
     (DOCS_DIR / "contrast.md").write_text("\n".join(out), encoding="utf-8")
     print(f"[OK] {DOCS_DIR / 'contrast.md'}")

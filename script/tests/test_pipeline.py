@@ -40,6 +40,105 @@ def expect_fail(name: str, fn) -> None:
         check(name, False, "did NOT fail")
 
 
+def table_rows(text: str, start: str) -> list[list[str]]:
+    """Cells of the first markdown table after `start` (header first, no separator)."""
+    rows = []
+    for line in text.split(start, 1)[1].splitlines():
+        if line.startswith("|"):
+            if not line.startswith("|---"):
+                rows.append([c.strip() for c in line.strip()[1:-1].split("|")])
+        elif rows:
+            break
+    return rows
+
+
+def new_tests(tmp: Path) -> None:
+    import pandas as pd
+    import profile_raw
+    import contrast_official as co
+    X = syn.EXPECTED_DIAG
+
+    # a. manifest paths are POSIX
+    root = tmp / "root"
+    raw = root / "data" / "raw"; raw.mkdir(parents=True)
+    z = raw / "PPR-ALL.zip"
+    with zipfile.ZipFile(z, "w") as zf:
+        zf.write(syn.write_ppr_csv(tmp / "m.csv"), "PPR-ALL.csv")
+    old_root = dl.ROOT
+    dl.ROOT = root
+    try:
+        chk = dl.validate_ppr_zip(z, raw, TODAY)
+        ent = dl.entry("PPR", None, z, chk, None)
+    finally:
+        dl.ROOT = old_root
+    paths = [ent["path"], chk["extracted_csv"]]
+    check("manifest: no backslash in any path", not any("\\" in p for p in paths), str(paths))
+    check("manifest: POSIX relative paths", paths == ["data/raw/PPR-ALL.zip", "data/raw/PPR-ALL.csv"], str(paths))
+
+    # b. last 15 whole calendar months
+    rec = syn.write_rows(tmp / "recent.csv", [syn._row(d, f"{i} R St", "Cork", 100_000)
+                                              for i, d in enumerate(syn.RECENT_DATES)])
+    _, S = profile_raw.profile(rec, dt.date(2026, 12, 4))
+    got, E = S.get("recent_months", {}), syn.EXPECTED_RECENT
+    keys = list(got)
+    check("recent: 15 whole months 2025-09..2026-11",
+          len(keys) == E["months"] and keys[:1] == [E["first"]] and keys[-1:] == [E["last"]], str(keys))
+    check("recent: counts per month", {k: v for k, v in got.items() if v} == E["nonzero"]
+          and sum(got.values()) == E["total"], str(got))
+
+    # c. and d. rules and bulk diagnostics
+    diag = syn.write_rows(tmp / "diag.csv", syn.diag_rows())
+    md, S = profile_raw.profile(diag, dt.date(2026, 12, 4))
+    short = lambda d: {k.split()[0]: v for k, v in d.items()}
+    alone = short(S["rule_impact"])
+    check("rules: each rule alone", {k: alone.get(k) for k in X["alone"]} == X["alone"], str(alone))
+    seq = short(S["rule_sequential"])
+    check("rules: sequence is R1-R6, without R7", seq == X["sequence"], str(seq))
+    check("rules: R7 reported, not excluded", S.get("r7_in_remaining") == X["r7_not_excluded"]
+          and S["rows_after_price_rules"] == X["rows_after_price_rules"],
+          f"{S.get('r7_in_remaining')} {S['rows_after_price_rules']}")
+    check("extremes: < 25,000 column", S["extremes"]["lt"].get("25000") == X["lt_25000"], str(S["extremes"]["lt"]))
+    B = S.get("bulk_diag", {})
+    check("8b: section present", "## 8b. Bulk-sale diagnostics" in md)
+    by = B.get("by_size", {})
+    for size, exp in X["by_size"].items():
+        check(f"8b: shares for group size {size}", by.get(size) == exp, str(by.get(size)))
+    ctl = B.get("control", {})
+    check("8b: same-day pairs", ctl.get("same_day_pairs") == X["same_day_pairs"], str(ctl))
+    check("8b: 7-day pairs", ctl.get("seven_day_pairs") == X["seven_day_pairs"], str(ctl))
+    for area in ("national", "dublin"):
+        r = B.get("sensitivity", {}).get("2020", {}).get(area, {})
+        got = (r.get("none"), r.get("R5b"), r.get("R5"), round(r.get("max_diff_pct", -1), 2))
+        check(f"8b: sensitivity 2020 {area}", got == X[f"sens_2020_{area}"], str(got))
+    st = common.dwelling_status(pd.Series([syn.NEW, syn.SECOND, syn.IRISH, syn.IRISH_NEW,
+                                           syn.IRISH_NEW_MANGLED, "Something else"])) \
+        if hasattr(common, "dwelling_status") else pd.Series(dtype=object)
+    check("status: explicit mapping, unknown stays missing",
+          list(st.iloc[:5]) == ["new", "second-hand", "second-hand", "new", "new"] and pd.isna(st.iloc[5]),
+          str(list(st)))
+
+    # e. contrast blocks A (< 25,000) and D
+    out = tmp / "contrast_new"; out.mkdir()
+    co.PPR_CSV_DEFAULT = syn.write_rows(tmp / "contrast.csv", syn.contrast_rows())
+    co.REF_DIR = tmp / "ref"
+    co.DOCS_DIR = out
+    rc = co.main()
+    txt = (out / "contrast.md").read_text(encoding="utf-8") if rc == 0 else ""
+    a = table_rows(txt, "## A.")
+    col = "PPR excl. NFMP, price < €25,000"
+    got = {r[0]: r[a[0].index(col)] for r in a[1:]} if a and col in a[0] else {}
+    check("contrast A: rows below 25,000", {k: got.get(k) for k in syn.EXPECTED_A_LT25K} == syn.EXPECTED_A_LT25K,
+          str(got)[:100])
+    has_d = "## D." in txt
+    d = table_rows(txt.split("## D.", 1)[1], "### National") if has_d else []
+    byyear = {r[0]: r for r in d}
+    check("contrast D: national 2015", byyear.get("2015") == syn.EXPECTED_D_2015, str(byyear.get("2015")))
+    check("contrast D: x1.135 up to 2024 only", byyear.get("2024", [""] * 9)[7] != ""
+          and byyear.get("2025", ["x"] * 9)[7:] == ["", ""], str(byyear.get("2025")))
+    dtxt = txt.split("## D.", 1)[1] if has_d else ""
+    check("contrast D: VAT warning", all(s in dtxt for s in ("13.5%", "9%", "8 October 2025")))
+
+
 def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="ppr_test_"))
     try:
@@ -123,6 +222,8 @@ def main() -> int:
         rc = co.main()
         txt = (tmp / "contrast.md").read_text(encoding="utf-8") if rc == 0 else ""
         check("contrast: runs and writes contrast.md", rc == 0 and "## C." in txt, f"rc={rc}")
+
+        new_tests(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

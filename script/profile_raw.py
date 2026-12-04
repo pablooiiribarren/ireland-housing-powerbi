@@ -21,14 +21,15 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import (DOCS_DIR, PPR_CSV_DEFAULT, ROOT, load_ppr, md_table,  # noqa: E402
-                    normalise_address)
+from common import (DOCS_DIR, PPR_CSV_DEFAULT, ROOT, dwelling_status, load_ppr,  # noqa: E402
+                    md_table, normalise_address)
 
 CATEGORICAL = ["county", "nfmp_raw", "vat_excl_raw", "description", "size_desc"]
 # Words that suggest Irish-language text; detection also flags any non-ASCII.
 IRISH_HINTS = re.compile(r"\b(teach|árasán|arasan|cónaithe|nua|atháimhe|méadar|"
                          r"níos|cearnach|idir|nó)\b", re.IGNORECASE)
-LOW_THRESHOLDS = [1_000, 10_000, 30_000, 50_000]
+# 25,000: minimum price of a market sale in the CSO RPPI Technical Paper (Table 2)
+LOW_THRESHOLDS = [1_000, 10_000, 25_000, 30_000, 50_000]
 HIGH_THRESHOLDS = [2_000_000, 5_000_000, 10_000_000]
 
 
@@ -38,6 +39,83 @@ def pct(a, b):
 
 def section(title: str, body: str) -> str:
     return f"\n## {title}\n\n{body}\n"
+
+
+def bulk_diagnostics(df: pd.DataFrame, bulk: pd.DataFrame, exact_excess: pd.Series) -> tuple[str, dict]:
+    """Section 8b: what bulk candidates look like, a chance control and median sensitivity."""
+    S: dict = {}
+    keys = ["sale_date", "price", "county"]
+
+    # Shares by group size, same population and size bins as section 8
+    size = bulk["rows"].reindex(pd.MultiIndex.from_frame(df[keys])).to_numpy(dtype=float)
+    labels = ["2", "3-5", "6-10", "11-50", ">50"]
+    bins = pd.Series(pd.cut(size, [1, 2, 5, 10, 50, np.inf], labels=labels), index=df.index)
+    status = dwelling_status(df["description"])
+    S["by_size"], table = {}, []
+    for lab in labels:
+        sel = bins == lab
+        rows = int(sel.sum())
+        if not rows:
+            continue
+        groups = int((pd.cut(bulk["rows"], [1, 2, 5, 10, 50, np.inf], labels=labels) == lab).sum())
+        share = {"new_pct": pct((status[sel] == "new").sum(), rows),
+                 "round_1000_pct": pct((df.loc[sel, "price"] % 1000 == 0).sum(), rows),
+                 "nfmp_pct": pct(df.loc[sel, "nfmp"].fillna(False).sum(), rows)}
+        S["by_size"][lab] = {"groups": groups, "rows": rows, **{k: round(float(v), 2) for k, v in share.items()}}
+        table.append({"group size": lab, "groups": f"{groups:,}", "rows": f"{rows:,}",
+                      "new dwelling %": f"{share['new_pct']:.1f}",
+                      "price multiple of €1,000 %": f"{share['round_1000_pct']:.1f}",
+                      "NFMP %": f"{share['nfmp_pct']:.1f}"})
+    unmapped = int(status.isna().sum())
+
+    # Control: pairs with same county and price, same day vs exactly 7 days apart.
+    # Pairs of rows with different normalised addresses, exact duplicates removed.
+    u = df[~exact_excess].dropna(subset=["sale_date", "price"])
+    cell = u.groupby(["county", "price", "sale_date"]).size().rename("n").reset_index()
+    cell_a = u.groupby(["county", "price", "addr_norm", "sale_date"]).size().rename("n").reset_index()
+
+    def same_day(t: pd.DataFrame) -> int:
+        return int((t["n"] * (t["n"] - 1) // 2).sum())
+
+    def week_apart(t: pd.DataFrame) -> int:
+        on = [c for c in t.columns if c != "n"]
+        later = t.assign(sale_date=t["sale_date"] - pd.Timedelta(days=7))
+        m = t.merge(later, on=on, suffixes=("", "_later"))
+        return int((m["n"] * m["n_later"]).sum())
+
+    S["control"] = {"same_day_pairs": same_day(cell) - same_day(cell_a),
+                    "seven_day_pairs": week_apart(cell) - week_apart(cell_a)}
+
+    # Sensitivity of annual medians to the bulk rule, after R3, R4 and R6c
+    idx = pd.MultiIndex.from_frame(df[keys])
+    keep = (~exact_excess & ~df["nfmp"].fillna(False).astype(bool) & ~(df["price"] < 25_000)
+            & df["price"].notna() & df["sale_date"].notna())
+    criteria = {"none": keep,
+                "R5b": keep & ~idx.isin(bulk[bulk["rows"] >= 3].index),
+                "R5": keep & ~idx.isin(bulk.index)}
+    S["sensitivity"] = {}
+    body = ["### By group size", md_table(pd.DataFrame(table), index=False) if table else "No candidate groups.",
+            f"\nDescriptions not mapped to new / second-hand: {unmapped:,} rows.",
+            "\n### Control: same county and price",
+            "Pairs of rows with different normalised addresses, exact duplicates removed. A single "
+            "transaction cannot span two dates, so pairs 7 days apart (same weekday) are coincidences.", "",
+            md_table(pd.DataFrame({"dates": ["same day", "exactly 7 days apart"],
+                                   "pairs": [f"{S['control']['same_day_pairs']:,}",
+                                             f"{S['control']['seven_day_pairs']:,}"]}), index=False),
+            "\n### Sensitivity of annual median price (€) to the bulk rule",
+            "Rows excluded in all three columns: exact duplicates (R3), NFMP (R4) and price < €25,000 (R6c). "
+            "Bulk groups are those of section 8. Max diff % = highest of the three medians over the lowest, minus 1."]
+    for area, mask in [("national", pd.Series(True, index=df.index)), ("dublin", df["county"] == "Dublin")]:
+        med = pd.DataFrame({k: df[v & mask].groupby("year")["price"].median() for k, v in criteria.items()})
+        med["max_diff_pct"] = (med[["none", "R5b", "R5"]].max(axis=1) / med[["none", "R5b", "R5"]].min(axis=1) - 1) * 100
+        rows = []
+        for y, r in med.iterrows():
+            S["sensitivity"].setdefault(str(int(y)), {})[area] = {k: float(r[k]) for k in med.columns}
+            rows.append({"year": str(int(y)), "no bulk rule": f"{r['none']:,.0f}", "R5b (>=3)": f"{r['R5b']:,.0f}",
+                         "R5 (>=2)": f"{r['R5']:,.0f}", "max diff %": f"{r['max_diff_pct']:.1f}"})
+        body += [f"\n#### {area.title()}", md_table(pd.DataFrame(rows), index=False),
+                 f"\nLargest max diff, {area.title()}: {med['max_diff_pct'].max():.1f}%"]
+    return "\n".join(body), S
 
 
 def profile(csv_path: Path, today: dt.date) -> tuple[str, dict]:
@@ -96,12 +174,16 @@ def profile(csv_path: Path, today: dt.date) -> tuple[str, dict]:
     S["rows_by_county"] = by_county["rows"].to_dict()
     # Newest plausible sale date (future-dated rows are data errors, reported in section 2)
     last = df.loc[df["sale_date"].dt.date <= today, "sale_date"].max()
-    recent = (df[df["sale_date"] > last - pd.DateOffset(months=15)]
-              .groupby(df["sale_date"].dt.to_period("M")).size().rename("rows").to_frame())
+    # 15 whole calendar months, ending no later than the month before the profiling date
+    end = min(last.to_period("M"), pd.Period(today, freq="M") - 1)
+    months = pd.period_range(end=end, periods=15, freq="M")
+    recent = (df["sale_date"].dt.to_period("M").value_counts().reindex(months, fill_value=0)
+              .rename("rows").rename_axis("sale_date").to_frame())
+    S["recent_months"] = {str(k): int(v) for k, v in recent["rows"].items()}
     body = ["### By year", md_table(by_year, floatfmt="{:,.0f}"),
             "\n### By county", md_table(by_county, floatfmt="{:,.0f}"),
             "\n### County x year", md_table(yc, floatfmt="{:,.0f}"),
-            "\n### Last 15 months by sale month (filing lag: recent months fill in over time)",
+            "\n### Last 15 whole calendar months by sale month (filing lag: recent months fill in over time)",
             md_table(recent, floatfmt="{:,.0f}")]
     out.append(section("3. Rows by year and county", "\n".join(body)))
 
@@ -229,6 +311,8 @@ def profile(csv_path: Path, today: dt.date) -> tuple[str, dict]:
             "\n### 15 largest groups", md_table(top, index=False, floatfmt="{:,.0f}")]
     out.append(section("8. Possible bulk (multi-unit) sales", "\n".join(body)))
     df["bulk_candidate"] = df.set_index(["sale_date", "price", "county"]).index.isin(bulk.index)
+    diag_body, S["bulk_diag"] = bulk_diagnostics(df, bulk, df.duplicated(subset=raw_cols, keep="first"))
+    out.append(section("8b. Bulk-sale diagnostics", diag_body))
 
     # ---- 9. Extreme prices -------------------------------------------------
     q = df.groupby("year")["price"].quantile([0.001, 0.01, 0.5, 0.99, 0.999]).unstack()
@@ -266,6 +350,7 @@ def profile(csv_path: Path, today: dt.date) -> tuple[str, dict]:
         ("R5b bulk candidate, group size >= 3", pd.Series(df.set_index(["sale_date", "price", "county"]).index.isin(bulk[bulk["rows"] >= 3].index), index=df.index)),
         ("R6 price < €10,000", df["price"] < 10_000),
         ("R6b price < €30,000", df["price"] < 30_000),
+        ("R6c price < €25,000 (CSO market-sale floor)", df["price"] < 25_000),
         ("R7 price > €5,000,000", df["price"] > 5_000_000),
         ("R8 sale in the latest 2 months of data (incomplete, filing lag)", df["sale_date"] >= cutoff),
         ("R9 unexpected NFMP/VAT flag value", df["nfmp"].isna() | df["vat_excl"].isna()),
@@ -273,11 +358,12 @@ def profile(csv_path: Path, today: dt.date) -> tuple[str, dict]:
     imp = pd.DataFrame({"rows": [int(m.fillna(False).sum()) for _, m in rules]},
                        index=[r for r, _ in rules])
     imp["% of all"] = imp["rows"] / n * 100
-    # Sequential (cumulative) application for the price-measure set R1-R7, R8 shown separately
+    # Sequential (cumulative) application for the price-measure set R1-R6. R7 is
+    # reported but not excluded; R8 is shown separately.
     remaining = pd.Series(True, index=df.index)
     seq = []
-    for name, m in rules[:9]:
-        if name.startswith(("R5b", "R6b")):
+    for name, m in rules:
+        if name.split()[0] not in ("R1", "R2", "R3", "R4", "R5", "R6"):
             continue
         hit = remaining & m.fillna(False)
         seq.append((name, int(hit.sum())))
@@ -286,12 +372,14 @@ def profile(csv_path: Path, today: dt.date) -> tuple[str, dict]:
     S["rule_impact"] = imp["rows"].to_dict()
     S["rule_sequential"] = dict(seq)
     S["rows_after_price_rules"] = int(remaining.sum())
+    S["r7_in_remaining"] = int((remaining & (df["price"] > 5_000_000)).sum())
     body = ["Rows each candidate rule would touch (rules overlap; nothing is applied here):", "",
             md_table(imp, floatfmt="{:,.2f}"),
-            "\nApplied in sequence (R1, R2, R3, R4, R5, R6, R7):", "",
+            "\nApplied in sequence (R1, R2, R3, R4, R5, R6):", "",
             md_table(seq_df, index=False),
             f"\nRows remaining for price measures: **{int(remaining.sum()):,}** of {n:,}."
-            f" R8 cutoff: sales on or after {cutoff:%Y-%m-%d}."]
+            f" R8 cutoff: sales on or after {cutoff:%Y-%m-%d}.",
+            f"\nR7 (not excluded): {S['r7_in_remaining']:,} of the remaining rows have price > €5,000,000."]
     out.append(section("10. Impact of candidate cleaning rules", "\n".join(body)))
 
     return "\n".join(out), S

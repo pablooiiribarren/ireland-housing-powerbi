@@ -135,7 +135,7 @@ def validate_ppr_zip(zip_path: Path, out_dir: Path, today: dt.date) -> dict:
             shutil.copyfileobj(src, dst)
     checks = validate_ppr_csv(target, today)
     checks["zip_member"] = member
-    checks["extracted_csv"] = str(target.relative_to(ROOT)) if target.is_relative_to(ROOT) else str(target)
+    checks["extracted_csv"] = (target.relative_to(ROOT) if target.is_relative_to(ROOT) else target).as_posix()
     return checks
 
 
@@ -241,7 +241,7 @@ def entry(source: str, url: str | None, path: Path, checks: dict, http: dict | N
     return {
         "source": source,
         "url": url,
-        "path": str(path.relative_to(ROOT)),
+        "path": path.relative_to(ROOT).as_posix(),
         "bytes": path.stat().st_size,
         "sha256": sha256_of(path),
         "downloaded_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),

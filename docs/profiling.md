@@ -1,6 +1,6 @@
 # PPR raw profiling
 
-Generated 2026-12-04T10:36:14 by `script/profile_raw.py` from `PPR-ALL.csv` (820,884 data rows).
+Generated 2026-12-04T10:51:53 by `script/profile_raw.py` from `PPR-ALL.csv` (820,884 data rows).
 Addresses are not reproduced; `row_id` = data-row number in the CSV.
 
 
@@ -112,10 +112,9 @@ Price string formats:
 | Wexford | 731 | 626 | 947 | 1,019 | 1,503 | 1,679 | 1,636 | 1,828 | 1,817 | 1,951 | 1,849 | 2,177 | 2,363 | 2,256 | 2,226 | 2,179 | 1,930 |
 | Wicklow | 718 | 576 | 790 | 988 | 1,340 | 1,412 | 1,446 | 1,675 | 1,625 | 1,981 | 1,739 | 2,147 | 2,174 | 2,373 | 2,596 | 2,384 | 1,784 |
 
-### Last 15 months by sale month (filing lag: recent months fill in over time)
+### Last 15 whole calendar months by sale month (filing lag: recent months fill in over time)
 | sale_date | rows |
 |---|---|
-| 2025-08 | 729 |
 | 2025-09 | 5,628 |
 | 2025-10 | 5,880 |
 | 2025-11 | 5,251 |
@@ -339,6 +338,77 @@ Caveat: two unrelated homes can sell for the same round price on the same day in
 | 2014-01-31 | 20,507 | Cavan | 58 | 58 | 0 | 96,883 |
 
 
+## 8b. Bulk-sale diagnostics
+
+### By group size
+| group size | groups | rows | new dwelling % | price multiple of €1,000 % | NFMP % |
+|---|---|---|---|---|---|
+| 2 | 32,972 | 65,944 | 14.0 | 86.1 | 6.0 |
+| 3-5 | 6,990 | 24,086 | 28.9 | 67.7 | 11.9 |
+| 6-10 | 1,426 | 10,614 | 51.6 | 34.7 | 15.9 |
+| 11-50 | 579 | 10,216 | 53.1 | 23.9 | 11.0 |
+| >50 | 23 | 2,031 | 42.0 | 22.5 | 9.9 |
+
+Descriptions not mapped to new / second-hand: 0 rows.
+
+### Control: same county and price
+Pairs of rows with different normalised addresses, exact duplicates removed. A single transaction cannot span two dates, so pairs 7 days apart (same weekday) are coincidences.
+
+| dates | pairs |
+|---|---|
+| same day | 291,184 |
+| exactly 7 days apart | 74,414 |
+
+### Sensitivity of annual median price (€) to the bulk rule
+Rows excluded in all three columns: exact duplicates (R3), NFMP (R4) and price < €25,000 (R6c). Bulk groups are those of section 8. Max diff % = highest of the three medians over the lowest, minus 1.
+
+#### National
+| year | no bulk rule | R5b (>=3) | R5 (>=2) | max diff % |
+|---|---|---|---|---|
+| 2010 | 210,000 | 209,500 | 207,000 | 1.4 |
+| 2011 | 176,211 | 179,000 | 176,211 | 1.6 |
+| 2012 | 155,000 | 155,000 | 155,000 | 0.0 |
+| 2013 | 148,000 | 150,000 | 150,000 | 1.4 |
+| 2014 | 154,890 | 156,000 | 156,000 | 0.7 |
+| 2015 | 168,500 | 170,375 | 170,000 | 1.1 |
+| 2016 | 190,000 | 192,000 | 190,000 | 1.1 |
+| 2017 | 216,989 | 220,000 | 219,872 | 1.4 |
+| 2018 | 235,000 | 235,682 | 235,000 | 0.3 |
+| 2019 | 243,000 | 245,000 | 242,300 | 1.1 |
+| 2020 | 247,500 | 247,000 | 245,000 | 1.0 |
+| 2021 | 263,436 | 264,000 | 260,000 | 1.5 |
+| 2022 | 290,000 | 290,000 | 288,000 | 0.7 |
+| 2023 | 310,000 | 310,000 | 308,370 | 0.5 |
+| 2024 | 335,000 | 335,000 | 332,500 | 0.8 |
+| 2025 | 361,233 | 361,233 | 360,000 | 0.3 |
+| 2026 | 379,000 | 380,000 | 376,000 | 1.1 |
+
+Largest max diff, National: 1.6%
+
+#### Dublin
+| year | no bulk rule | R5b (>=3) | R5 (>=2) | max diff % |
+|---|---|---|---|---|
+| 2010 | 271,500 | 275,000 | 276,000 | 1.7 |
+| 2011 | 245,000 | 250,000 | 254,342 | 3.8 |
+| 2012 | 215,000 | 220,000 | 226,000 | 5.1 |
+| 2013 | 233,490 | 240,000 | 246,697 | 5.7 |
+| 2014 | 257,500 | 275,484 | 281,188 | 9.2 |
+| 2015 | 275,000 | 295,000 | 302,000 | 9.8 |
+| 2016 | 300,000 | 314,971 | 322,000 | 7.3 |
+| 2017 | 328,000 | 338,000 | 345,000 | 5.2 |
+| 2018 | 344,328 | 350,000 | 360,000 | 4.6 |
+| 2019 | 345,000 | 352,423 | 362,500 | 5.1 |
+| 2020 | 360,000 | 365,638 | 372,500 | 3.5 |
+| 2021 | 380,000 | 387,665 | 399,000 | 5.0 |
+| 2022 | 405,235 | 415,000 | 425,000 | 4.9 |
+| 2023 | 420,000 | 427,312 | 440,485 | 4.9 |
+| 2024 | 447,000 | 452,500 | 463,312 | 3.6 |
+| 2025 | 475,000 | 483,000 | 492,000 | 3.6 |
+| 2026 | 480,000 | 485,000 | 495,000 | 3.1 |
+
+Largest max diff, Dublin: 9.8%
+
+
 ## 9. Extreme prices (both tails)
 
 ### Percentiles by year (€)
@@ -363,25 +433,25 @@ Caveat: two unrelated homes can sell for the same round price on the same day in
 | 2026 | 10,278 | 45,000 | 374,449 | 1,860,000 | 11,958,678 | 5,030 | 251,769,370 |
 
 ### Rows beyond thresholds by year
-| year | < €1,000 | < €10,000 | < €30,000 | < €50,000 | > €2,000,000 | > €5,000,000 | > €10,000,000 |
-|---|---|---|---|---|---|---|---|
-| 2010 | 0 | 39 | 281 | 624 | 40 | 9 | 0 |
-| 2011 | 0 | 40 | 346 | 997 | 30 | 4 | 1 |
-| 2012 | 0 | 82 | 725 | 2,349 | 56 | 8 | 2 |
-| 2013 | 0 | 321 | 1,393 | 3,697 | 81 | 20 | 11 |
-| 2014 | 0 | 49 | 1,417 | 4,450 | 122 | 31 | 11 |
-| 2015 | 0 | 141 | 1,475 | 4,327 | 101 | 22 | 8 |
-| 2016 | 0 | 59 | 1,118 | 3,620 | 144 | 31 | 11 |
-| 2017 | 0 | 69 | 887 | 2,901 | 193 | 28 | 10 |
-| 2018 | 0 | 53 | 804 | 2,392 | 226 | 47 | 25 |
-| 2019 | 0 | 37 | 707 | 1,976 | 258 | 79 | 38 |
-| 2020 | 0 | 33 | 595 | 1,664 | 253 | 85 | 36 |
-| 2021 | 0 | 40 | 596 | 1,661 | 352 | 85 | 46 |
-| 2022 | 0 | 31 | 422 | 1,128 | 433 | 119 | 59 |
-| 2023 | 0 | 43 | 381 | 959 | 444 | 122 | 55 |
-| 2024 | 0 | 30 | 312 | 815 | 479 | 139 | 66 |
-| 2025 | 0 | 20 | 306 | 785 | 493 | 140 | 81 |
-| 2026 | 0 | 18 | 221 | 574 | 451 | 109 | 59 |
+| year | < €1,000 | < €10,000 | < €25,000 | < €30,000 | < €50,000 | > €2,000,000 | > €5,000,000 | > €10,000,000 |
+|---|---|---|---|---|---|---|---|---|
+| 2010 | 0 | 39 | 222 | 281 | 624 | 40 | 9 | 0 |
+| 2011 | 0 | 40 | 247 | 346 | 997 | 30 | 4 | 1 |
+| 2012 | 0 | 82 | 492 | 725 | 2,349 | 56 | 8 | 2 |
+| 2013 | 0 | 321 | 1,013 | 1,393 | 3,697 | 81 | 20 | 11 |
+| 2014 | 0 | 49 | 907 | 1,417 | 4,450 | 122 | 31 | 11 |
+| 2015 | 0 | 141 | 1,045 | 1,475 | 4,327 | 101 | 22 | 8 |
+| 2016 | 0 | 59 | 734 | 1,118 | 3,620 | 144 | 31 | 11 |
+| 2017 | 0 | 69 | 594 | 887 | 2,901 | 193 | 28 | 10 |
+| 2018 | 0 | 53 | 538 | 804 | 2,392 | 226 | 47 | 25 |
+| 2019 | 0 | 37 | 480 | 707 | 1,976 | 258 | 79 | 38 |
+| 2020 | 0 | 33 | 409 | 595 | 1,664 | 253 | 85 | 36 |
+| 2021 | 0 | 40 | 404 | 596 | 1,661 | 352 | 85 | 46 |
+| 2022 | 0 | 31 | 320 | 422 | 1,128 | 433 | 119 | 59 |
+| 2023 | 0 | 43 | 279 | 381 | 959 | 444 | 122 | 55 |
+| 2024 | 0 | 30 | 228 | 312 | 815 | 479 | 139 | 66 |
+| 2025 | 0 | 20 | 237 | 306 | 785 | 493 | 140 | 81 |
+| 2026 | 0 | 18 | 174 | 221 | 574 | 451 | 109 | 59 |
 
 Share of rows under €10,000 flagged Not Full Market Price: 16.4%
 
@@ -438,11 +508,12 @@ Rows each candidate rule would touch (rules overlap; nothing is applied here):
 | R5b bulk candidate, group size >= 3 | 46,947 | 5.72 |
 | R6 price < €10,000 | 1,105 | 0.13 |
 | R6b price < €30,000 | 11,986 | 1.46 |
+| R6c price < €25,000 (CSO market-sale floor) | 8,323 | 1.01 |
 | R7 price > €5,000,000 | 1,078 | 0.13 |
 | R8 sale in the latest 2 months of data (incomplete, filing lag) | 9,157 | 1.12 |
 | R9 unexpected NFMP/VAT flag value | 0 | 0.00 |
 
-Applied in sequence (R1, R2, R3, R4, R5, R6, R7):
+Applied in sequence (R1, R2, R3, R4, R5, R6):
 
 | rule (applied in order) | rows removed at this step |
 |---|---|
@@ -452,6 +523,7 @@ Applied in sequence (R1, R2, R3, R4, R5, R6, R7):
 | R4 Not Full Market Price = Yes | 41,519 |
 | R5 bulk candidate (same date+price+county, >=2 addresses) | 102,744 |
 | R6 price < €10,000 | 422 |
-| R7 price > €5,000,000 | 981 |
 
-Rows remaining for price measures: **674,125** of 820,884. R8 cutoff: sales on or after 2026-10-01.
+Rows remaining for price measures: **675,106** of 820,884. R8 cutoff: sales on or after 2026-10-01.
+
+R7 (not excluded): 981 of the remaining rows have price > €5,000,000.

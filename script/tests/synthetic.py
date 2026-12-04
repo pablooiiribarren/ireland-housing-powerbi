@@ -79,6 +79,85 @@ def write_ppr_csv(path: Path) -> Path:
     return path
 
 
+# ------------------------------------------------ fixtures for 8b / section 10
+# Every expected value below was worked out by hand before the code existed.
+IRISH_NEW = "Teach/Árasán Cónaithe Nua"
+IRISH_NEW_MANGLED = "Teach/?ras?n C?naithe Nua"
+
+
+def _row(date, address, county, price, nfmp="No", desc=SECOND):
+    return [date, address, county, "", euro(price), nfmp, "No", desc, ""]
+
+
+def diag_rows() -> list[list[str]]:
+    c1 = _row("04/05/2020", "1 C Court", "Dublin", 300_000, desc=NEW)
+    return [
+        _row("02/03/2020", "1 A Street", "Dublin", 200_000),                   # group of 2
+        _row("02/03/2020", "2 A Street", "Dublin", 200_000, "Yes", NEW),
+        _row("02/03/2020", "1 B Street", "Cork", 150_500, desc=IRISH_NEW_MANGLED),  # group of 2
+        _row("02/03/2020", "2 B Street", "Cork", 150_500, desc=IRISH_NEW),
+        c1, _row("04/05/2020", "2 C Court", "Dublin", 300_000, desc=NEW),      # group of 3 ...
+        _row("04/05/2020", "3 C Court", "Dublin", 300_000, desc=NEW), list(c1),  # ... + exact dup
+        _row("09/03/2020", "1 D Road", "Dublin", 200_000),       # 7 days after group A
+        _row("12/05/2020", "2 D Road", "Dublin", 300_000),       # 8 days after group C
+        _row("01/07/2020", "9 Same Road", "Cork", 99_000),       # 7 days apart, same address
+        _row("08/07/2020", "9 Same Road", "Cork", 99_000),
+        _row("09/03/2020", "1 F Road", "Galway", 200_000),       # other county
+        _row("03/08/2020", "1 G Road", "Dublin", 20_000),
+        _row("04/08/2020", "1 H Road", "Dublin", 400_000),
+        _row("05/08/2020", "2 H Road", "Dublin", 500_000),
+        _row("04/01/2021", "1 I Hill", "Dublin", 6_000_000),     # R7
+        _row("05/01/2021", "1 J Hill", "Cork", 24_999),          # R6c
+        _row("06/01/2021", "1 K Hill", "Cork", 25_000),          # not R6c
+        _row("07/01/2021", "1 L Hill", "Cork", 9_000),           # R6
+    ]
+
+
+EXPECTED_DIAG = {
+    "alone": {"R3": 1, "R4": 1, "R5": 8, "R5b": 4, "R6": 1, "R6b": 4, "R6c": 3, "R7": 1, "R8": 4},
+    "sequence": {"R1": 0, "R2": 0, "R3": 1, "R4": 1, "R5": 6, "R6": 1},   # no R7 step
+    "r7_not_excluded": 1,
+    "rows_after_price_rules": 11,
+    "lt_25000": 3,
+    "by_size": {"2": {"groups": 2, "rows": 4, "new_pct": 75.0, "round_1000_pct": 50.0, "nfmp_pct": 25.0},
+                "3-5": {"groups": 1, "rows": 4, "new_pct": 100.0, "round_1000_pct": 100.0, "nfmp_pct": 0.0}},
+    # pairs of rows with different addresses, exact duplicates removed
+    "same_day_pairs": 5,
+    "seven_day_pairs": 2,
+    # medians without R3, R4, R6c; (none, R5b, R5, max diff %)
+    "sens_2020_national": (200_000, 200_000, 200_000, 0.0),
+    "sens_2020_dublin": (300_000, 300_000, 350_000, 16.67),
+}
+
+# Last 15 calendar months, profiling date 2026-12-04: September 2025 .. November 2026
+RECENT_DATES = ["31/08/2025", "01/09/2025", "28/09/2025", "15/11/2025", "30/11/2026", "02/12/2026"]
+EXPECTED_RECENT = {"first": "2025-09", "last": "2026-11", "months": 15, "total": 4,
+                   "nonzero": {"2025-09": 2, "2025-11": 1, "2026-11": 1}}
+
+
+def contrast_rows() -> list[list[str]]:
+    return ppr_rows() + [
+        _row("13/06/2016", "7 Cheap Lane", "Cork", 24_999),          # counted
+        _row("14/06/2016", "8 Cheap Lane", "Cork", 25_000),          # not below 25,000
+        _row("15/06/2016", "9 Cheap Lane", "Cork", 10_000, "Yes"),   # NFMP, not counted
+    ]
+
+
+# National 2015: existing median 128,015 (CSO 100,000); new 124,515 (CSO 150,000);
+# new x 1.135 = 141,324.5
+EXPECTED_D_2015 = ["2015", "128,015", "100,000", "28.0", "124,515", "150,000", "-17.0", "141,325", "-5.8"]
+EXPECTED_A_LT25K = {"2015": "0", "2016": "1"}
+
+
+def write_rows(path: Path, rows: list[list[str]]) -> Path:
+    buf = io.StringIO()
+    w = csv.writer(buf, quoting=csv.QUOTE_ALL, lineterminator="\r\n")
+    w.writerow(HEADER)
+    w.writerows(rows)
+    path.write_bytes(buf.getvalue().encode("cp1252"))
+    return path
+
+
 # ---------------------------------------------------------------- JSON-stat
 
 def jsonstat(label: str, dims: list[tuple[str, str, list[tuple[str, str]]]], value_fn,
@@ -123,11 +202,13 @@ def hpa02() -> dict:
         ("STATISTIC", "Statistic", [("C01", "Volume of Sales"), ("C04", "Median Price")]),
         ("TLIST(A1)", "Year", [(str(y), str(y)) for y in YEARS]),
         ("C1", "County", CO),
-        ("C2", "Dwelling Status", [("-", "All Dwelling Statuses")]),
+        ("C2", "Dwelling Status", [("-", "All Dwelling Statuses"), ("01", "New"), ("02", "Existing")]),
         ("C3", "Stamp Duty Event", [("01", "Filings"), ("02", "Executions")]),
         ("C4", "Type of Buyer", [("-", "All Buyer Types"), ("10", "Household Buyer - All")]),
         ("C5", "Type of Sale", [("-", "All Sale Types"), ("01", "Market")]),
-    ], lambda lab, code: 120.0 if lab["Statistic"] == "Volume of Sales" else 300000.0, time_dim="TLIST(A1)")
+    ], lambda lab, code: 120.0 if lab["Statistic"] == "Volume of Sales"
+        else {"All Dwelling Statuses": 300000.0, "New": 150000.0, "Existing": 100000.0}[lab["Dwelling Status"]],
+        time_dim="TLIST(A1)")
 
 
 def hpm09() -> dict:
