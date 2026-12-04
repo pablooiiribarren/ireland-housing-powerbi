@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "How the median and the mix-adjusted index moved in each area. Dublin is a single county, so only its new/second-hand mix is held fixed.",
+                    "value": "How the median and the mix-adjusted index moved in each area. Dublin is a single county, so only its new/second-hand mix is held fixed. In the four starred counties (see Counties) that mix is not held fixed. The sizes shown depend on the bulk-sale rule (see Data, rules and limits).",
                     "textStyle": {
                       "fontSize": "10pt",
                       "color": "#252423"

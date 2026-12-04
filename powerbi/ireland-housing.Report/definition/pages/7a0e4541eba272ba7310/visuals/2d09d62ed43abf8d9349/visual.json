@@ -3,11 +3,11 @@
   "name": "2d09d62ed43abf8d9349",
   "position": {
     "x": 20,
-    "y": 690,
-    "z": 8000,
+    "y": 866,
+    "z": 9000,
     "width": 1240,
     "height": 24,
-    "tabOrder": 8000
+    "tabOrder": 9000
   },
   "visual": {
     "visualType": "textbox",
@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Sources: Residential Property Price Register (PSRA) and CSO Residential Property Price Index (RPPI). Own calculations, not official statistics.",
+                    "value": "Sources: Residential Property Price Register (© PSRA) and CSO Residential Property Price Index (© Government of Ireland, CC BY 4.0). Own calculations, not official statistics.",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#605E5C"
