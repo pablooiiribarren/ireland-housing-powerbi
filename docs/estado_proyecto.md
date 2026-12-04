@@ -152,6 +152,7 @@ Como se ha construido (`powerbi/ireland-housing.SemanticModel/definition`):
 Añadido en la fase 2 (sin cambiar las consultas ni las 30 medidas anteriores):
 - Tabla `dim_source` (consulta nueva sobre `data/manifest.json`, sin relaciones): fuente, atribución, licencia, fecha de descarga y filas del fichero del PPR.
 - Columna calculada `dim_geography[county_label]`: nombre del condado, con asterisco si sus dos estados están unidos en un estrato.
+- Columna calculada `fact_sale[exclusion_label]` (fase 3): `exclusion_reason` con «€» en vez de «EUR», para no tocar la consulta.
 - 35 medidas en `fact_sale`, carpeta `Report`: cifras del último año de comparación por zona, textos de los subtítulos, color de condado, límites comunes de los ejes y filas descargadas / duplicadas. En total 8 tablas y 65 medidas.
 
 Diseño previsto:
@@ -361,12 +362,13 @@ Decisiones 8–15, tomadas por Claude por delegación de Pablo (2026-12-04), al 
 | 2026-12-04 | Capturas con formato regional Español (Estados Unidos) | `1,234.5`, €, fechas en inglés | Como se esperaba; ningún `$` ni mes en español |
 | 2026-12-04 | Revisión de capturas: correcciones | Sin cortes ni solapes | Corregidos: tablas cortadas (3), ranking sin 2 condados, nota de condados agrupados truncada, líneas suavizadas (ahora rectas), botón «Filtro (n)» sobre las tablas (tema propio) |
 | 2026-12-04 | Captura final de la página 4 | Los 11 años de la tabla de sensibilidad y las 3 fuentes, sin cortes | Como se esperaba. Queda una barra de desplazamiento sobrante en la tabla de fuentes (todas las filas visibles) |
+| 2026-12-04 | Fase 3, correcciones del informe: esperado escrito antes (subtítulo de la página 4: 560.815 de 628.926, 2015–2025; etiqueta «Below €25,000») | Pruebas en verde; en `expected_metrics.json` solo cambia el texto del subtítulo | Antes del código fallaban; 75/75. Un solo cambio en `expected_metrics.json` |
+| 2026-12-04 | Original con la columna `exclusion_label` y el subtítulo nuevo, escritos con Desktop cerrado: abrir, actualizar, Ctrl+S, `verify.py compare` | 0 diferencias, 17/17; sin aviso | 2.205 valores, 0 diferencias, 17/17; sin barra de consultas (visto por Pablo). Ctrl+S reescribió ficheros del informe (esquema de visual 2.9.0 → 2.15.0, orden de claves) y añadió metadatos lingüísticos a `cultures/en-IE.tmdl`; restaurados desde git, después se recargó Desktop |
+| 2026-12-04 | Capturas de las 4 páginas, recortadas al lienzo | Sin barra de desplazamiento en fuentes; sin panel «Filtros» | Como se esperaba. La primera captura de la página 1 salió corrupta; repetida tras recargar |
 
 ## 11. Siguiente paso
-1. README en inglés y `README.es.md`: atribución a PSRA y CSO, capturas de `docs/screenshots/`, cómo cambiar `DataFolder`, y que el formato de las cifras sigue la configuración regional de quien mira.
-2. Pendiente además: revisión manual de una muestra de casi duplicados (§6), revisión por un agente independiente, reproducción desde un clon limpio y la Release con el zip.
-3. Menor: la tabla de fuentes de la página 4 muestra una barra de desplazamiento sobrante (subir unas unidades su altura en la próxima edición del informe). Las capturas incluyen en el borde derecho la pestaña «Filtros» de la vista de edición de Desktop, en español: recortarla al usarlas en los README.
-4. Menor: el motivo de exclusión se llama «Below EUR 25,000» (texto de la consulta, no se ha tocado) y no «Below €25,000».
+1. Fase 3: README en inglés y `README.es.md`; reproducción desde un clon limpio; revisión por un agente independiente; notas de la Release v1.0.0 (la Release la crea Pablo).
+2. Pendiente además: revisión manual de una muestra de casi duplicados (§6).
 
 ## 12. Informe: diseño y motivos
 
@@ -384,5 +386,7 @@ Decisiones 8–15, tomadas por Claude por delegación de Pablo (2026-12-04), al 
 | Panel de filtros oculto | Los filtros de los visuales son parte de la definición, no opciones del lector | Dejarlo plegado |
 | Tema propio mínimo (`IrelandHousing-….json`): solo apaga la franja de botones que el tema base pone en las tablas | Mostraba «Filtro (n)» en el idioma de Desktop y tapaba filas. El esquema no admite la propiedad en el visual | Dejarlo |
 | Texto «qué se puede y qué no se puede afirmar» en la página 2, según §4 | La diferencia con el RPPI no mide por sí sola la composición | — |
+
+Fase 3 (revisión del chat sobre las capturas): el subtítulo de la página 4 cuenta 2015–2025, como la tabla de motivos (antes mezclaba el total de todos los años, que ya está en «Whole download»). La medida `Data Subtitle` es la única que se ha modificado. Las capturas de `docs/screenshots/` van recortadas al lienzo.
 
 No verificado: la información sobre herramientas y el texto alternativo (están en la definición, no se ven en capturas), el informe en vista de lectura o en el servicio, y el contraste de color con un simulador de daltonismo.
