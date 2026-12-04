@@ -1,10 +1,10 @@
 # Estado del proyecto — Power BI · Vivienda en Irlanda
 
-Última actualización: 2026-12-04 (fase 3: decisiones sobre R5b, copia sin direcciones y licencia aplicadas; pendientes la comprobación en Desktop, las capturas y la Release).
+Última actualización: 2026-12-04 (fase 3: sin Release ni copia derivada; README, brief y pie del informe con la presentación del proyecto de Navarra).
 
 ## 0. Estado actual
 
-**Fase 3 en curso.** Hecho: correcciones del informe, los dos README, revisión independiente, rangos entre las tres reglas, copia del registro sin direcciones, licencia, notas de la Release (§9, §11). Pendiente: **abrir en Desktop el proyecto original, actualizar (ahora lee la copia sin direcciones) y guardar**, `verify.py compare`, capturas nuevas; crear la Release (Pablo). **Fase 2 (informe) y fase 1 (modelo): cerradas** (§5, §10, §12).
+**Fase 3 en curso.** Hecho: correcciones del informe, revisión independiente, rangos entre las tres reglas, licencia, vuelta a la definición sin copia derivada (§9). Pendiente: README y capturas con la presentación nueva, `docs/brief_informe.md`, pie del informe, prueba desde un clon limpio y **comprobación en Desktop** de las medidas de rangos. **Fase 2 (informe) y fase 1 (modelo): cerradas** (§5, §10, §12).
 
 ### Aviso «cambios pendientes en sus consultas»: causa probable y solución
 
@@ -144,7 +144,7 @@ P2 (dónde ha subido más, con distritos de Dublín) y P3 (peso y precio de la v
 Como se ha construido (`powerbi/ireland-housing.SemanticModel/definition`):
 - Parámetro `DataFolder`: ruta absoluta de `data/`. **Hay que cambiarlo al clonar** (documentarlo en el README).
 - 7 tablas, 7 relaciones de un solo sentido y 30 medidas; `dim_date` marcada como tabla de fechas; sin fecha automática. Cultura del modelo `en-IE` (fase 2; solo se pudo cambiar abriendo el proyecto sin la caché `.pbi`, §10). Los textos dinámicos usan `FORMAT(…, "en-IE")`; los visuales numéricos siguen el formato regional de quien mira (§12).
-- `fact_sale` no carga la dirección; lleva además `dwelling_status`, `county` y `stratum`. Desde la fase 3 la consulta lee `data/derived/PPR-ALL-no-addresses.csv`, que no tiene direcciones ni Eircode: la normalización de la dirección la hace `make_release_data.py` y la consulta solo compara hashes.
+- `fact_sale` no carga la dirección; lleva además `dwelling_status`, `county` y `stratum`.
 - `dim_geography` **no** tiene la región RPPI: ninguna medida la necesita (se usan las series de Dublín, nacional sin Dublín y nacional).
 - `fact_cso_transactions`: solo condados (sin «All Counties»), *Executions* y *All Buyer Types*.
 - El índice estratificado ignora los filtros de `dim_property` y queda en blanco si no hay exactamente un año completo de 2015–2025.
@@ -274,12 +274,11 @@ Decisiones tomadas por Claude por delegación de Pablo (2026-12-04). Obligatoria
 - Descartadas: versionar las cinco; no versionar ninguna.
 - Consecuencia: `contrast_official.py` usa HPM02 (bloques A y E). Quien reproduzca descargará la versión vigente; si la CSO la ha revisado, el sha256 no coincidirá con el manifiesto y esas cifras pueden cambiar.
 
-**7. Reproducibilidad: la Release lleva una copia derivada del PPR sin direcciones ni Eircode** (decisión revisada el 04/12/2026; antes, el zip completo).
-- Motivo: minimización de datos personales: para reproducir las cifras no hace falta redistribuir cientos de miles de direcciones. El registro se actualiza cada semana, así que sin una copia fija no se pueden reproducir.
-- Contenido (`script/make_release_data.py`): fecha, condado, precio bruto, NFMP, IVA, descripción y tamaño tal como figuran; SHA-256 de dirección + Eircode tal cual (R3) y SHA-256 de la dirección normalizada (R3b, R5, R5b). El Eircode entra en el primer hash porque 43 filas solo se distinguen por él.
-- Límite: es minimización, no anonimización. El registro es público, así que una fila se puede volver a cruzar con él y quien tenga una dirección puede calcular su hash.
-- Descartadas: adjuntar `PPR-ALL.zip` (decisión anterior); añadir una sal secreta a los hashes, que no impediría cruzar por fecha, condado y precio y se aparta de lo decidido; publicar solo el sha256.
-- Consecuencia: el modelo y los scripts leen la copia; `profile_raw.py` sigue pensado para el fichero de la PSRA. `verify.py expected` da el mismo resultado desde cualquiera de los dos (§10).
+**7. Reproducibilidad: el repo publica solo el manifiesto; no hay Release ni copia derivada** (decisión del 04/12/2026, la última de tres).
+- Motivo: mismo procedimiento que el proyecto anterior (navarra-air-quality-powerbi) y no redistribuir direcciones.
+- Cómo: `data/manifest.json` guarda URL, fecha de descarga, tamaño y sha256 de cada fichero; el README explica cómo descargar de la PSRA y la CSO y comparar los sha256.
+- Consecuencia: la PSRA actualiza el registro cada semana, así que **quien reproduzca más tarde no obtendrá el mismo fichero y las cifras pueden cambiar**. Las publicadas solo se pueden recalcular exactamente con el fichero del autor.
+- Descartadas: adjuntar `PPR-ALL.zip` a una Release (primera decisión; redistribuye direcciones); adjuntar una copia sin direcciones ni Eircode con dos hashes (segunda decisión; llegó a escribirse y probarse y se retiró entera, commit `b4e26b9` revertido; ningún fichero se publicó).
 
 Decisiones 8–15, tomadas por Claude por delegación de Pablo (2026-12-04), al cerrar la fase 0. Obligatorias; copiadas en `CLAUDE.md`.
 
@@ -397,7 +396,7 @@ La hizo un subagente de Claude sin el contexto del trabajo; no es una revisión 
 | El efecto mezcla fuera de Dublín depende de la ponderación. | Limitación en los README. Resto de Irlanda: +123,9 % con pesos por número de ventas, +116,0 % con pesos por valor (la revisión obtuvo 115,3 con otra formulación); Dublín +65,6 / +65,4. No se cambian los pesos (definición 13). Comprobación puntual, no cubierta por `verify.py`. |
 | El IVA de la vivienda nueva afecta también al cambio bruto y al efecto mezcla. | Limitación en los README. Peso de la vivienda nueva fuera de Dublín: 11,3 % (2015) y 23,8 % (2025). Sumando 13,5 % a la nueva, la mediana subiría 146,0 % en el resto y 65,8 % en Dublín (frente a 137,4 y 63,7). No se corrige el precio: el registro no permite saber el tipo aplicable. Comprobación puntual. |
 | Los README decían que `contrast.md` estaba en español y no avisaban de que no aplica R3b, R5b ni R6c. | Corregido. |
-| No hay `LICENSE`; informe sin «© PSRA»; la Release redistribuye direcciones. | Pie del informe con «© PSRA» y «© Government of Ireland, CC BY 4.0». Licencia MIT (decisión 18). La Release lleva una copia sin direcciones ni Eircode (decisión 7). |
+| No hay `LICENSE`; informe sin «© PSRA»; la Release redistribuye direcciones. | Pie del informe con «© PSRA» y «© Government of Ireland, CC BY 4.0». Licencia MIT (decisión 18). Sin Release (decisión 7). |
 | Faltaba la quinta condición de la PSRA en `download_data.py` y en el manifiesto. | Añadida (manifiesto editado a mano solo en ese texto; ficheros y sha256 sin cambios). |
 | Las páginas 1–2 no avisaban de los cuatro condados unidos. | Aviso en el texto de la página 2, junto con el de la regla de bloques. La medida `Pooled Strata Note` sigue sin usarse. |
 | Los README atribuían un uso a HPQ01 y HPM05 que no existe; HPM05 nunca se contrastó. | Texto corregido. HPM05 sigue sin usarse. |
@@ -419,21 +418,17 @@ Clon en una carpeta temporal en el commit `e304be8`, siguiendo solo el README. E
 
 Las medidas y la tabla añadidas tras la revisión son posteriores a este clon.
 
-### Copia sin direcciones y rangos (2026-12-04)
+### Retirada de la copia derivada (2026-12-04)
 | Comprobación | Esperado | Obtenido |
 |---|---|---|
-| `verify.py expected` desde el fichero de la PSRA y desde la copia | Idéntico byte a byte | Idéntico |
-| Filas de la copia; R3 y R3b | 820.884; 1.093 y 123 | 820.884; 1.093 y 123 |
-| Campos de la copia iguales a una dirección o a un Eircode del registro | 0 | 0. Ningún Eircode en las columnas que no son hash; las coincidencias de texto están dentro de los hashes (cadenas hexadecimales) |
-| Direcciones o Eircode en algún objeto del historial de git | Ninguno | Ninguno (la búsqueda se probó con un positivo) |
-| `contrast.md` generado desde la copia | Mismas cifras | Mismas |
-| Pruebas | Todas pasan | pipeline 91/91, verify 103/103, release 20/20 |
-| **Modelo en Desktop leyendo la copia** (`verify.py compare`) | 0 diferencias | **Pendiente** |
-| Clon limpio desde GitHub (commit `a2ca9d5`), pasos 1–4 del README con la copia derivada y sin el fichero original | `git status` vacío y `expected_metrics.json` idéntico | Vacío e idéntico byte a byte; pruebas 91/91, 103/103 y 20/20. El zip fue una copia local: **la descarga desde la Release no está probada** |
+| Scripts, manifiesto, `.gitignore` y consulta `fact_sale` frente a la versión anterior a la copia (`b4e26b9^`) | Iguales, salvo los cambios posteriores (rangos) | Iguales |
+| `verify.py expected` | Solo cambia el sha256 del manifiesto en las entradas | Solo esa línea |
+| Pruebas; `download_data.py --verify-only` | Todas pasan; todo OK | pipeline 91/91, verify 103/103; OK |
+| `data/derived/` en el ordenador del autor | No existe | Borrada |
 
 ### Siguiente paso
-1. Pablo: actualizar y guardar el proyecto original en Desktop (formato regional Español (Estados Unidos)); después `verify.py compare`, capturas y commit.
-2. Pablo: crear la Release v1.0.0 con `docs/release_notes_v1.0.0.md`.
+1. README con la presentación de Navarra, brief, pie del informe y prueba desde un clon limpio.
+2. Pablo: actualizar y guardar el proyecto en Desktop; después `verify.py compare` y capturas.
 3. Pendiente además: revisión manual de una muestra de casi duplicados (§6).
 
 ## 12. Informe: diseño y motivos

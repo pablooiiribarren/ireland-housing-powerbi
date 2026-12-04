@@ -1,4 +1,4 @@
-/// Absolute path of the repository's data folder (the one holding derived\, ref\ and manifest.json), without a trailing backslash. Change it after cloning the repository.
+/// Absolute path of the repository's data folder (the one holding raw\ and ref\), without a trailing backslash. Change it after cloning the repository.
 expression DataFolder = "C:\DATA\viviendaenirlanda\data" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 	lineageTag: 169a170f-aaae-47f5-b4fc-b10f5532f251
 

@@ -861,21 +861,21 @@ table fact_sale
 		mode: import
 		source =
 				let
-				    // The copy of the register without addresses (script/make_release_data.py): the address and Eircode are
-				    // replaced by a hash of the two as written (for R3) and a hash of the normalised address (addr_key)
-				    Source = Csv.Document(File.Contents(DataFolder & "\derived\PPR-ALL-no-addresses.csv"), [Delimiter = ",", Columns = 9, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Source = Csv.Document(File.Contents(DataFolder & "\raw\PPR-ALL.csv"), [Delimiter = ",", Columns = 9, Encoding = 1252, QuoteStyle = QuoteStyle.Csv]),
 				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
-				    Prefixes = {"Date of Sale", "County", "Price", "Not Full Market Price", "VAT Exclusive", "Description of Property", "Property Size Description", "Address SHA-256", "Address key SHA-256"},
-				    Names = {"date_raw", "county", "price_raw", "nfmp_raw", "vat_raw", "description", "size_desc", "address_hash", "addr_key"},
+				    Prefixes = {"Date of Sale", "Address", "County", "Eircode", "Price", "Not Full Market Price", "VAT Exclusive", "Description of Property", "Property Size Description"},
+				    Names = {"date_raw", "address", "county", "eircode", "price_raw", "nfmp_raw", "vat_raw", "description", "size_desc"},
 				    Headers = Table.ColumnNames(Promoted),
-				    Checked = if List.Count(Headers) = 9 and List.AllTrue(List.Transform({0..8}, each Text.StartsWith(Headers{_}, Prefixes{_}))) then Promoted else error "Unexpected header in the register copy",
+				    Checked = if List.Count(Headers) = 9 and List.AllTrue(List.Transform({0..8}, each Text.StartsWith(Headers{_}, Prefixes{_}))) then Promoted else error "Unexpected PPR header",
 				    Renamed = Table.RenameColumns(Checked, List.Zip({Headers, Names})),
 				    Indexed = Table.AddIndexColumn(Renamed, "row_id", 1, 1, Int64.Type),
 				
-				    // R3: rows identical in all nine columns of the register -> keep one
+				    // R3: rows identical in all nine columns -> keep one
 				    R3 = Table.Group(Indexed, Names, {{"row_id", each List.Min([row_id]), Int64.Type}}),
 				
 				    // Typing. Dates and prices are parsed with en-IE, whatever the machine locale.
+				    Allowed = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ#(00C1)#(00C9)#(00CD)#(00D3)#(00DA)",
+				    Separators = Text.Combine(List.Select(Text.ToList(Text.FromBinary(Binary.FromList({0..255}), 1252)) & {"#(039C)"}, each not Text.Contains(Allowed, _))),
 				    YesNo = (v as text) => if v = "Yes" then true else if v = "No" then false else error ("Unexpected Yes/No value: " & v),
 				    // Description of Property -> status, value by value (English and Irish labels; one has a damaged encoding)
 				    Status = (d as text) =>
@@ -890,7 +890,8 @@ table fact_sale
 				    DwellingStatus = Table.AddColumn(Price, "dwelling_status", each Status([description]), type text),
 				    Nfmp = Table.AddColumn(DwellingStatus, "is_nfmp", each YesNo([nfmp_raw]), type logical),
 				    VatExcl = Table.AddColumn(Nfmp, "is_vat_exclusive", each YesNo([vat_raw]), type logical),
-				    KeepOrder = Table.AddColumn(VatExcl, "keep_order", each (if [is_nfmp] then 0 else 10000000) + [row_id], Int64.Type),
+				    AddressKey = Table.AddColumn(VatExcl, "addr_key", each Text.Combine(List.Select(Text.SplitAny(Text.Upper([address], "en-IE"), Separators), each _ <> ""), " "), type text),
+				    KeepOrder = Table.AddColumn(AddressKey, "keep_order", each (if [is_nfmp] then 0 else 10000000) + [row_id], Int64.Type),
 				    Slim = Table.SelectColumns(KeepOrder, {"row_id", "sale_date", "county", "price_eur", "dwelling_status", "is_nfmp", "is_vat_exclusive", "addr_key", "keep_order"}),
 				
 				    // R3b: same date, county, price and normalised address -> keep one (an NFMP copy if there is one, else the first)
