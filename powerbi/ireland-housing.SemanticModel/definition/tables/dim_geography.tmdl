@@ -21,6 +21,17 @@ table dim_geography
 		summarizeBy: none
 		sourceColumn: area
 
+	/// County name, with an asterisk where new and second-hand sales are pooled in one stratum.
+	column county_label =
+			IF (
+			    CONTAINSROW ( DISTINCT ( fact_sale[stratum] ), dim_geography[county] & " | All" ),
+			    dim_geography[county] & " *",
+			    dim_geography[county]
+			)
+		dataType: string
+		lineageTag: d65d4a0f-f517-42e7-b65c-35a08b7e183a
+		summarizeBy: none
+
 	partition dim_geography = m
 		mode: import
 		source =

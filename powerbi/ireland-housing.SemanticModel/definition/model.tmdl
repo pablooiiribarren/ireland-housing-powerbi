@@ -1,7 +1,7 @@
 model Model
-	culture: es-ES
+	culture: en-IE
 	defaultPowerBIDataSourceVersion: powerBI_V3
-	sourceQueryCulture: es-ES
+	sourceQueryCulture: en-IE
 	valueFilterBehavior: independent
 	dataAccessOptions
 		legacyRedirects
@@ -11,7 +11,7 @@ annotation __PBI_TimeIntelligenceEnabled = 0
 
 annotation PBI_ProTooling = ["DevMode","MCP-PBIModeling"]
 
-annotation PBI_QueryOrder = ["fact_sale","dim_date","dim_geography","dim_property","dim_rppi_series","fact_rppi","fact_cso_transactions","DataFolder"]
+annotation PBI_QueryOrder = ["fact_sale","dim_date","dim_geography","dim_property","dim_rppi_series","fact_rppi","fact_cso_transactions","DataFolder","dim_source"]
 
 ref table fact_sale
 ref table dim_date
@@ -20,6 +20,7 @@ ref table dim_property
 ref table dim_rppi_series
 ref table fact_rppi
 ref table fact_cso_transactions
+ref table dim_source
 
-ref cultureInfo es-ES
+ref cultureInfo en-IE
 

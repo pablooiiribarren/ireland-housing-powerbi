@@ -1,8 +1,17 @@
+DEFINE
+    VAR ByCounty =
+        SUMMARIZECOLUMNS (
+            dim_geography[county],
+            dim_geography[county_label],
+            "stratified_index", [Stratified Index (latest year)],
+            "median", [Median Price (latest year)],
+            "included", [Included Sales (latest year)],
+            "colour", [County Colour]
+        )
+
 EVALUATE
-SUMMARIZECOLUMNS (
-    dim_geography[county],
-    "stratified_index", [Stratified Index (latest year)],
-    "median", [Median Price (latest year)],
-    "included", [Included Sales (latest year)],
-    "colour", [County Colour]
+SELECTCOLUMNS (
+    ByCounty,
+    "county", dim_geography[county], "label", dim_geography[county_label],
+    "stratified_index", [stratified_index], "median", [median], "included", [included], "colour", [colour]
 )

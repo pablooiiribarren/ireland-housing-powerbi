@@ -210,6 +210,307 @@ table fact_sale
 		displayFolder: Bulk sensitivity
 		lineageTag: 0707a63a-3810-483d-bfb7-2b9e5da21c51
 
+	/// Last year of the annual comparisons.
+	measure 'Report Year' = CALCULATE ( MAX ( dim_date[year] ), REMOVEFILTERS ( dim_date ), dim_date[is_annual_comparison_year] = TRUE () )
+		formatString: 0
+		displayFolder: Report
+		lineageTag: 66ddefd1-a42c-408e-bb21-63605b669751
+
+	measure 'Median Price (latest year)' =
+			VAR y = [Report Year]
+			RETURN CALCULATE ( [Median Price], REMOVEFILTERS ( dim_date ), dim_date[year] = y )
+		formatString: \€#,0
+		displayFolder: Report
+		lineageTag: cbb12ff6-8861-403a-b7d3-c93133d3b35d
+
+	measure 'Included Sales (latest year)' =
+			VAR y = [Report Year]
+			RETURN CALCULATE ( [Included Sales], REMOVEFILTERS ( dim_date ), dim_date[year] = y )
+		formatString: #,0
+		displayFolder: Report
+		lineageTag: c46e3028-67eb-4eb3-95c6-6b7e108ff877
+
+	measure 'Stratified Index (latest year)' =
+			VAR y = [Report Year]
+			RETURN CALCULATE ( [Stratified Index (2015=100)], REMOVEFILTERS ( dim_date ), dim_date[year] = y )
+		formatString: 0.0
+		displayFolder: Report
+		lineageTag: e7268156-6c0b-4b5d-87c1-d28dd5eeabbd
+
+	/// Change of the median price from 2015 to the latest year. Moves with prices and with what is sold.
+	measure 'Median Change (latest year)' =
+			VAR i = [Median Index (latest year)]
+			RETURN IF ( NOT ISBLANK ( i ), i / 100 - 1 )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Report
+		lineageTag: 94727be7-d8e5-4602-85df-a54d348caf37
+
+	measure 'Median Index (latest year)' =
+			VAR y = [Report Year]
+			RETURN CALCULATE ( [Median Index (2015=100)], REMOVEFILTERS ( dim_date ), dim_date[year] = y )
+		formatString: 0.0
+		displayFolder: Report
+		lineageTag: 0d0d89dc-e43c-41f1-b6e4-c44198304d32
+
+	/// Change of the stratified index since 2015: county and new/second-hand mix held fixed, nothing else.
+	measure 'Stratified Change (latest year)' =
+			VAR i = [Stratified Index (latest year)]
+			RETURN IF ( NOT ISBLANK ( i ), i / 100 - 1 )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Report
+		lineageTag: 03f01b70-f71e-4d39-8cbc-52a15ffa1ba5
+
+	measure 'RPPI (latest year)' =
+			VAR y = [Report Year]
+			RETURN CALCULATE ( [RPPI (Selected Area)], REMOVEFILTERS ( dim_date ), dim_date[year] = y )
+		formatString: 0.0
+		displayFolder: Report
+		lineageTag: e73b4567-319f-47b0-b912-4569b93b1187
+
+	/// Latest annual mean of the published index against its base (2015 = 100).
+	measure 'RPPI Change (latest year)' =
+			VAR i = [RPPI (latest year)]
+			RETURN IF ( NOT ISBLANK ( i ), i / 100 - 1 )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Report
+		lineageTag: 8c711d2b-8ea5-429a-8c0a-a8ea756c16db
+
+	measure 'Mix Effect (latest year, pts)' =
+			VAR y = [Report Year]
+			RETURN CALCULATE ( [Mix Gap (pts)], REMOVEFILTERS ( dim_date ), dim_date[year] = y )
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Report
+		lineageTag: d5ba1de3-a890-4278-982b-0b23548401d7
+
+	measure 'Remaining Gap (latest year, pts)' =
+			VAR y = [Report Year]
+			RETURN CALCULATE ( [Residual Gap (pts)], REMOVEFILTERS ( dim_date ), dim_date[year] = y )
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Report
+		lineageTag: ddfd7c7b-a178-45b0-ba71-1f7590e1637e
+
+	measure 'Dublin Median Price (latest year)' = CALCULATE ( [Median Price (latest year)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Dublin" )
+		formatString: \€#,0
+		displayFolder: Report\Cards
+		lineageTag: 3be3f9f4-8740-4265-ace0-adcdaa9b61c5
+
+	measure 'Dublin Median Change' = CALCULATE ( [Median Change (latest year)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Dublin" )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Report\Cards
+		lineageTag: b1baf5e5-926c-42d5-9bc4-c07acc8802cf
+
+	measure 'Dublin Stratified Change' = CALCULATE ( [Stratified Change (latest year)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Dublin" )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Report\Cards
+		lineageTag: 0b46566f-9d78-456c-88a8-e8e0616f92b2
+
+	measure 'Dublin RPPI Change' = CALCULATE ( [RPPI Change (latest year)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Dublin" )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Report\Cards
+		lineageTag: bfcc9197-ee32-40c7-a463-263d46c13b29
+
+	measure 'Dublin Mix Effect (pts)' = CALCULATE ( [Mix Effect (latest year, pts)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Dublin" )
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Report\Cards
+		lineageTag: d5627278-9e2a-4b81-a088-7460a94a39c1
+
+	measure 'Dublin Remaining Gap (pts)' = CALCULATE ( [Remaining Gap (latest year, pts)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Dublin" )
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Report\Cards
+		lineageTag: d9589e16-cbc3-448c-abdf-8ccfffda19fc
+
+	measure 'Rest Median Price (latest year)' = CALCULATE ( [Median Price (latest year)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Rest of Ireland" )
+		formatString: \€#,0
+		displayFolder: Report\Cards
+		lineageTag: f5f2c62a-045d-4b8f-a803-202950523018
+
+	measure 'Rest Median Change' = CALCULATE ( [Median Change (latest year)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Rest of Ireland" )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Report\Cards
+		lineageTag: 07c5e4c8-3e4f-4661-b185-ce05965cd94a
+
+	measure 'Rest Stratified Change' = CALCULATE ( [Stratified Change (latest year)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Rest of Ireland" )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Report\Cards
+		lineageTag: 47653cd1-650b-4b4b-b7c8-3674fde9f667
+
+	measure 'Rest RPPI Change' = CALCULATE ( [RPPI Change (latest year)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Rest of Ireland" )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Report\Cards
+		lineageTag: 97077f37-11a4-497e-8c50-9454d331cf16
+
+	measure 'Rest Mix Effect (pts)' = CALCULATE ( [Mix Effect (latest year, pts)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Rest of Ireland" )
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Report\Cards
+		lineageTag: 8a3cffe6-fd2c-4e8b-9dbd-304692514192
+
+	measure 'Rest Remaining Gap (pts)' = CALCULATE ( [Remaining Gap (latest year, pts)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Rest of Ireland" )
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Report\Cards
+		lineageTag: ea66d6fc-9fbf-4145-b65f-1a62e8b918a7
+
+	measure 'Overview Subtitle' =
+			VAR y = [Report Year]
+			RETURN
+			    "2015 to " & y & ", with county and new/second-hand mix held fixed: Dublin "
+			        & FORMAT ( [Dublin Stratified Change], "+0.0%;-0.0%;0.0%", "en-IE" ) & ", rest of Ireland "
+			        & FORMAT ( [Rest Stratified Change], "+0.0%;-0.0%;0.0%", "en-IE" ) & ". CSO price index (RPPI): "
+			        & FORMAT ( [Dublin RPPI Change], "+0.0%;-0.0%;0.0%", "en-IE" ) & " and " & FORMAT ( [Rest RPPI Change], "+0.0%;-0.0%;0.0%", "en-IE" ) & "."
+		displayFolder: Report\Text
+		lineageTag: d6dc72db-70d7-43ee-9691-ec69ad310596
+
+	measure 'Mix Subtitle' =
+			VAR y = [Report Year]
+			RETURN
+			    "Raw median change 2015 to " & y & ": Dublin " & FORMAT ( [Dublin Median Change], "+0.0%;-0.0%;0.0%", "en-IE" )
+			        & ", rest of Ireland " & FORMAT ( [Rest Median Change], "+0.0%;-0.0%;0.0%", "en-IE" )
+			        & ". Raw minus mix-adjusted: Dublin " & FORMAT ( [Dublin Mix Effect (pts)], "+0.0;-0.0;0.0", "en-IE" )
+			        & " points, rest of Ireland " & FORMAT ( [Rest Mix Effect (pts)], "+0.0;-0.0;0.0", "en-IE" ) & " points."
+		displayFolder: Report\Text
+		lineageTag: 6dba623c-ba4d-4230-a6cf-8a3b4879374b
+
+	measure 'Counties Subtitle' =
+			VAR y = [Report Year]
+			VAR t =
+			    CALCULATETABLE (
+			        ADDCOLUMNS ( VALUES ( dim_geography[county] ), "@v", [Stratified Index (latest year)] ),
+			        REMOVEFILTERS ( dim_geography )
+			    )
+			VAR DublinValue = MAXX ( FILTER ( t, dim_geography[county] = "Dublin" ), [@v] )
+			VAR Ranking = COUNTROWS ( FILTER ( t, [@v] > DublinValue ) ) + 1
+			RETURN
+			    y & " stratified index (2015 = 100): Dublin " & FORMAT ( DublinValue, "0.0", "en-IE" )
+			        & ", rank " & Ranking & " of " & COUNTROWS ( t ) & " counties. Median of the counties: "
+			        & FORMAT ( MEDIANX ( t, [@v] ), "0.0", "en-IE" ) & "."
+		displayFolder: Report\Text
+		lineageTag: f40206cb-c022-4ff0-8479-c8bfd95a6fbf
+
+	measure 'Data Subtitle' =
+			VAR Included = CALCULATE ( [Included Sales], REMOVEFILTERS () )
+			VAR Records = CALCULATE ( [Sales], REMOVEFILTERS () )
+			VAR Spread =
+			    CALCULATETABLE (
+			        ADDCOLUMNS ( VALUES ( dim_date[year] ), "@d", [Bulk Rule Max Difference %] ),
+			        REMOVEFILTERS ( dim_date ),
+			        dim_date[is_annual_comparison_year] = TRUE (),
+			        REMOVEFILTERS ( dim_geography ),
+			        dim_geography[area] = "Dublin"
+			    )
+			VAR Largest = MAXX ( Spread, [@d] )
+			VAR LargestYear = MAXX ( FILTER ( Spread, [@d] = Largest ), dim_date[year] )
+			RETURN
+			    FORMAT ( Included, "#,0", "en-IE" ) & " of " & FORMAT ( Records, "#,0", "en-IE" )
+			        & " register records enter the price measures. In Dublin the three bulk-sale rules differ by at most "
+			        & FORMAT ( Largest * 100, "0.0", "en-IE" ) & "% in any year (" & LargestYear & ")."
+		displayFolder: Report\Text
+		lineageTag: 1b5c91d9-0c22-43d9-b1ef-dd5f5b09fd5e
+
+	measure 'Pooled Counties Note' =
+			VAR y = [Report Year]
+			VAR t =
+			    CALCULATETABLE (
+			        ADDCOLUMNS (
+			            VALUES ( dim_geography[county] ),
+			            "@v", [Stratified Index (latest year)],
+			            "@n", [Included Sales (latest year)],
+			            "@pooled", CONTAINSROW ( ALL ( fact_sale[stratum] ), dim_geography[county] & " | All" )
+			        ),
+			        REMOVEFILTERS ( dim_geography )
+			    )
+			VAR Pooled = FILTER ( t, [@pooled] )
+			VAR Fewest = MINX ( Pooled, [@n] )
+			VAR Most = MAXX ( Pooled, [@n] )
+			VAR Among = COUNTROWS ( FILTER ( t, [@n] <= Most ) )
+			VAR Top1 = TOPN ( 1, t, [@v], DESC )
+			VAR TopIsPooled = COUNTROWS ( FILTER ( Top1, [@pooled] ) ) > 0
+			RETURN
+			    IF (
+			        NOT ISEMPTY ( Pooled ),
+			        "* " & CONCATENATEX ( Pooled, dim_geography[county], ", ", dim_geography[county], ASC )
+			            & ": new and second-hand sales are pooled (too few sales of one type in some year). All are among the "
+			            & Among & " counties with the fewest included sales in " & y & " ("
+			            & FORMAT ( Fewest, "#,0", "en-IE" ) & " to " & FORMAT ( Most, "#,0", "en-IE" )
+			            & "). Do not read their rank as a finding"
+			            & IF ( TopIsPooled, ", including " & MAXX ( Top1, dim_geography[county] ) & "'s first place" )
+			            & "."
+			    )
+		displayFolder: Report\Text
+
+	measure 'Pooled Strata Note' =
+			VAR Pooled = FILTER ( ALL ( fact_sale[stratum] ), RIGHT ( fact_sale[stratum], 6 ) = " | All" )
+			RETURN
+			    "New and second-hand sales are pooled in "
+			        & CONCATENATEX (
+			            Pooled,
+			            LEFT ( fact_sale[stratum], LEN ( fact_sale[stratum] ) - 6 ),
+			            ", ",
+			            fact_sale[stratum], ASC
+			        )
+			        & " (too few sales of one type in some year)."
+		displayFolder: Report\Text
+		lineageTag: 510bb7c3-d0e4-40f4-b895-eb216ef3a5e8
+
+	/// Same colour for each area on every page (Okabe-Ito blue and vermillion).
+	measure 'County Colour' = IF ( SELECTEDVALUE ( dim_geography[county] ) = "Dublin", "#0072B2", "#D55E00" )
+		displayFolder: Report\Formatting
+		lineageTag: 04413301-6ed3-46ab-b230-f3503233f820
+
+	/// Shared axis top for the index charts of both areas.
+	measure 'Index Axis Maximum' =
+			VAR t =
+			    CALCULATETABLE (
+			        ADDCOLUMNS (
+			            CROSSJOIN ( VALUES ( dim_geography[area] ), VALUES ( dim_date[year] ) ),
+			            "@raw", [Median Index (2015=100)],
+			            "@strat", [Stratified Index (2015=100)],
+			            "@rppi", [RPPI (Selected Area)]
+			        ),
+			        REMOVEFILTERS ( dim_geography ),
+			        REMOVEFILTERS ( dim_date ),
+			        dim_date[is_annual_comparison_year] = TRUE ()
+			    )
+			RETURN
+			    CEILING ( MAX ( MAX ( MAXX ( t, [@raw] ), MAXX ( t, [@strat] ) ), MAXX ( t, [@rppi] ) ), 50 )
+		formatString: 0
+		displayFolder: Report\Formatting
+		lineageTag: f4f57dbf-3342-447b-90e9-26ced5609107
+
+	/// Shared axis bottom for the index charts of both areas.
+	measure 'Index Axis Minimum' =
+			VAR t =
+			    CALCULATETABLE (
+			        ADDCOLUMNS (
+			            CROSSJOIN ( VALUES ( dim_geography[area] ), VALUES ( dim_date[year] ) ),
+			            "@raw", [Median Index (2015=100)],
+			            "@strat", [Stratified Index (2015=100)],
+			            "@rppi", [RPPI (Selected Area)]
+			        ),
+			        REMOVEFILTERS ( dim_geography ),
+			        REMOVEFILTERS ( dim_date ),
+			        dim_date[is_annual_comparison_year] = TRUE ()
+			    )
+			RETURN
+			    FLOOR ( MIN ( MIN ( MINX ( t, [@raw] ), MINX ( t, [@strat] ) ), MINX ( t, [@rppi] ) ) - 10, 50 )
+		formatString: 0
+		displayFolder: Report\Formatting
+		lineageTag: 5182282b-2cf3-44d3-84ad-cc7d2df9b791
+
+	measure 'Sales (analysis years)' = CALCULATE ( [Sales], KEEPFILTERS ( dim_date[is_annual_comparison_year] = TRUE () ) )
+		formatString: #,0
+		displayFolder: Report
+		lineageTag: 9cbacea3-2068-47c1-97e6-289699de8256
+
+	measure 'Register Rows Downloaded' = SUM ( dim_source[register_rows] )
+		formatString: #,0
+		displayFolder: Report
+		lineageTag: af398c0a-62c2-4ee2-b48a-86cb54266fe2
+
+	/// Exact and near duplicates (rules R3 and R3b) removed before the model.
+	measure 'Duplicate Rows Removed' = [Register Rows Downloaded] - CALCULATE ( COUNTROWS ( fact_sale ), REMOVEFILTERS () )
+		formatString: #,0
+		displayFolder: Report
+		lineageTag: 1dbd5761-9c68-4422-a155-b65b75cb2a92
+
 	/// 1-based data row number in PPR-ALL.csv of the record kept.
 	column row_id
 		dataType: int64

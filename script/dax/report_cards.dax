@@ -17,6 +17,7 @@ ROW (
     "counties", [Counties Subtitle],
     "data", [Data Subtitle],
     "pooled", [Pooled Strata Note],
+    "pooled_counties", [Pooled Counties Note],
     "year", [Report Year],
     "register_rows", [Register Rows Downloaded],
     "duplicates_removed", [Duplicate Rows Removed],

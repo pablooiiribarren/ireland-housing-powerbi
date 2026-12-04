@@ -1,0 +1,67 @@
+/// Sources used by the model, read from data/manifest.json (written by script/download_data.py).
+table dim_source
+	lineageTag: cc176742-abe3-46d2-a51b-f0c6dd080594
+
+	column sort_order
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: fef1703a-ed9b-4823-b8c9-96c68371c90b
+		summarizeBy: none
+		sourceColumn: sort_order
+
+	column source
+		dataType: string
+		lineageTag: 5987b231-f2d5-41bc-9f73-60732d5751b2
+		summarizeBy: none
+		sourceColumn: source
+		sortByColumn: sort_order
+
+	column attribution
+		dataType: string
+		lineageTag: ade6d23a-a09e-4310-b8e3-23e77f75bd1a
+		summarizeBy: none
+		sourceColumn: attribution
+
+	column licence
+		dataType: string
+		lineageTag: 015c3573-874f-4940-8d8f-46a37053d3e2
+		summarizeBy: none
+		sourceColumn: licence
+
+	column downloaded
+		dataType: string
+		lineageTag: 0b60d688-461a-4a6e-93ff-918f60371373
+		summarizeBy: none
+		sourceColumn: downloaded
+
+	column register_rows
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: b408c7ca-8e93-4e02-b4f7-f6de2dc0200d
+		summarizeBy: none
+		sourceColumn: register_rows
+
+	partition dim_source = m
+		mode: import
+		source =
+				let
+				    Manifest = Json.Document(File.Contents(DataFolder & "\manifest.json")),
+				    // order, path in the manifest, name shown, attribution
+				    Used = {
+				        {1, "data/raw/PPR-ALL.zip", "Residential Property Price Register", "Property Services Regulatory Authority"},
+				        {2, "data/ref/HPM09.json", "CSO HPM09: Residential Property Price Index", "Government of Ireland / CSO"},
+				        {3, "data/ref/HPA02.json", "CSO HPA02: residential dwelling transactions", "Government of Ireland / CSO"}
+				    },
+				    Rows = List.Transform(Used, (u) =>
+				        let
+				            Matches = List.Select(Manifest[files], each [path] = u{1}),
+				            Entry = if List.Count(Matches) = 1 then Matches{0} else error ("Not in the manifest: " & u{1}),
+				            Day = Date.FromText(Text.Start(Entry[downloaded_at_utc], 10), [Format = "yyyy-MM-dd", Culture = "en-IE"])
+				        in
+				            {u{0}, u{2}, u{3}, Text.BeforeDelimiter(Entry[licence], " ("), Date.ToText(Day, [Format = "d MMMM yyyy", Culture = "en-IE"]), if u{0} = 1 then Entry[checks][rows] else null}),
+				    T = #table(type table [sort_order = Int64.Type, source = text, attribution = text, licence = text, downloaded = text, register_rows = nullable Int64.Type], Rows)
+				in
+				    T
+

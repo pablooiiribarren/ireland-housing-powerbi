@@ -320,6 +320,18 @@ def signed(value: float, percent: bool = False) -> str:
     return text + ("%" if percent else "")
 
 
+def pooled_note(merged: list[str], latest: dict, top: str, year: str) -> str | None:
+    """Footnote of the county ranking: why the starred counties' places are not findings."""
+    if not merged:
+        return None
+    n = [latest[c]["included"] for c in merged]
+    among = sum(v["included"] <= max(n) for v in latest.values())
+    first = f", including {top}'s first place" if top in merged else ""
+    return (f"* {', '.join(merged)}: new and second-hand sales are pooled (too few sales of one type in some year). "
+            f"All are among the {among} counties with the fewest included sales in {year} "
+            f"({number(min(n), 0)} to {number(max(n), 0)}). Do not read their rank as a finding{first}.")
+
+
 def report_block(annual: dict, county: dict, sensitivity: dict, merged: list[str], years: list[int],
                  counts: dict, fact_rows: int, included_rows: int) -> dict:
     last, base = str(years[-1]), BASE_YEAR
@@ -336,11 +348,10 @@ def report_block(annual: dict, county: dict, sensitivity: dict, merged: list[str
             "mix_effect": r["mix_gap"], "remaining_gap": r["residual_gap"]}
 
     latest = {c: {"stratified_index": v[last]["stratified_index"], "median": v[last]["median"],
-                  "included": v[last]["included"],
+                  "included": v[last]["included"], "label": f"{c} *" if c in merged else c,
                   "colour": DUBLIN_COLOUR if c == "Dublin" else REST_COLOUR} for c, v in county.items()}
     ranked = {c: v["stratified_index"] for c, v in latest.items() if v["stratified_index"] is not None}
     top = max(ranked, key=ranked.get)
-    bottom = min(ranked, key=ranked.get)
     rank = 1 + sum(v > ranked["Dublin"] for v in ranked.values())
 
     spread = {}
@@ -361,8 +372,9 @@ def report_block(annual: dict, county: dict, sensitivity: dict, merged: list[str
         "mix": f"Raw median change {base} to {last}: Dublin {signed(d['median_change'], True)}, rest of Ireland "
                f"{signed(r['median_change'], True)}. Raw minus mix-adjusted: Dublin {signed(d['mix_effect'])} points, "
                f"rest of Ireland {signed(r['mix_effect'])} points.",
-        "counties": f"{last} stratified index ({base} = 100): highest {top} ({number(ranked[top], 1)}), lowest "
-                    f"{bottom} ({number(ranked[bottom], 1)}). Dublin ranks {rank} of {len(ranked)} counties.",
+        "counties": f"{last} stratified index ({base} = 100): Dublin {number(ranked['Dublin'], 1)}, rank {rank} of "
+                    f"{len(ranked)} counties. Median of the counties: {number(statistics.median(ranked.values()), 1)}.",
+        "pooled_counties": pooled_note(merged, latest, top, last),
         "data": f"{number(included_rows, 0)} of {number(fact_rows, 0)} register records enter the price measures. "
                 f"In Dublin the three bulk-sale rules differ by at most {number(spread[worst_year] * 100, 1)}% "
                 f"in any year ({worst_year}).",

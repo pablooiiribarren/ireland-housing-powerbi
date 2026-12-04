@@ -215,8 +215,12 @@ EXPECTED_TEXT = {
                 "rest of Ireland +27.1%. CSO price index (RPPI): +6.5% and +10.0%.",
     "mix": "Raw median change 2015 to 2016: Dublin +66.7%, rest of Ireland -7.5%. "
            "Raw minus mix-adjusted: Dublin +54.7 points, rest of Ireland -34.6 points.",
-    "counties": "2016 stratified index (2015 = 100): highest Cork (150.0), lowest Galway (110.0). "
-                "Dublin ranks 2 of 3 counties.",
+    # the subtitle no longer names the top county: the first place can rest on a small, pooled county
+    "counties": "2016 stratified index (2015 = 100): Dublin 112.0, rank 2 of 3 counties. "
+                "Median of the counties: 112.0.",
+    "pooled_counties": "* Cork: new and second-hand sales are pooled (too few sales of one type in some year). "
+                       "All are among the 2 counties with the fewest included sales in 2016 (4 to 4). "
+                       "Do not read their rank as a finding, including Cork's first place.",
     "data": "25 of 30 register records enter the price measures. In Dublin the three bulk-sale rules "
             "differ by at most 108.3% in any year (2016).",
     "pooled": "New and second-hand sales are pooled in Cork (too few sales of one type in some year).",
@@ -250,6 +254,8 @@ def part3(E: dict) -> None:
     check("axis bounds", (R["axis_min"], R["axis_max"]) == (50, 200), (R["axis_min"], R["axis_max"]))
     check("county colours", (R["county"]["Dublin"]["colour"], R["county"]["Cork"]["colour"])
           == ("#0072B2", "#D55E00"))
+    check("county labels mark the pooled county", (R["county"]["Cork"]["label"], R["county"]["Dublin"]["label"])
+          == ("Cork *", "Dublin"), R["county"])
     check("county latest", close(R["county"]["Galway"]["stratified_index"], 110.0), R["county"]["Galway"])
     rows = verify.source_rows(MANIFEST)
     check("sources: three, in order, with short licence and English date",

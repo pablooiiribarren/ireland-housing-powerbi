@@ -3029,163 +3029,190 @@
     "stratified_index": 216.74096232229846,
     "median": 273000.0,
     "included": 605,
+    "label": "Carlow",
     "colour": "#D55E00"
    },
    "Cavan": {
     "stratified_index": 283.86750613167305,
     "median": 242500.0,
     "included": 743,
+    "label": "Cavan",
     "colour": "#D55E00"
    },
    "Clare": {
     "stratified_index": 265.5420534264292,
     "median": 292000.0,
     "included": 1256,
+    "label": "Clare",
     "colour": "#D55E00"
    },
    "Cork": {
     "stratified_index": 199.96273683162076,
     "median": 352422.0,
     "included": 6591,
+    "label": "Cork",
     "colour": "#D55E00"
    },
    "Donegal": {
     "stratified_index": 197.21102735350414,
     "median": 190000.0,
     "included": 1340,
+    "label": "Donegal",
     "colour": "#D55E00"
    },
    "Dublin": {
     "stratified_index": 165.56220774603514,
     "median": 483000.0,
     "included": 17383,
+    "label": "Dublin",
     "colour": "#0072B2"
    },
    "Galway": {
     "stratified_index": 233.90770339890037,
     "median": 356828.195,
     "included": 2472,
+    "label": "Galway",
     "colour": "#D55E00"
    },
    "Kerry": {
     "stratified_index": 250.91690232889735,
     "median": 286000.0,
     "included": 1227,
+    "label": "Kerry",
     "colour": "#D55E00"
    },
    "Kildare": {
     "stratified_index": 178.40317010625995,
     "median": 405286.34,
     "included": 3231,
+    "label": "Kildare",
     "colour": "#D55E00"
    },
    "Kilkenny": {
     "stratified_index": 212.4231482455445,
     "median": 313375.405,
     "included": 946,
+    "label": "Kilkenny",
     "colour": "#D55E00"
    },
    "Laois": {
     "stratified_index": 235.95637700791525,
     "median": 302000.0,
     "included": 1107,
+    "label": "Laois",
     "colour": "#D55E00"
    },
    "Leitrim": {
     "stratified_index": 277.77777777777777,
     "median": 200000.0,
     "included": 439,
+    "label": "Leitrim *",
     "colour": "#D55E00"
    },
    "Limerick": {
     "stratified_index": 239.1057311046632,
     "median": 320000.0,
     "included": 2021,
+    "label": "Limerick",
     "colour": "#D55E00"
    },
    "Longford": {
     "stratified_index": 295.8644841003205,
     "median": 190000.0,
     "included": 405,
+    "label": "Longford *",
     "colour": "#D55E00"
    },
    "Louth": {
     "stratified_index": 216.0568510023785,
     "median": 330396.0,
     "included": 1902,
+    "label": "Louth",
     "colour": "#D55E00"
    },
    "Mayo": {
     "stratified_index": 237.3752712265666,
     "median": 221000.0,
     "included": 1321,
+    "label": "Mayo",
     "colour": "#D55E00"
    },
    "Meath": {
     "stratified_index": 190.8688968998658,
     "median": 378854.63,
     "included": 2721,
+    "label": "Meath",
     "colour": "#D55E00"
    },
    "Monaghan": {
     "stratified_index": 240.99999999999997,
     "median": 241000.0,
     "included": 433,
+    "label": "Monaghan *",
     "colour": "#D55E00"
    },
    "Offaly": {
     "stratified_index": 272.0,
     "median": 272000.0,
     "included": 732,
+    "label": "Offaly *",
     "colour": "#D55E00"
    },
    "Roscommon": {
     "stratified_index": 268.0637226848007,
     "median": 200000.0,
     "included": 709,
+    "label": "Roscommon",
     "colour": "#D55E00"
    },
    "Sligo": {
     "stratified_index": 239.95013545760435,
     "median": 254000.0,
     "included": 817,
+    "label": "Sligo",
     "colour": "#D55E00"
    },
    "Tipperary": {
     "stratified_index": 228.79401786203405,
     "median": 255000.0,
     "included": 1422,
+    "label": "Tipperary",
     "colour": "#D55E00"
    },
    "Waterford": {
     "stratified_index": 233.2672415042599,
     "median": 297500.0,
     "included": 1551,
+    "label": "Waterford",
     "colour": "#D55E00"
    },
    "Westmeath": {
     "stratified_index": 273.2239455454241,
     "median": 308000.0,
     "included": 1097,
+    "label": "Westmeath",
     "colour": "#D55E00"
    },
    "Wexford": {
     "stratified_index": 229.90154415331912,
     "median": 290748.895,
     "included": 1980,
+    "label": "Wexford",
     "colour": "#D55E00"
    },
    "Wicklow": {
     "stratified_index": 173.1075360627591,
     "median": 418502.2,
     "included": 2228,
+    "label": "Wicklow",
     "colour": "#D55E00"
    }
   },
   "texts": {
    "overview": "2015 to 2025, with county and new/second-hand mix held fixed: Dublin +65.6%, rest of Ireland +123.9%. CSO price index (RPPI): +70.5% and +125.3%.",
    "mix": "Raw median change 2015 to 2025: Dublin +63.7%, rest of Ireland +137.4%. Raw minus mix-adjusted: Dublin -1.8 points, rest of Ireland +13.5 points.",
-   "counties": "2025 stratified index (2015 = 100): highest Longford (295.9), lowest Dublin (165.6). Dublin ranks 26 of 26 counties.",
+   "counties": "2025 stratified index (2015 = 100): Dublin 165.6, rank 26 of 26 counties. Median of the counties: 234.9.",
+   "pooled_counties": "* Leitrim, Longford, Monaghan, Offaly: new and second-hand sales are pooled (too few sales of one type in some year). All are among the 6 counties with the fewest included sales in 2025 (405 to 732). Do not read their rank as a finding, including Longford's first place.",
    "data": "732,622 of 819,668 register records enter the price measures. In Dublin the three bulk-sale rules differ by at most 9.8% in any year (2015).",
    "pooled": "New and second-hand sales are pooled in Leitrim, Longford, Monaghan, Offaly (too few sales of one type in some year)."
   },
