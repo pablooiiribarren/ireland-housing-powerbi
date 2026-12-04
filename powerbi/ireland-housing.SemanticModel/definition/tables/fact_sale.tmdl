@@ -435,6 +435,7 @@ table fact_sale
 			            & "."
 			    )
 		displayFolder: Report\Text
+		lineageTag: bb155dc7-15c8-48a3-9bcf-1ed614d15adf
 
 	measure 'Pooled Strata Note' =
 			VAR Pooled = FILTER ( ALL ( fact_sale[stratum] ), RIGHT ( fact_sale[stratum], 6 ) = " | All" )
