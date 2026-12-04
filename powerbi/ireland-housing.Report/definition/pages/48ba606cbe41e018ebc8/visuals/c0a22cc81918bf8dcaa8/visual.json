@@ -3,10 +3,10 @@
   "name": "c0a22cc81918bf8dcaa8",
   "position": {
     "x": 20,
-    "y": 690,
+    "y": 692,
     "z": 8000,
     "width": 1240,
-    "height": 24,
+    "height": 100,
     "tabOrder": 8000
   },
   "visual": {
@@ -19,9 +19,31 @@
               {
                 "textRuns": [
                   {
-                    "value": "Sources: Residential Property Price Register (© PSRA) and CSO Residential Property Price Index (© Government of Ireland, CC BY 4.0). Own calculations, not official statistics.",
+                    "value": "Sources: Residential Property Price Register, © Property Services Regulatory Authority (PSRA), downloaded 4 December 2026, re-used under the PSRA's terms (psr.ie/re-use-of-public-sector-information). Central Statistics Office tables HPM09 and HPA02, © Government of Ireland, CC BY 4.0 (creativecommons.org/licenses/by/4.0), downloaded 4 December 2026.",
                     "textStyle": {
-                      "fontSize": "9pt",
+                      "fontSize": "8pt",
+                      "color": "#605E5C"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Changes to the register: repeated records removed (identical rows; same date, county, price and normalised address); sales marked Not Full Market Price, probable bulk sales (R5b) and prices below €25,000 left out of the price measures; medians and a fixed-mix index computed.",
+                    "textStyle": {
+                      "fontSize": "8pt",
+                      "color": "#605E5C"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Changes to the CSO tables: converted from JSON-stat to CSV; monthly RPPI values averaged by year. Independent analysis, not endorsed by the PSRA or the CSO. Own calculations, not official statistics.",
+                    "textStyle": {
+                      "fontSize": "8pt",
                       "color": "#605E5C"
                     }
                   }

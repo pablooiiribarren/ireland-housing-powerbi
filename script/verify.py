@@ -950,6 +950,112 @@ def run_readme(write: bool) -> int:
     return 1 if problems else 0
 
 
+# ------------------------------------------------------------ fixed texts of the report
+# Result figures come from measures (compared above). What is written by hand in the report is the
+# footer, which must be exactly footer_paragraphs() on every page, and definitions.
+REPORT_CONSTANTS = {
+    "2015": "base year (definition 2)",
+    "2025": "last full year (definition 2)",
+    "2026": "partial year left out",
+    "100": "index base",
+    "2": "R5 group size",
+    "3": "R5b group size (definition 3)",
+    "25000": "price floor (definition 4)",
+}
+NUMBER_WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+
+
+def footer_paragraphs(manifest: dict) -> list[str]:
+    """The footer of every report page. The download dates are the manifest's."""
+    files = {f["path"]: f for f in manifest["files"]}
+
+    def day(path):
+        d = dt.date.fromisoformat(files[path]["downloaded_at_utc"][:10])
+        return f"{d.day} {MONTHS[d.month - 1]} {d.year}"
+
+    cso = sorted({day("data/ref/HPM09.json"), day("data/ref/HPA02.json")})
+    return [
+        f"Sources: Residential Property Price Register, \u00a9 Property Services Regulatory Authority (PSRA), "
+        f"downloaded {day('data/raw/PPR-ALL.zip')}, re-used under the PSRA's terms "
+        "(psr.ie/re-use-of-public-sector-information). Central Statistics Office tables HPM09 and HPA02, "
+        f"\u00a9 Government of Ireland, CC BY 4.0 (creativecommons.org/licenses/by/4.0), downloaded {' and '.join(cso)}.",
+        "Changes to the register: repeated records removed (identical rows; same date, county, price and "
+        "normalised address); sales marked Not Full Market Price, probable bulk sales (R5b) and prices below "
+        f"\u20ac{PRICE_FLOOR:,} left out of the price measures; medians and a fixed-mix index computed.",
+        "Changes to the CSO tables: converted from JSON-stat to CSV; monthly RPPI values averaged by year. "
+        "Independent analysis, not endorsed by the PSRA or the CSO. Own calculations, not official statistics.",
+    ]
+
+
+def _literals(node) -> list[str]:
+    """Every literal string under a JSON node of the report definition."""
+    found = []
+    if isinstance(node, dict):
+        value = node.get("Value")
+        if isinstance(value, str) and len(value) > 1 and value.startswith("'") and value.endswith("'"):
+            found.append(value[1:-1].replace("''", "'"))
+        for child in node.values():
+            found += _literals(child)
+    elif isinstance(node, list):
+        for child in node:
+            found += _literals(child)
+    return found
+
+
+def report_texts(report_dir: Path) -> dict[str, list[tuple[list[str], list[str]]]]:
+    """page -> one (textbox paragraphs, other texts) pair per visual."""
+    pages = {}
+    for page in sorted((report_dir / "definition" / "pages").iterdir()):
+        if not (page / "page.json").exists():
+            continue
+        name = json.loads((page / "page.json").read_text(encoding="utf-8"))["displayName"]
+        visuals = []
+        for path in sorted(page.glob("visuals/*/visual.json")):
+            visual = json.loads(path.read_text(encoding="utf-8"))["visual"]
+            paragraphs = ["".join(run["value"] for run in paragraph["textRuns"])
+                          for item in visual.get("objects", {}).get("general", [])
+                          for paragraph in item.get("properties", {}).get("paragraphs", [])]
+            other = _literals(visual.get("visualContainerObjects", {}))
+            other += [x["displayName"] for role in visual.get("query", {}).get("queryState", {}).values()
+                      for x in role["projections"] if "displayName" in x]
+            for item in visual.get("objects", {}).get("valueAxis", []):
+                other += _literals(item.get("properties", {}).get("titleText", {}))
+            visuals.append((paragraphs, other))
+        pages[name] = visuals
+    return pages
+
+
+def check_report(report_dir: Path, manifest: dict, pooled: int) -> list[str]:
+    problems = []
+    footer = footer_paragraphs(manifest)
+    for page, visuals in report_texts(report_dir).items():
+        if sum(paragraphs == footer for paragraphs, _ in visuals) != 1:
+            problems.append(f"page '{page}': the footer is missing or differs from footer_paragraphs()")
+        for paragraphs, other in visuals:
+            texts = [t for t in other if not re.fullmatch(r"#[0-9A-Fa-f]{6}", t)] + [page]
+            texts += [] if paragraphs == footer else paragraphs
+            for text in texts:
+                clean = re.sub(r"CC BY 4\.0", " ", text)
+                for token in re.findall(r"(?<![A-Za-z_\d.,])\d+(?:[.,]\d+)*(?![A-Za-z_\d])", clean):
+                    if token.replace(",", "") not in REPORT_CONSTANTS:
+                        problems.append(f"page '{page}': number {token} is written by hand: {text[:60]!r}")
+                for word in re.findall(r"\b(\w+) starred counties", text):
+                    if word.lower() != NUMBER_WORDS[pooled]:
+                        problems.append(f"page '{page}': '{word} starred counties', but {pooled} are pooled")
+    return sorted(set(problems))
+
+
+def run_report() -> int:
+    E = json.loads(EXPECTED.read_text(encoding="utf-8"))
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    problems = check_report(REPORT_DIR, manifest, len(E["strata"]["merged_counties"]))
+    for p in problems:
+        print(f"[FAIL] {p}")
+    if not problems:
+        print("[OK]   report texts: footer on every page matches the manifest; no figure written by hand")
+    return 1 if problems else 0
+
+
 # ------------------------------------------------------------ command line
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -980,10 +1086,12 @@ def write_expected() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["expected", "compare", "readme"])
+    ap.add_argument("command", choices=["expected", "compare", "report", "readme"])
     ap.add_argument("--no-export", action="store_true", help="compare the last export again")
     ap.add_argument("--write", action="store_true", help="readme: rewrite the figure blocks first")
     args = ap.parse_args(argv)
+    if args.command == "report":
+        return run_report()
     if args.command == "readme":
         return run_readme(args.write)
     return write_expected() if args.command == "expected" else run_compare(not args.no_export)

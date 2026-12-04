@@ -378,6 +378,58 @@ def part5(E: dict) -> None:
     check("README: a number in one language only is found", problems(en + "\nSince 2010.\n", es) != [])
 
 
+def part6(tmp: Path) -> None:
+    """Fixed texts of the report: the footer on every page and every number written by hand."""
+    if not hasattr(verify, "check_report"):
+        check("report text check exists", False)
+        return
+    entry = {"downloaded_at_utc": "2026-03-07T10:00:00+00:00"}
+    manifest = {"files": [{"path": path, **entry} for path in
+                          ("data/raw/PPR-ALL.zip", "data/ref/HPM09.json", "data/ref/HPA02.json")]}
+    footer = verify.footer_paragraphs(manifest)
+    joined = " ".join(footer)
+    check("footer: download date from the manifest", joined.count("7 March 2026") == 2, joined)
+    check("footer: publishers, licence, changes and no endorsement", all(x in joined for x in (
+        "Property Services Regulatory Authority", "Central Statistics Office", "CC BY 4.0", "\u20ac25,000",
+        "not endorsed by the PSRA or the CSO")), joined)
+
+    def literal(text):
+        return {"expr": {"Literal": {"Value": "'" + text.replace("'", "''") + "'"}}}
+
+    def textbox(paragraphs):
+        return {"visual": {"visualType": "textbox", "objects": {"general": [{"properties": {
+            "paragraphs": [{"textRuns": [{"value": t}]} for t in paragraphs]}}]}}}
+
+    def titled(title):
+        return {"visual": {"visualType": "tableEx", "visualContainerObjects": {
+            "title": [{"properties": {"text": literal(title), "fontColor": literal("#252423")}}],
+            "general": [{"properties": {"altText": literal("Table, 2015 equals 100.")}}]}}}
+
+    def report(name, pages):
+        root = tmp / name
+        for page, visuals in pages.items():
+            folder = root / "definition" / "pages" / page
+            folder.mkdir(parents=True)
+            (folder / "page.json").write_text(json.dumps({"displayName": page}), encoding="utf-8")
+            for i, visual in enumerate(visuals):
+                (folder / "visuals" / str(i)).mkdir(parents=True)
+                (folder / "visuals" / str(i) / "visual.json").write_text(json.dumps(visual), encoding="utf-8")
+        return verify.check_report(root, manifest, pooled=4)
+
+    good = [textbox(footer), titled("Change 2015 to 2025, R5b: the four starred counties")]
+    check("report texts: a correct report passes", report("ok", {"a": good, "b": good}) == [],
+          report("ok2", {"a": good}))
+    check("report texts: a page without the footer is found", report("nofoot", {"a": good, "b": good[1:]}) != [])
+    altered = [footer[0].replace("7 March", "8 March"), *footer[1:]]
+    check("report texts: an altered footer date is found", report("date", {"a": [textbox(altered), good[1]]}) != [])
+    check("report texts: a number written by hand in a title is found",
+          report("title", {"a": good + [titled("Dublin rose 65.6%")]}) != [])
+    check("report texts: a number written by hand in a textbox is found",
+          report("box", {"a": good + [textbox(["About 42 sales."])]}) != [])
+    check("report texts: a wrong count of pooled counties is found",
+          report("words", {"a": good + [textbox(["In the five starred counties the mix is not held."])]}) != [])
+
+
 def main() -> int:
     if verify is None:
         check("verify module exists", False)
@@ -394,6 +446,8 @@ def main() -> int:
                 with tempfile.TemporaryDirectory() as t:
                     part4(Path(t))
                 part5(E)
+                with tempfile.TemporaryDirectory() as t:
+                    part6(Path(t))
             except Exception as e:  # noqa: BLE001
                 check("report parts run", False, f"{type(e).__name__}: {e}")
     for n, ok, det in results:
