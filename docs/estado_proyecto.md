@@ -1,10 +1,10 @@
 # Estado del proyecto — Power BI · Vivienda en Irlanda
 
-Última actualización: 2026-12-04 (fase 1: modelo escrito en el PBIP, validado y guardado por Desktop; siguiente, el informe).
+Última actualización: 2026-12-04 (fase 2: informe de 4 páginas construido y revisado en capturas; siguiente, los README y la publicación).
 
 ## 0. Estado actual
 
-**Fase 1 (modelo): cerrada.** El modelo semántico está en `powerbi/` (TMDL); Desktop lo abre, actualiza y guarda sin avisos, y sus resultados coinciden con `docs/expected_metrics.json` (1.976 valores, 0 diferencias). El informe no se ha tocado.
+**Fase 2 (informe): cerrada.** El informe (`powerbi/ireland-housing.Report`, en inglés, 4 páginas, §12) usa el modelo de `powerbi/` (cultura `en-IE`); sus cifras coinciden con `docs/expected_metrics.json` (2.205 valores, 0 diferencias, 17 de 17 errores introducidos detectados). Capturas en `docs/screenshots/`. **Fase 1 (modelo): cerrada** (§5, §10).
 
 ### Aviso «cambios pendientes en sus consultas»: causa probable y solución
 
@@ -143,11 +143,16 @@ P2 (dónde ha subido más, con distritos de Dublín) y P3 (peso y precio de la v
 
 Como se ha construido (`powerbi/ireland-housing.SemanticModel/definition`):
 - Parámetro `DataFolder`: ruta absoluta de `data/`. **Hay que cambiarlo al clonar** (documentarlo en el README).
-- 7 tablas, 7 relaciones de un solo sentido y 30 medidas; `dim_date` marcada como tabla de fechas; sin fecha automática. Cultura del modelo es-ES (la del proyecto vacío); el informe en inglés tendrá que fijar formatos.
+- 7 tablas, 7 relaciones de un solo sentido y 30 medidas; `dim_date` marcada como tabla de fechas; sin fecha automática. Cultura del modelo `en-IE` (fase 2; solo se pudo cambiar abriendo el proyecto sin la caché `.pbi`, §10). Los textos dinámicos usan `FORMAT(…, "en-IE")`; los visuales numéricos siguen el formato regional de quien mira (§12).
 - `fact_sale` no carga la dirección; lleva además `dwelling_status`, `county` y `stratum`.
 - `dim_geography` **no** tiene la región RPPI: ninguna medida la necesita (se usan las series de Dublín, nacional sin Dublín y nacional).
 - `fact_cso_transactions`: solo condados (sin «All Counties»), *Executions* y *All Buyer Types*.
 - El índice estratificado ignora los filtros de `dim_property` y queda en blanco si no hay exactamente un año completo de 2015–2025.
+
+Añadido en la fase 2 (sin cambiar las consultas ni las 30 medidas anteriores):
+- Tabla `dim_source` (consulta nueva sobre `data/manifest.json`, sin relaciones): fuente, atribución, licencia, fecha de descarga y filas del fichero del PPR.
+- Columna calculada `dim_geography[county_label]`: nombre del condado, con asterisco si sus dos estados están unidos en un estrato.
+- 35 medidas en `fact_sale`, carpeta `Report`: cifras del último año de comparación por zona, textos de los subtítulos, color de condado, límites comunes de los ejes y filas descargadas / duplicadas. En total 8 tablas y 65 medidas.
 
 Diseño previsto:
 
@@ -347,7 +352,35 @@ Decisiones 8–15, tomadas por Claude por delegación de Pablo (2026-12-04), al 
 | 2026-12-04 | Original con anotaciones: abrir, actualizar y Ctrl+S sin conexiones externas | Sin aviso; TMDL sin cambios | Sin aviso (visto por Pablo). Desktop solo escribió `diagramLayout.json` (se conserva) y una línea de `report.json` (restaurada) |
 | 2026-12-04 | Tres lecturas externas, de una en una, mirando la barra tras cada una: `powerbi-desktop status`, `verify.py compare` (ADOMD) y conexión del Modeling MCP | Con la hipótesis «basta una conexión externa», alguna lo provoca | Ninguna (visto por Pablo): la hipótesis así planteada no se sostiene. 1.976 valores, 0 diferencias, 13/13; 7 tablas, 30 medidas, 7 relaciones, 0 errores; `fact_sale` 819.668 |
 | 2026-12-04 | Cambio de cultura del modelo es-ES → en-IE (`culture`, `sourceQueryCulture`, `cultures/en-IE.tmdl`) en el proyecto original, escrito con Desktop cerrado (commit `a84aead`) | Abre, actualiza y valida igual | **Desktop no abre el proyecto:** «La propiedades de referencia cultural e intercalación del objeto de modelo solo se pueden cambiar antes de que se haya creado cualquier otro objeto». Cerrado sin guardar. Revertido (`034a70c`); `powerbi/` idéntico a `d0f437e`. Inferido: choca con el modelo guardado en `.pbi/cache.abf`; se prueba en una copia sin `.pbi` |
+| 2026-12-04 | Cambio a `en-IE` en una copia sin carpeta `.pbi` | Abre y actualiza sin errores | Como se esperaba (visto por Pablo); Desktop no reescribió la definición |
+| 2026-12-04 | Valores de las cifras del informe, escritos en `expected_metrics.json` antes de las medidas; pruebas de `verify.py` con un caso calculado a mano | Pruebas en verde | 73/73 (antes de escribir el código fallaban) |
+| 2026-12-04 | Medidas y `dim_source` en una copia desechable: abrir, actualizar, Ctrl+S; `verify.py compare` | 0 diferencias, 17/17; sin aviso | 2.178 valores, 0 diferencias, 17/17; sin barra. Desktop añadió solo `lineageTag` y `dim_source` en `PBI_QueryOrder` |
+| 2026-12-04 | Original: cultura `en-IE` (caché apartada), medidas, `dim_source`, `county_label`; abrir, actualizar, Ctrl+S | 0 diferencias, 17/17 | 2.205 valores, 0 diferencias, 17/17. Repetido con el informe abierto: igual |
+| 2026-12-04 | `powerbi-report-author validate` | Sin errores en visuales ni tema | Solo 2 errores de `$schema` en `ireland-housing.pbip` y `definition.pbir`, ficheros que no se han tocado; aviso de un esquema no descargable (`report` 3.4.0), no validado |
+| 2026-12-04 | Capturas de las 4 páginas con Windows en `es-ES` | `1,234` y € delante | **Falló:** cards, tablas y gráficos en formato español; solo los textos con `FORMAT` en `en-IE` salían bien |
+| 2026-12-04 | Capturas con formato regional Español (Estados Unidos) | `1,234.5`, €, fechas en inglés | Como se esperaba; ningún `$` ni mes en español |
+| 2026-12-04 | Revisión de capturas: correcciones | Sin cortes ni solapes | Corregidos: tablas cortadas (3), ranking sin 2 condados, nota de condados agrupados truncada, líneas suavizadas (ahora rectas), botón «Filtro (n)» sobre las tablas (tema propio) |
 
 ## 11. Siguiente paso
-1. Informe (PBIR) en inglés, incluida la página de metodología con la sensibilidad de bloques. Antes de la primera recarga, comprobar que el aviso no reaparece con `powerbi-desktop reload`, que no se ha probado.
-2. Pendiente además: revisión manual de una muestra de casi duplicados (§6), README en inglés y `README.es.md` (atribución a PSRA y CSO, cómo cambiar `DataFolder`), revisión por un agente independiente, reproducción desde un clon limpio y la Release con el zip.
+1. README en inglés y `README.es.md`: atribución a PSRA y CSO, capturas de `docs/screenshots/`, cómo cambiar `DataFolder`, y que el formato de las cifras sigue la configuración regional de quien mira.
+2. Pendiente además: revisión manual de una muestra de casi duplicados (§6), revisión por un agente independiente, reproducción desde un clon limpio y la Release con el zip.
+3. Menor: el motivo de exclusión se llama «Below EUR 25,000» (texto de la consulta, no se ha tocado) y no «Below €25,000».
+
+## 12. Informe: diseño y motivos
+
+| Decisión | Motivo | Alternativa descartada |
+|---|---|---|
+| Azul `#0072B2` para Dublín y bermellón `#D55E00` para el resto, en todas las páginas | Par de la paleta Okabe-Ito, distinguible con daltonismo | Colores del tema base, asignados por orden de serie |
+| Estilo de línea además del color: continua = estratificado, discontinua = RPPI, punteada = mediana | El color queda reservado para la zona | Un color por índice |
+| Líneas rectas | La interpolación suave dibuja valores que no existen entre dos años | La del tema base |
+| Mismo eje vertical (50–250) en los gráficos de índices, calculado por medidas | Las dos zonas se comparan sin engaño; el eje no empieza en 0 porque la referencia es 100 | Eje automático por gráfico |
+| Ranking de condados con barras desde 0 y las 26 a la vista (página de 800 px) | La longitud de una barra solo es comparable desde 0; Dublín queda último y tiene que verse | Mapa (servicio externo); desplazamiento |
+| Leitrim, Longford, Monaghan y Offaly con asterisco y nota bajo el título, incluido que el primer puesto de Longford no es un hallazgo | Su índice no fija la mezcla nueva / segunda mano y tienen pocas ventas: están entre los 6 condados con menos ventas en 2025 (405–732), aunque no son los 4 más pequeños | Quitarlos; marcarlos solo en la información sobre herramientas |
+| El subtítulo de condados da la posición de Dublín y la mediana de los condados, no el primero ni el último | No destacar un puesto que descansa en pocas ventas | «Highest Longford (295.9)» |
+| Cifras de los subtítulos y de la nota calculadas por medidas | Ninguna cifra de resultados escrita a mano. Los años 2015, 2025 y 2026 y el umbral de 25.000 € sí están escritos en títulos y textos: son definiciones (§9) y habrá que revisarlos si cambia el periodo | Texto fijo |
+| Formatos numéricos según la configuración regional del lector; `en-IE` fijado solo en los textos | Es como funciona Power BI; convertir las cifras a texto estropearía ejes y ordenación. **Supuesto no comprobado:** un lector con configuración irlandesa o inglesa ve `1,234.5` en el servicio | Medidas de texto para cards y tablas |
+| Panel de filtros oculto | Los filtros de los visuales son parte de la definición, no opciones del lector | Dejarlo plegado |
+| Tema propio mínimo (`IrelandHousing-….json`): solo apaga la franja de botones que el tema base pone en las tablas | Mostraba «Filtro (n)» en el idioma de Desktop y tapaba filas. El esquema no admite la propiedad en el visual | Dejarlo |
+| Texto «qué se puede y qué no se puede afirmar» en la página 2, según §4 | La diferencia con el RPPI no mide por sí sola la composición | — |
+
+No verificado: la información sobre herramientas y el texto alternativo (están en la definición, no se ven en capturas), el informe en vista de lectura o en el servicio, y el contraste de color con un simulador de daltonismo.
