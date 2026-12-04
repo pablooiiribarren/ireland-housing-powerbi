@@ -136,6 +136,8 @@ def new_tests(tmp: Path) -> None:
     check("contrast D: x1.135 up to 2024 only", byyear.get("2024", [""] * 9)[7] != ""
           and byyear.get("2025", ["x"] * 9)[7:] == ["", ""], str(byyear.get("2025")))
     dtxt = txt.split("## D.", 1)[1] if has_d else ""
+    check("contrast F: the three bulk-sale rules against both CSO medians", "## F." in txt and all(
+        s in txt.split("## F.")[-1] for s in ("no bulk rule", "R5b", "R5 ", "CSO all buyers", "CSO households")))
     check("contrast D: VAT warning", all(s in dtxt for s in ("13.5%", "9%", "8 October 2025")))
 
 

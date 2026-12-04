@@ -21,12 +21,14 @@ Usage: python script/contrast_official.py
 from __future__ import annotations
 
 import datetime as dt
+import statistics
 import sys
 from pathlib import Path
 
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import verify  # noqa: E402 - block F applies the checked cleaning rules
 from common import (DOCS_DIR, PPR_CSV_DEFAULT, REF_DIR, dwelling_status,  # noqa: E402
                     jsonstat_to_df, load_jsonstat, load_ppr, md_table, month_code_to_period)
 
@@ -235,6 +237,45 @@ def main(today: dt.date | None = None) -> int:
             "Market, All Dwelling Statuses, All Counties; Type of Buyer = All Buyer Types for the gap and "
             "Non-Household Buyer for the comparison. Assessment in docs/estado_proyecto.md, section 8.\n",
             md_table(pd.DataFrame(rows), index=False)]
+
+    # ---- F. Medians with the project's rules applied, under the three bulk-sale rules --------
+    # as in the blocks above, rows with an unreadable date or price are left out (the real file has none)
+    readable = []
+    for row in verify.read_register(PPR_CSV_DEFAULT):
+        try:
+            dt.datetime.strptime(row[0].strip(), '%d/%m/%Y')
+            float(row[4].replace('€', '').replace(',', '').strip())
+        except ValueError:
+            continue
+        readable.append(row)
+    sales, _ = verify.build_sales(readable)
+    priced = [s for s in sales if not s["nfmp"] and not s["below"] and s["year"] in set(yrs_b)]
+    kept = {"no bulk rule": lambda s: True, "R5b": lambda s: not s["bulk_r5b"], "R5 ": lambda s: not s["bulk_r5"]}
+    out += ["\n## F. Medians with the project's rules, by bulk-sale rule (€)\n",
+            "Blocks A to E apply no cleaning beyond exact duplicates and the NFMP flag. Here the PPR rows are those "
+            "of the price measures (R3, R3b, R4, R6c) with no bulk rule, with R5b (the one used) or with R5, against "
+            "CSO table HPA02 (Executions, Market) for all buyers and for households. CSO prices include VAT on new "
+            "dwellings and the PPR ones do not.\n"]
+    for title, county_label, dwelling, status in [
+            ("National, all dwellings", "All Counties", "All Dwelling Statuses", None),
+            ("Dublin, all dwellings", "Dublin", "All Dwelling Statuses", None),
+            ("Dublin, second-hand", "Dublin", "Existing", "Second-hand")]:
+        def cso(buyer_label: str) -> pd.Series:
+            t = pick(pick(pick(pick(a2, sa, "Median Price"), da, dwelling), ea, "Executions"), ta, "Market")
+            return pick(pick(t, ba, buyer_label), ca, county_label).set_index("year")["value"].reindex(yrs_b)
+
+        everyone, households = cso("All Buyer Types"), cso("Household Buyer - All")
+        rows = []
+        for y in yrs_b:
+            row = {"year": str(y)}
+            for name, keep in kept.items():
+                prices = [s["price"] for s in priced if s["year"] == y and keep(s)
+                          and (county_label == "All Counties" or s["county"] == county_label)
+                          and (status is None or s["status"] == status)]
+                row[name] = num(statistics.median(prices) if prices else float("nan"))
+            row["CSO all buyers"], row["CSO households"] = num(everyone[y]), num(households[y])
+            rows.append(row)
+        out += [f"\n### {title}\n", md_table(pd.DataFrame(rows), index=False)]
 
     (DOCS_DIR / "contrast.md").write_text("\n".join(out), encoding="utf-8")
     print(f"[OK] {DOCS_DIR / 'contrast.md'}")
