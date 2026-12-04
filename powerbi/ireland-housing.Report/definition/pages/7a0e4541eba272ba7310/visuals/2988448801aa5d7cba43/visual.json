@@ -128,12 +128,12 @@
                       "Entity": "fact_sale"
                     }
                   },
-                  "Property": "Remaining Gap (No Bulk Rule, pts)"
+                  "Property": "Mix-adjusted vs Raw (three rules)"
                 }
               },
-              "queryRef": "fact_sale.Remaining Gap (No Bulk Rule, pts)",
-              "nativeQueryRef": "Remaining Gap (No Bulk Rule, pts)",
-              "displayName": "vs RPPI: no rule"
+              "queryRef": "fact_sale.Mix-adjusted vs Raw (three rules)",
+              "nativeQueryRef": "Mix-adjusted vs Raw (three rules)",
+              "displayName": "Adj. vs raw (pts)"
             },
             {
               "field": {
@@ -143,27 +143,12 @@
                       "Entity": "fact_sale"
                     }
                   },
-                  "Property": "Remaining Gap (latest year, pts)"
+                  "Property": "Mix-adjusted vs RPPI (three rules)"
                 }
               },
-              "queryRef": "fact_sale.Remaining Gap (latest year, pts)",
-              "nativeQueryRef": "Remaining Gap (latest year, pts)",
-              "displayName": "vs RPPI: R5b"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "fact_sale"
-                    }
-                  },
-                  "Property": "Remaining Gap (R5 Rule, pts)"
-                }
-              },
-              "queryRef": "fact_sale.Remaining Gap (R5 Rule, pts)",
-              "nativeQueryRef": "Remaining Gap (R5 Rule, pts)",
-              "displayName": "vs RPPI: R5"
+              "queryRef": "fact_sale.Mix-adjusted vs RPPI (three rules)",
+              "nativeQueryRef": "Mix-adjusted vs RPPI (three rules)",
+              "displayName": "Adj. vs RPPI (pts)"
             }
           ]
         }
@@ -457,7 +442,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Table of the change from 2015 to 2025 in Dublin and in the rest of Ireland with no bulk-sale rule, with R5b and with R5: raw median, mix-adjusted index, and the adjusted index minus the CSO RPPI in points.'"
+                  "Value": "'Table of the change from 2015 to 2025 in Dublin and in the rest of Ireland with no bulk-sale rule, with R5b and with R5: raw median and mix-adjusted index, and the range over the rules of the differences in points from the raw median and from the CSO RPPI.'"
                 }
               }
             }

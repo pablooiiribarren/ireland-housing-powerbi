@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "How the median and the mix-adjusted index moved in each area. Dublin is a single county, so only its new/second-hand mix is held fixed. In the four starred counties (see Counties) that mix is not held fixed. The sizes shown depend on the bulk-sale rule (see Data, rules and limits).",
+                    "value": "How the median and the mix-adjusted index moved in each area. Dublin is a single county, so only its new/second-hand mix is held fixed. In the four starred counties (see Counties) that mix is not held fixed. Sizes depend on the bulk-sale rule (see Data, rules and limits).",
                     "textStyle": {
                       "fontSize": "10pt",
                       "color": "#252423"
@@ -54,7 +54,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "That the remaining gap is a composition effect: size, dwelling type, energy rating, buyer type and the CSO's method also differ, and the register does not record them. Nor causes, price per square metre or anything below county level.",
+                    "value": "That the difference from the RPPI is a composition effect: size, dwelling type, energy rating, buyer type and the CSO's method also differ, and the register does not record them. Nor causes, price per square metre or anything below county level.",
                     "textStyle": {
                       "fontSize": "10pt",
                       "color": "#252423"

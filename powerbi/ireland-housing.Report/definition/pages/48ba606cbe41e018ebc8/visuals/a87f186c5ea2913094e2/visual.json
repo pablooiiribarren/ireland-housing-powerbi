@@ -518,7 +518,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Dublin: three indices (2015 = 100)'"
+                  "Value": "'Dublin: three indices (2015 = 100), bulk-sale rule R5b'"
                 }
               }
             },

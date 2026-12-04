@@ -28,7 +28,7 @@
               },
               "queryRef": "fact_sale.Rest Median Price (latest year)",
               "nativeQueryRef": "Rest Median Price (latest year)",
-              "displayName": "Median price, 2025"
+              "displayName": "Median price, 2025 (R5b)"
             },
             {
               "field": {
@@ -43,7 +43,7 @@
               },
               "queryRef": "fact_sale.Rest Stratified Change",
               "nativeQueryRef": "Rest Stratified Change",
-              "displayName": "Mix-adjusted rise since 2015"
+              "displayName": "Mix-adjusted rise since 2015 (R5b)"
             }
           ]
         }

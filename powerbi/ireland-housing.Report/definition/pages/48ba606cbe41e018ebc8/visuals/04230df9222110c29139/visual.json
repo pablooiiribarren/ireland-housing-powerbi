@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Mix effect = raw median change minus mix-adjusted change: the part that goes away when county and new/second-hand shares are held at their 2015 values.",
+                    "value": "Adjusted vs raw: points by which the mix-adjusted change is above or below the raw median change, that is, what holding county and new/second-hand shares at their 2015 values changes.",
                     "textStyle": {
                       "fontSize": "10pt",
                       "color": "#252423"
@@ -42,7 +42,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Remaining gap = mix-adjusted change minus CSO RPPI change.",
+                    "value": "Adjusted vs RPPI: points above or below the CSO RPPI change. Where it runs from below to above, which is higher depends on the bulk-sale rule.",
                     "textStyle": {
                       "fontSize": "10pt",
                       "color": "#252423"

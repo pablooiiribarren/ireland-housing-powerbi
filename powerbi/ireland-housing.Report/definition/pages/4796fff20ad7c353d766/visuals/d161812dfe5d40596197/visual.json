@@ -369,7 +369,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Mix-adjusted (stratified) price index in 2025 (2015 = 100). Blue: Dublin. Orange: other counties.'"
+                  "Value": "'Mix-adjusted (stratified) price index in 2025 (2015 = 100), bulk-sale rule R5b. Blue: Dublin. Orange: other counties.'"
                 }
               }
             },

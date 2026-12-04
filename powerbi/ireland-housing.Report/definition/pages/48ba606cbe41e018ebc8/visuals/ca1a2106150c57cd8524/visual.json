@@ -518,7 +518,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Rest of Ireland: three indices (2015 = 100)'"
+                  "Value": "'Rest of Ireland: three indices (2015 = 100), bulk-sale rule R5b'"
                 }
               }
             },

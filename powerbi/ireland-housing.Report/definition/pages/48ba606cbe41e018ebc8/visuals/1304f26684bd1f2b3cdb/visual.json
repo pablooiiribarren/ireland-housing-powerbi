@@ -83,12 +83,12 @@
                       "Entity": "fact_sale"
                     }
                   },
-                  "Property": "Mix Effect (latest year, pts)"
+                  "Property": "Mix-adjusted vs Raw (three rules)"
                 }
               },
-              "queryRef": "fact_sale.Mix Effect (latest year, pts)",
-              "nativeQueryRef": "Mix Effect (latest year, pts)",
-              "displayName": "Mix effect (pts)"
+              "queryRef": "fact_sale.Mix-adjusted vs Raw (three rules)",
+              "nativeQueryRef": "Mix-adjusted vs Raw (three rules)",
+              "displayName": "Adjusted vs raw"
             },
             {
               "field": {
@@ -98,12 +98,12 @@
                       "Entity": "fact_sale"
                     }
                   },
-                  "Property": "Remaining Gap (latest year, pts)"
+                  "Property": "Mix-adjusted vs RPPI (three rules)"
                 }
               },
-              "queryRef": "fact_sale.Remaining Gap (latest year, pts)",
-              "nativeQueryRef": "Remaining Gap (latest year, pts)",
-              "displayName": "Remaining gap (pts)"
+              "queryRef": "fact_sale.Mix-adjusted vs RPPI (three rules)",
+              "nativeQueryRef": "Mix-adjusted vs RPPI (three rules)",
+              "displayName": "Adjusted vs RPPI"
             }
           ]
         }
@@ -134,7 +134,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "11D"
+                  "Value": "10D"
                 }
               }
             },
@@ -175,7 +175,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "11D"
+                  "Value": "10D"
                 }
               }
             },
@@ -346,7 +346,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Change from 2015 to 2025'"
+                  "Value": "'Change from 2015 to 2025: rises under R5b; differences in points over the three rules'"
                 }
               }
             },
@@ -397,7 +397,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Table by area: change in the raw median, in the mix-adjusted index and in the CSO index, the mix effect and the remaining gap.'"
+                  "Value": "'Table by area: change in the raw median, in the mix-adjusted index and in the CSO index, and the range over the three bulk-sale rules of the differences between them.'"
                 }
               }
             }
