@@ -1,0 +1,9 @@
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_date[year],
+    CALCULATETABLE ( VALUES ( dim_date[year] ), dim_date[is_annual_comparison_year] = TRUE () ),
+    "dublin_stratified", [Stratified Index Dublin],
+    "rest_stratified", [Stratified Index Rest of Ireland],
+    "dublin_rppi", [RPPI Dublin],
+    "rest_rppi", [RPPI Rest of Ireland]
+)

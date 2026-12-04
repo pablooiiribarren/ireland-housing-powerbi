@@ -1,0 +1,9 @@
+EVALUATE
+SELECTCOLUMNS (
+    dim_source,
+    "sort_order", dim_source[sort_order],
+    "source", dim_source[source],
+    "attribution", dim_source[attribution],
+    "licence", dim_source[licence],
+    "downloaded", dim_source[downloaded]
+)

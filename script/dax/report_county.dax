@@ -1,0 +1,8 @@
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_geography[county],
+    "stratified_index", [Stratified Index (latest year)],
+    "median", [Median Price (latest year)],
+    "included", [Included Sales (latest year)],
+    "colour", [County Colour]
+)

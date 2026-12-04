@@ -1,0 +1,25 @@
+EVALUATE
+ROW (
+    "dublin_median_price", [Dublin Median Price (latest year)],
+    "dublin_median_change", [Dublin Median Change],
+    "dublin_stratified_change", [Dublin Stratified Change],
+    "dublin_rppi_change", [Dublin RPPI Change],
+    "dublin_mix_effect", [Dublin Mix Effect (pts)],
+    "dublin_remaining_gap", [Dublin Remaining Gap (pts)],
+    "rest_median_price", [Rest Median Price (latest year)],
+    "rest_median_change", [Rest Median Change],
+    "rest_stratified_change", [Rest Stratified Change],
+    "rest_rppi_change", [Rest RPPI Change],
+    "rest_mix_effect", [Rest Mix Effect (pts)],
+    "rest_remaining_gap", [Rest Remaining Gap (pts)],
+    "overview", [Overview Subtitle],
+    "mix", [Mix Subtitle],
+    "counties", [Counties Subtitle],
+    "data", [Data Subtitle],
+    "pooled", [Pooled Strata Note],
+    "year", [Report Year],
+    "register_rows", [Register Rows Downloaded],
+    "duplicates_removed", [Duplicate Rows Removed],
+    "axis_min", [Index Axis Minimum],
+    "axis_max", [Index Axis Maximum]
+)

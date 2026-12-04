@@ -1,0 +1,12 @@
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_geography[area],
+    "median", [Median Price (latest year)],
+    "included", [Included Sales (latest year)],
+    "median_change", [Median Change (latest year)],
+    "stratified_index", [Stratified Index (latest year)],
+    "stratified_change", [Stratified Change (latest year)],
+    "rppi_change", [RPPI Change (latest year)],
+    "mix_effect", [Mix Effect (latest year, pts)],
+    "remaining_gap", [Remaining Gap (latest year, pts)]
+)
