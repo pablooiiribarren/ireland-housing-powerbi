@@ -392,21 +392,26 @@ table fact_sale
 			    CALCULATE ( [Sales], REMOVEFILTERS (), dim_date[is_annual_comparison_year] = TRUE () )
 			VAR FirstYear =
 			    CALCULATE ( MIN ( dim_date[year] ), REMOVEFILTERS (), dim_date[is_annual_comparison_year] = TRUE () )
-			VAR Spread =
+			VAR Dublin =
 			    CALCULATETABLE (
-			        ADDCOLUMNS ( VALUES ( dim_date[year] ), "@d", [Bulk Rule Max Difference %] ),
-			        REMOVEFILTERS ( dim_date ),
-			        dim_date[is_annual_comparison_year] = TRUE (),
+			        { [Stratified Change (No Bulk Rule)], [Stratified Change (latest year)], [Stratified Change (R5 Rule)] },
 			        REMOVEFILTERS ( dim_geography ),
 			        dim_geography[area] = "Dublin"
 			    )
-			VAR Largest = MAXX ( Spread, [@d] )
-			VAR LargestYear = MAXX ( FILTER ( Spread, [@d] = Largest ), dim_date[year] )
+			VAR Rest =
+			    CALCULATETABLE (
+			        { [Stratified Change (No Bulk Rule)], [Stratified Change (latest year)], [Stratified Change (R5 Rule)] },
+			        REMOVEFILTERS ( dim_geography ),
+			        dim_geography[area] = "Rest of Ireland"
+			    )
+			VAR Pct = "+0.0%;-0.0%;0.0%"
 			RETURN
 			    FORMAT ( Included, "#,0", "en-IE" ) & " of " & FORMAT ( Records, "#,0", "en-IE" )
 			        & " register records from " & FirstYear & "–" & [Report Year]
-			        & " enter the price measures. In Dublin the three bulk-sale rules differ by at most "
-			        & FORMAT ( Largest * 100, "0.0", "en-IE" ) & "% in any year (" & LargestYear & ")."
+			        & " enter the price measures. Mix-adjusted rise by bulk-sale rule: Dublin "
+			        & FORMAT ( MINX ( Dublin, [Value] ), Pct, "en-IE" ) & " to " & FORMAT ( MAXX ( Dublin, [Value] ), Pct, "en-IE" )
+			        & ", rest " & FORMAT ( MINX ( Rest, [Value] ), Pct, "en-IE" ) & " to "
+			        & FORMAT ( MAXX ( Rest, [Value] ), Pct, "en-IE" ) & "."
 		displayFolder: Report\Text
 		lineageTag: 1b5c91d9-0c22-43d9-b1ef-dd5f5b09fd5e
 
@@ -516,6 +521,142 @@ table fact_sale
 		formatString: #,0
 		displayFolder: Report
 		lineageTag: 1dbd5761-9c68-4422-a155-b65b75cb2a92
+
+	measure 'Stratified Index (No Bulk Rule)' =
+			VAR IsYear = [Is Comparison Year]
+			VAR BaseStrata =
+			    CALCULATETABLE (
+			        ADDCOLUMNS (
+			            VALUES ( fact_sale[stratum] ),
+			            "@weight", CALCULATE ( COUNTROWS ( fact_sale ) ),
+			            "@base", CALCULATE ( MEDIAN ( fact_sale[price_eur] ) )
+			        ),
+			        REMOVEFILTERS ( dim_date ),
+			        REMOVEFILTERS ( dim_property ),
+			        dim_date[year] = 2015,
+			        REMOVEFILTERS ( fact_sale[include_in_price], fact_sale[exclusion_reason] ),
+			        fact_sale[is_nfmp] = FALSE (),
+			        fact_sale[is_below_25k] = FALSE ()
+			    )
+			VAR Strata =
+			    ADDCOLUMNS (
+			        BaseStrata,
+			        "@current",
+			            CALCULATE (
+			                MEDIAN ( fact_sale[price_eur] ),
+			                REMOVEFILTERS ( dim_property ),
+			                REMOVEFILTERS ( fact_sale[include_in_price], fact_sale[exclusion_reason] ),
+			                fact_sale[is_nfmp] = FALSE (),
+			                fact_sale[is_below_25k] = FALSE ()
+			            )
+			    )
+			VAR Missing = COUNTROWS ( FILTER ( Strata, ISBLANK ( [@current] ) ) )
+			RETURN
+			    IF (
+			        IsYear && ISBLANK ( Missing ),
+			        DIVIDE (
+			            SUMX ( Strata, [@weight] * DIVIDE ( [@current], [@base] ) ),
+			            SUMX ( Strata, [@weight] )
+			        ) * 100
+			    )
+		formatString: 0.0
+		displayFolder: Bulk sensitivity
+		lineageTag: 88734320-5ede-4d7f-a92e-ddae07ab42c3
+
+	measure 'Stratified Index (R5 Rule)' =
+			VAR IsYear = [Is Comparison Year]
+			VAR BaseStrata =
+			    CALCULATETABLE (
+			        ADDCOLUMNS (
+			            VALUES ( fact_sale[stratum] ),
+			            "@weight", CALCULATE ( COUNTROWS ( fact_sale ) ),
+			            "@base", CALCULATE ( MEDIAN ( fact_sale[price_eur] ) )
+			        ),
+			        REMOVEFILTERS ( dim_date ),
+			        REMOVEFILTERS ( dim_property ),
+			        dim_date[year] = 2015,
+			        REMOVEFILTERS ( fact_sale[include_in_price], fact_sale[exclusion_reason] ),
+			        fact_sale[is_nfmp] = FALSE (),
+			        fact_sale[is_below_25k] = FALSE (),
+			        fact_sale[is_bulk_r5] = FALSE ()
+			    )
+			VAR Strata =
+			    ADDCOLUMNS (
+			        BaseStrata,
+			        "@current",
+			            CALCULATE (
+			                MEDIAN ( fact_sale[price_eur] ),
+			                REMOVEFILTERS ( dim_property ),
+			                REMOVEFILTERS ( fact_sale[include_in_price], fact_sale[exclusion_reason] ),
+			                fact_sale[is_nfmp] = FALSE (),
+			                fact_sale[is_below_25k] = FALSE (),
+			                fact_sale[is_bulk_r5] = FALSE ()
+			            )
+			    )
+			VAR Missing = COUNTROWS ( FILTER ( Strata, ISBLANK ( [@current] ) ) )
+			RETURN
+			    IF (
+			        IsYear && ISBLANK ( Missing ),
+			        DIVIDE (
+			            SUMX ( Strata, [@weight] * DIVIDE ( [@current], [@base] ) ),
+			            SUMX ( Strata, [@weight] )
+			        ) * 100
+			    )
+		formatString: 0.0
+		displayFolder: Bulk sensitivity
+		lineageTag: 0a7321ba-35ac-47df-b058-58d00388914a
+
+	measure 'Raw Change (No Bulk Rule)' =
+			VAR y = [Report Year]
+			VAR Last = CALCULATE ( [Median Price (No Bulk Rule)], REMOVEFILTERS ( dim_date ), dim_date[year] = y )
+			VAR First = CALCULATE ( [Median Price (No Bulk Rule)], REMOVEFILTERS ( dim_date ), dim_date[year] = 2015 )
+			RETURN IF ( NOT ISBLANK ( Last ) && NOT ISBLANK ( First ), DIVIDE ( Last, First ) - 1 )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Bulk sensitivity
+		lineageTag: 01728abc-010c-4a09-b1be-4de2b38f7ebe
+
+	measure 'Raw Change (R5 Rule)' =
+			VAR y = [Report Year]
+			VAR Last = CALCULATE ( [Median Price (R5 Rule)], REMOVEFILTERS ( dim_date ), dim_date[year] = y )
+			VAR First = CALCULATE ( [Median Price (R5 Rule)], REMOVEFILTERS ( dim_date ), dim_date[year] = 2015 )
+			RETURN IF ( NOT ISBLANK ( Last ) && NOT ISBLANK ( First ), DIVIDE ( Last, First ) - 1 )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Bulk sensitivity
+		lineageTag: 57b0e6fa-fe44-4a10-a2bb-391489251f36
+
+	measure 'Stratified Change (No Bulk Rule)' =
+			VAR y = [Report Year]
+			VAR i = CALCULATE ( [Stratified Index (No Bulk Rule)], REMOVEFILTERS ( dim_date ), dim_date[year] = y )
+			RETURN IF ( NOT ISBLANK ( i ), i / 100 - 1 )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Bulk sensitivity
+		lineageTag: 48f83c3a-2df8-44fa-b0a1-e8d47f029794
+
+	measure 'Stratified Change (R5 Rule)' =
+			VAR y = [Report Year]
+			VAR i = CALCULATE ( [Stratified Index (R5 Rule)], REMOVEFILTERS ( dim_date ), dim_date[year] = y )
+			RETURN IF ( NOT ISBLANK ( i ), i / 100 - 1 )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Bulk sensitivity
+		lineageTag: b28f26f3-9149-4e6e-8a06-b3812da29723
+
+	measure 'Remaining Gap (No Bulk Rule, pts)' =
+			VAR y = [Report Year]
+			VAR i = CALCULATE ( [Stratified Index (No Bulk Rule)], REMOVEFILTERS ( dim_date ), dim_date[year] = y )
+			VAR Official = [RPPI (latest year)]
+			RETURN IF ( NOT ISBLANK ( i ) && NOT ISBLANK ( Official ), i - Official )
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Bulk sensitivity
+		lineageTag: bc79ba79-ea84-4348-8d0c-54895599ba1c
+
+	measure 'Remaining Gap (R5 Rule, pts)' =
+			VAR y = [Report Year]
+			VAR i = CALCULATE ( [Stratified Index (R5 Rule)], REMOVEFILTERS ( dim_date ), dim_date[year] = y )
+			VAR Official = [RPPI (latest year)]
+			RETURN IF ( NOT ISBLANK ( i ) && NOT ISBLANK ( Official ), i - Official )
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Bulk sensitivity
+		lineageTag: 8f6413a6-f841-4e3a-aa17-3a87df2f45ec
 
 	/// 1-based data row number in PPR-ALL.csv of the record kept.
 	column row_id

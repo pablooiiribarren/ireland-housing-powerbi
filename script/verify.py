@@ -229,6 +229,7 @@ def compute(rows: list[list[str]], rppi_doc: dict, years: list[int] = YEARS,
     geo: dict = defaultdict(list)
     n_sales: Counter = Counter()
     variants: dict = defaultdict(list)
+    stratum_rule: dict = {rule: defaultdict(list) for rule in ("none", "R5b", "R5")}
     for s in in_years:
         keys = (("county", s["county"]), ("area", s["area"]), ("area", "Ireland"))
         for g in keys:
@@ -240,6 +241,9 @@ def compute(rows: list[list[str]], rppi_doc: dict, years: list[int] = YEARS,
                     variants[(g, s["year"], "R5b")].append(s["price"])
                 if not s["bulk_r5"]:
                     variants[(g, s["year"], "R5")].append(s["price"])
+            for rule, dropped in (("none", False), ("R5b", s["bulk_r5b"]), ("R5", s["bulk_r5"])):
+                if not dropped:
+                    stratum_rule[rule][(stratum(s, merged_set), s["year"])].append(s["price"])
         if s["included"]:
             by_stratum[(stratum(s, merged_set), s["year"])].append(s["price"])
             for g in keys:
@@ -282,11 +286,25 @@ def compute(rows: list[list[str]], rppi_doc: dict, years: list[int] = YEARS,
                        "median": median(variants.get((("area", area), y, rule), []))}
                 for rule in ("none", "R5b", "R5")}
 
+    # change from the base year to the last one under each bulk-sale rule
+    by_rule: dict = {}
+    for area in ("Dublin", "Rest of Ireland"):
+        by_rule[area] = {}
+        for rule, prices in stratum_rule.items():
+            base, last = (median(variants.get((("area", area), y, rule), [])) for y in (BASE_YEAR, years[-1]))
+            strata = [k for k in area_strata[area] if (k, BASE_YEAR) in prices]
+            index = stratified_index(prices, strata, years[-1])
+            rppi_last = rppi.get((RPPI_SERIES[area], years[-1]))
+            by_rule[area][rule] = {
+                "median_change": None if base is None or last is None else last / base - 1,
+                "stratified_change": None if index is None else index / 100 - 1,
+                "remaining_gap": None if index is None or rppi_last is None else index - rppi_last}
+
     county_table = {c: block(("county", c), strata_of[c]) for c in counties}
     # no report figures when the last year has no sales to describe
     report = None
     if all(annual[a][str(years[-1])]["stratified_index"] is not None for a in ("Dublin", "Rest of Ireland")):
-        report = report_block(annual, county_table, sensitivity, merged, years, counts)
+        report = report_block(annual, county_table, by_rule, merged, years, counts)
 
     sizes = [len(v) for (k, y), v in by_stratum.items()]
     all_cells = [len(by_stratum.get((k, y), [])) for k in area_strata["Ireland"] for y in years]
@@ -335,7 +353,7 @@ def pooled_note(merged: list[str], latest: dict, top: str, year: str) -> str | N
             f"({number(min(n), 0)} to {number(max(n), 0)}). Do not read their rank as a finding{first}.")
 
 
-def report_block(annual: dict, county: dict, sensitivity: dict, merged: list[str], years: list[int],
+def report_block(annual: dict, county: dict, by_rule: dict, merged: list[str], years: list[int],
                  counts: dict) -> dict:
     last, base = str(years[-1]), BASE_YEAR
     areas = {}
@@ -357,12 +375,9 @@ def report_block(annual: dict, county: dict, sensitivity: dict, merged: list[str
     top = max(ranked, key=ranked.get)
     rank = 1 + sum(v > ranked["Dublin"] for v in ranked.values())
 
-    spread = {}
-    for y in years:
-        medians = [v["median"] for v in sensitivity["Dublin"][str(y)].values() if v["median"] is not None]
-        if medians:
-            spread[y] = max(medians) / min(medians) - 1
-    worst_year = max(spread, key=lambda y: (spread[y], y))
+    def span(area):
+        values = [v["stratified_change"] for v in by_rule[area].values()]
+        return f"{signed(min(values), True)} to {signed(max(values), True)}"
 
     series = [v for a in ("Dublin", "Rest of Ireland") for y in years
               for k, v in annual[a][str(y)].items()
@@ -381,12 +396,11 @@ def report_block(annual: dict, county: dict, sensitivity: dict, merged: list[str
         "data": f"{number(counts['reason_in_years']['Included'], 0)} of "
                 f"{number(sum(counts['reason_in_years'].values()), 0)} register records from {base}–{last} "
                 "enter the price measures. "
-                f"In Dublin the three bulk-sale rules differ by at most {number(spread[worst_year] * 100, 1)}% "
-                f"in any year ({worst_year}).",
+                f"Mix-adjusted rise by bulk-sale rule: Dublin {span('Dublin')}, rest {span('Rest of Ireland')}.",
         "pooled": f"New and second-hand sales are pooled in {', '.join(merged)} "
                   "(too few sales of one type in some year).",
     }
-    return {"year": int(last), "areas": areas, "county": latest, "texts": texts,
+    return {"year": int(last), "rules": by_rule, "areas": areas, "county": latest, "texts": texts,
             "register_rows": counts["raw"], "duplicates_removed": counts["raw"] - counts["fact_sale"],
             "axis_min": math.floor((min(series) - 10) / 50) * 50, "axis_max": math.ceil(max(series) / 50) * 50}
 
@@ -426,6 +440,10 @@ def report_tables(E: dict) -> dict[str, list[dict]]:
                            "rest_rppi": E["annual"]["Rest of Ireland"][y]["rppi"]} for y in E["annual"]["Dublin"]],
         "report_reasons": [{"exclusion_label": REASON_LABELS.get(k, k), "sales": v}
                            for k, v in E["rows"]["reason_in_years"].items()],
+        "report_rules": [{"area": a, **{f"{name}_{rule.lower()}": v[key] for rule, v in rules.items()
+                                        for name, key in (("raw", "median_change"), ("adj", "stratified_change"),
+                                                          ("gap", "remaining_gap"))}}
+                         for a, rules in R["rules"].items()],
         "report_sources": R.get("sources", []),
     }
 
@@ -456,7 +474,7 @@ def uncovered_measures(report_dir: Path, dax_dir: Path) -> list[str]:
 KEYS = {"reasons": ("exclusion_reason",), "totals": (), "by_year": ("year",), "strata": ("stratum",),
         "annual": ("area", "year"), "county": ("county", "year"), "sensitivity": ("area", "year"),
         "report_cards": (), "report_areas": ("area",), "report_county": ("county",), "report_series": ("year",),
-        "report_reasons": ("exclusion_label",), "report_sources": ("sort_order",)}
+        "report_reasons": ("exclusion_label",), "report_rules": ("area",), "report_sources": ("sort_order",)}
 
 
 def expected_tables(E: dict) -> dict[str, list[dict]]:
@@ -737,7 +755,20 @@ def readme_blocks(E: dict, manifest: dict, lang: str) -> dict[str, str]:
     worst = max(spread, key=lambda y: (spread[y], y))
     s = E["sensitivity"]["Dublin"][str(worst)]
     largest = localise(number(spread[worst] * 100, 1), lang) + (" %" if es else "%")
-    blocks["sensitivity"] = (
+    names_by_rule = (("none", "Sin regla de bloques" if es else "No bulk-sale rule"),
+                     ("R5b", "R5b (usada)" if es else "R5b (used)"), ("R5", "R5"))
+    rule_rows = []
+    for area_key, area_name in zip(("Dublin", "Rest of Ireland"), area[1:]):
+        for rule, rule_name in names_by_rule:
+            v = R["rules"][area_key][rule]
+            rule_rows.append([area_name, rule_name, pct(v["median_change"]), pct(v["stratified_change"]),
+                              pts(v["remaining_gap"])])
+    rule_table = table(
+        ["Zona", "Regla", f"Mediana bruta, {base}–{last}", "Estratificado", "Estratificado menos RPPI (puntos)"]
+        if es else
+        ["Area", "Rule", f"Raw median, {base}–{last}", "Mix-adjusted", "Mix-adjusted minus RPPI (points)"],
+        rule_rows)
+    blocks["sensitivity"] = rule_table + "\n" + (
         (f"El índice estratificado usa {count['Ireland']} estratos: {count['Dublin']} en Dublín y "
          f"{count['Rest of Ireland']} en el resto.\nEn Dublín, las medianas con las tres reglas de bloque difieren "
          f"como mucho un {largest}, en {worst}: {eur(s['none']['median'])} sin regla, {eur(s['R5b']['median'])} con "

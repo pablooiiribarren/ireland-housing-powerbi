@@ -1,0 +1,13 @@
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_geography[area],
+    "raw_none", [Raw Change (No Bulk Rule)],
+    "raw_r5b", [Median Change (latest year)],
+    "raw_r5", [Raw Change (R5 Rule)],
+    "adj_none", [Stratified Change (No Bulk Rule)],
+    "adj_r5b", [Stratified Change (latest year)],
+    "adj_r5", [Stratified Change (R5 Rule)],
+    "gap_none", [Remaining Gap (No Bulk Rule, pts)],
+    "gap_r5b", [Remaining Gap (latest year, pts)],
+    "gap_r5", [Remaining Gap (R5 Rule, pts)]
+)

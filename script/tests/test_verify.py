@@ -221,8 +221,8 @@ EXPECTED_TEXT = {
     "pooled_counties": "* Cork: new and second-hand sales are pooled (too few sales of one type in some year). "
                        "All are among the 2 counties with the fewest included sales in 2016 (4 to 4). "
                        "Do not read their rank as a finding, including Cork's first place.",
-    "data": "25 of 30 register records from 2015–2016 enter the price measures. In Dublin the three bulk-sale "
-            "rules differ by at most 108.3% in any year (2016).",
+    "data": "25 of 30 register records from 2015–2016 enter the price measures. Mix-adjusted rise by bulk-sale "
+            "rule: Dublin +12.0% to +12.0%, rest +11.6% to +27.1%.",
     "pooled": "New and second-hand sales are pooled in Cork (too few sales of one type in some year).",
 }
 MANIFEST = {"files": [
@@ -251,6 +251,20 @@ def part3(E: dict) -> None:
         check(f"report text: {name}", R["texts"][name] == text, R["texts"][name])
     check("register rows and duplicates", (R["register_rows"], R["duplicates_removed"]) == (32, 2),
           (R["register_rows"], R["duplicates_removed"]))
+    # change under each bulk-sale rule, by hand: the fixture's pair (R5 only) is Dublin's, its group of
+    # three (R5b and R5) is Galway's. (raw median change, stratified change, stratified index - RPPI)
+    for area, by_rule in {
+        "Dublin": {"none": (500 / 300 - 1, 0.12, 5.5), "R5b": (500 / 300 - 1, 0.12, 5.5), "R5": (-0.2, 0.12, 5.5)},
+        "Rest of Ireland": {"none": (-0.25, 7.81 / 7 - 1, 781 / 7 - 110), "R5b": (-0.075, 8.9 / 7 - 1, 890 / 7 - 110),
+                            "R5": (-0.075, 8.9 / 7 - 1, 890 / 7 - 110)},
+    }.items():
+        for rule, values in by_rule.items():
+            got = R.get("rules", {}).get(area, {}).get(rule, {})
+            check(f"rules {area} {rule}", all(close(got.get(k), v) for k, v in
+                  zip(("median_change", "stratified_change", "remaining_gap"), values)), got)
+    row_ = next((x for x in verify.report_tables(E).get("report_rules", []) if x["area"] == "Dublin"), {})
+    check("rules table has one column per measure and rule", sorted(row_) == sorted(
+        ["area"] + [f"{m}_{r}" for m in ("raw", "adj", "gap") for r in ("none", "r5b", "r5")]), sorted(row_))
     labels = sorted(x["exclusion_label"] for x in verify.report_tables(E)["report_reasons"])
     check("reason labels carry the euro sign", labels
           == ["Below €25,000", "Bulk sale (R5b)", "Included", "Not full market price"], labels)
