@@ -1,18 +1,45 @@
-# House prices in Ireland: Dublin vs the rest of the country, 2015–2025
+# House prices in Ireland: Dublin against the rest, 2015–2025 (Power BI)
 
-*[Versión en español](README.es.md)*
+**English** · [Español](README.es.md)
 
-A Power BI report (PBIP: semantic model and report as text files) built on public Irish data. It answers one question:
+## Requirements
 
-**How much have house prices risen in Dublin compared with the rest of Ireland since 2015, and how much of the rise in the median price comes from what is sold and where?**
+- **Windows** (tested on Windows 11).
+- **Power BI Desktop** with support for Power BI projects (PBIP) (tested with 2.160.1151.0, Microsoft Store version).
+- **Python 3.11** (tested with 3.11.9) and **Git**.
+- **Internet connection** to get the packages and download the data.
+- **Disk space:** about 350 MB in total: some 165 MB of downloaded data, 165 MB of Python virtual environment and 12 MB of Power BI data cache.
+- **ADOMD.NET**, only for `script/verify.py compare` (see [Check the figures](#check-the-figures)). The script uses the copy that ships inside Power BI Desktop, so there is nothing else to install.
 
-These are own calculations from the Residential Property Price Register, set against the official price index. They are not official statistics.
+Step-by-step instructions are in [Open and reproduce](#open-and-reproduce).
 
-## Main result
+## About
 
-Between 2015 and 2025 prices rose much less in Dublin than in the rest of Ireland. This holds for the raw median and for a mix-adjusted index built here under each of three ways of treating probable bulk sales, and for the CSO's Residential Property Price Index (RPPI).
+An independent Power BI project built on open data about house sales and house prices in Ireland. It is not an official publication and is not endorsed by the Property Services Regulatory Authority, the Central Statistics Office or any other public body. The figures are own calculations, not official statistics. The report is in English.
 
-In the table, rises are those of the main bulk-sale rule (R5b), with the range over the three rules in brackets. The two last rows give only the range.
+**Use of AI:** the technical work was done by Claude Code, Anthropic's coding agent, and the judgement calls were made by Claude by delegation from the author, Pablo, who chose the licence and how the data are published. It is all recorded in `docs/estado_proyecto.md` (in Spanish).
+
+## The question
+
+> How much have house prices risen in Dublin compared with the rest of Ireland since 2015, and how much of the rise in the median is down to what is sold and where?
+
+Three measures of the rise are set side by side:
+
+| Measure | What it is |
+|---|---|
+| Raw median | Median price of the sales included in the year, from the register |
+| Mix-adjusted (stratified) index | Built here: holds the 2015 mix of county and new or second-hand fixed |
+| RPPI | The CSO's official Residential Property Price Index |
+
+Sales that look like bulk purchases can be handled in three ways: no rule, the rule used here (R5b: 3 or more sales with the same date, price and county) or a stricter one (R5: 2 or more). A statement is made here only if it holds under all three.
+
+## Short answer
+
+- Between 2015 and 2025 **prices rose much less in Dublin than in the rest of Ireland**. This holds for the raw median and for the mix-adjusted index under each of the three rules, and for the CSO's index.
+- **Outside Dublin, part of the rise in the median is mix:** the mix-adjusted index rose less than the raw median under all three rules. In Dublin it rose slightly more than the median, and there the adjustment can only hold the new and second-hand mix, because Dublin is a single county.
+- **No difference between the mix-adjusted index and the RPPI is claimed:** which of the two is higher depends on the bulk-sale rule.
+
+Rises are those of the rule used (R5b), with the range over the three rules in brackets. The last two rows give the range only.
 
 <!-- figures:results -->
 |  | Dublin | Rest of Ireland |
@@ -25,74 +52,121 @@ In the table, rises are those of the main bulk-sale rule (R5b), with the range o
 | Mix-adjusted against RPPI (points) | 6.0 below to 3.5 above | 3.1 below to 3.3 above |
 <!-- /figures:results -->
 
-Outside Dublin, the mix-adjusted index rose less than the raw median under all three rules: part of the rise in the median goes away when the county and new/second-hand mix is held fixed. In Dublin it rose slightly more than the median, and there the adjustment can only hold the new/second-hand mix, because Dublin is a single county.
-
-No difference between the mix-adjusted index and the RPPI is claimed: which of the two is higher depends on the bulk-sale rule.
+### Counties
 
 <!-- figures:counties -->
 In the 2025 stratified index (2015 = 100), over the three bulk-sale rules, Dublin stands between 164.6 and 174.1, rank 26 of 26 counties under each; the median of the counties runs from 231.9 to 237.6.
 In Leitrim, Longford, Monaghan, Offaly new and second-hand sales are pooled (too few sales of one type in some year); they are among the 6 counties with the fewest included sales in 2025 (405 to 732). Do not read their rank as a finding, including Longford's first place under R5b.
 <!-- /figures:counties -->
 
+### Under each bulk-sale rule
+
+<!-- figures:sensitivity -->
+| Area | Rule | Raw median, 2015–2025 | Mix-adjusted |
+| --- | --- | --- | --- |
+| Dublin | No bulk-sale rule | +72.7% | +74.1% |
+| Dublin | R5b (used) | +63.7% | +65.6% |
+| Dublin | R5 | +62.9% | +64.6% |
+| Rest of Ireland | No bulk-sale rule | +146.2% | +128.6% |
+| Rest of Ireland | R5b (used) | +137.4% | +123.9% |
+| Rest of Ireland | R5 | +135.6% | +122.2% |
+
+The stratified index uses 48 strata: 2 in Dublin and 46 in the rest.
+In Dublin the medians under the three bulk-sale rules differ by at most 9.8%, in 2015: €275,000 with no rule, €295,000 with R5b and €302,000 with R5.
+<!-- /figures:sensitivity -->
+
 ## Report pages
 
-![Dublin vs the rest of Ireland since 2015](docs/screenshots/1-dublin-vs-rest.png)
+The numbers in the visuals follow the regional format of whoever opens the report (Windows settings in Power BI Desktop). The screenshots were taken with an English-style format. The sentences that the model writes are always in Irish English. Every page ends with the same footer: sources, licences and download date, changes made to the data and the absence of endorsement.
 
-![How much of the rise is mix?](docs/screenshots/2-mix.png)
+### 1. Dublin vs rest of Ireland
 
-![Ranking of counties](docs/screenshots/3-counties.png)
+Median price in 2025 and mix-adjusted rise since 2015 for Dublin and for the rest, and the yearly mix-adjusted index against the CSO index.
 
-![Data, rules and limits](docs/screenshots/4-data-rules-limits.png)
+![Dublin vs rest of Ireland page](docs/img/page1-dublin-vs-rest.png)
 
-Numbers in the visuals follow the regional format of whoever opens the report (Windows settings in Power BI Desktop). The screenshots were taken with an English-style format. Sentences generated by the model are always in Irish English.
+### 2. How much is mix
 
-## Data sources and licences
+For each area, the raw median, the mix-adjusted index and the CSO index; a table with the rises and, as ranges over the three rules, the differences between them; and what these can and cannot show.
 
-The code in this repository (scripts, DAX, Power Query and report definition) is under the [MIT licence](LICENSE). The licence does not cover the data: the register data, and the figures and screenshots that reproduce it, stay under the PSRA's re-use conditions, and the CSO data stays under CC BY 4.0, both described below.
+![How much is mix page](docs/img/page2-mix.png)
 
-### Residential Property Price Register (PPR)
+### 3. Counties
 
-Source: Residential Property Price Register, © Property Services Regulatory Authority (PSRA). [Register website](https://www.propertypriceregister.ie/website/npsra/pprweb.nsf/page/ppr-home-en).
+Counties ranked by their mix-adjusted index in 2025, with a note on the four counties whose new and second-hand sales are pooled.
 
-The PSRA allows free re-use in any format under its [re-use terms](https://www.psr.ie/re-use-of-public-sector-information/). It names no open licence. The conditions are:
+![Counties page](docs/img/page3-counties.png)
 
-- acknowledge the source and the PSRA's copyright when supplying the information to others;
-- reproduce the information accurately;
-- do not use it in a misleading way;
-- do not use it mainly to advertise or promote a product or service;
-- do not use it for or in support of illegal, immoral, fraudulent or dishonest purposes.
+### 4. Data, rules and limits
 
-The PSRA accepts no liability for re-use and does not certify that the information is up to date or free of errors. It also states that the register is not a property price index.
+Sources with licence and download date, records by exclusion reason, the Dublin median each year under each bulk-sale rule, the rises under each rule and the limits.
 
-### Central Statistics Office (CSO)
+![Data, rules and limits page](docs/img/page4-data-rules-limits.png)
 
-Source: Central Statistics Office, © Government of Ireland, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([CSO copyright policy](https://www.cso.ie/en/aboutus/whoweare/copyrightpolicy/)). The files `data/ref/rppi_hpm09.csv` and `data/ref/cso_hpa02.csv` are changed versions: the JSON-stat tables converted to sorted CSV, with no filtering or cleaning.
+## Data sources and attribution
 
-### Files used
+| Data | Publisher | Licence or reuse terms |
+|---|---|---|
+| Residential Property Price Register (PPR): every residential sale declared since 2010, [register website](https://www.propertypriceregister.ie/website/npsra/pprweb.nsf/page/ppr-home-en) | © Property Services Regulatory Authority (PSRA) | [PSRA re-use terms](https://www.psr.ie/re-use-of-public-sector-information/); no open licence is named |
+| Residential Property Price Index (table HPM09) and residential dwelling transactions (table HPA02) | Central Statistics Office (CSO), © Government of Ireland | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([CSO copyright policy](https://www.cso.ie/en/aboutus/whoweare/copyrightpolicy/)) |
+| CSO tables HPM02, HPQ01 and HPM05, downloaded while exploring; HPM02 is used only to check against official figures and no figure here uses the other two | Central Statistics Office (CSO), © Government of Ireland | CC BY 4.0 |
 
-HPM09 (monthly RPPI) and HPA02 (annual transactions) feed the model. HPM02 was only used to check against official figures. HPQ01 and HPM05 were downloaded while exploring; no figure here uses them.
+The PSRA allows free re-use of the register in any format under five conditions:
 
-<!-- figures:sources -->
-| File | From | Licence | Downloaded | sha256 |
-| --- | --- | --- | --- | --- |
-| PPR-ALL.zip | [link](https://www.propertypriceregister.ie/website/npsra/ppr/npsra-ppr.nsf/Downloads/PPR-ALL.zip/%24FILE/PPR-ALL.zip) | PSRA re-use terms | 2026-12-04 | `b6e16779f3d0e309951a9ee1bbd1cb83da0525c9d901e816e21bd28d099b3b08` |
-| CSO HPM09 | [link](https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPM09/JSON-stat/2.0/en) | CC BY 4.0 | 2026-12-04 | `d130557c03cf73fb0af48e69a5a64d8668d4e8c88491b96a43f9e46e75236dda` |
-| CSO HPQ01 | [link](https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPQ01/JSON-stat/2.0/en) | CC BY 4.0 | 2026-12-04 | `cc0b8265ea78955d94127c3b60fe4ab6c63024bf15b7aa82af068c17feb9b3e6` |
-| CSO HPM02 | [link](https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPM02/JSON-stat/2.0/en) | CC BY 4.0 | 2026-12-04 | `e85f4755b5497e2a6c4dbbcff5741c33e9d09f039e86489e4cfb0e31eb40f064` |
-| CSO HPA02 | [link](https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPA02/JSON-stat/2.0/en) | CC BY 4.0 | 2026-12-04 | `2aeb302b2c58aadd3b0e8a4b4ff0f3f8c00db6b2350b80025a0edb282358905f` |
-| CSO HPM05 | [link](https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPM05/JSON-stat/2.0/en) | CC BY 4.0 | 2026-12-04 | `03b8896049b057a4d9ed074bc0ce4511fbb9dff6b0a2698ef16b12bf2906da42` |
-<!-- /figures:sources -->
+1. acknowledge the source and the PSRA's copyright when giving the information to others;
+2. reproduce the information accurately;
+3. do not use it in a misleading way;
+4. do not use it for the principal purpose of advertising or promoting a product or service;
+5. do not use it for, or in support of, illegal, immoral, fraudulent or dishonest purposes.
 
-Register data are not in the repository. There are two ways to get them:
+The PSRA accepts no liability for re-use and does not certify that the information is up to date or free from errors. It also states that the register is not a property price index. The data have been transformed by this project; neither institution endorses it.
 
-- **The copy in the [v1.0.0 release](https://github.com/pablooiiribarren/ireland-housing-powerbi/releases/tag/v1.0.0)** (`PPR-ALL-no-addresses.zip`) gives exactly the figures published here.
-- **The current file from the PSRA website** changes every week, so the figures will differ.
+**Changes made to the original data:**
 
-The release copy is a changed version of the register, made by `script/make_release_data.py` from the `PPR-ALL.zip` listed above: it has the date, county, price, Not Full Market Price and VAT flags, description and size as they are, and replaces the address and the Eircode with two SHA-256 hashes (of the two as written, for rule R3, and of the normalised address, for R3b, R5b and R5). No address and no Eircode is published here or in the release. This is data minimisation, not anonymisation: the register is public, so a row can be matched back to it, and anyone who has an address can compute its hash.
+- Duplicate records removed: rows identical in every column, and rows with the same date, county, price and normalised address.
+- Sales marked Not Full Market Price, probable bulk sales and prices below €25,000 are kept as records but left out of the price measures.
+- Description of property, written in English or Irish, mapped to new or second-hand.
+- Prices used as registered: no VAT is added.
+- Address and Eircode are used only by the duplicate and bulk-sale rules; the model does not load them.
+- Medians, the mix-adjusted index and rises computed by this project.
+- CSO tables converted from JSON-stat to tidy CSV without filtering (`data/ref/rppi_hpm09.csv`, `data/ref/cso_hpa02.csv`); monthly index values averaged by year; in the model, HPA02 limited to executed transactions of all buyer types by county.
 
-The full record of downloads is in `data/manifest.json`.
+**The register is not in this repository, and neither is any address or Eircode.** What is published is the manifest, `data/manifest.json`, with the address, size, sha256 and download date of every file used (see [Download the data](#3-download-the-data)).
 
-## Method
+## Data model
+
+A star schema in Import mode. All relationships are many-to-one with single-direction filtering.
+
+```mermaid
+erDiagram
+    dim_date ||--o{ fact_sale : sale_date
+    dim_geography ||--o{ fact_sale : county
+    dim_property ||--o{ fact_sale : dwelling_status
+    dim_date ||--o{ fact_rppi : month_start
+    dim_rppi_series ||--o{ fact_rppi : series_code
+    dim_date ||--o{ fact_cso_transactions : year_start
+    dim_geography ||--o{ fact_cso_transactions : county
+    dim_source
+```
+
+<!-- figures:tables -->
+| Table | Rows | Content |
+| --- | --- | --- |
+| `fact_sale` | 819,668 | One register record after the two duplicate rules, with its exclusion reason |
+| `fact_rppi` | 4,560 | Monthly CSO price index values by series |
+| `fact_cso_transactions` | 3,744 | CSO transactions by year, county, dwelling status and type of sale |
+| `dim_date` | 8,035 | Calendar |
+| `dim_geography` | 26 | County and area (Dublin or the rest) |
+| `dim_property` | 2 | New or second-hand |
+| `dim_rppi_series` | 20 | Series of the price index |
+| `dim_source` | 3 | Sources, licences and download dates, read from the manifest |
+
+The model has 75 DAX measures.
+<!-- /figures:tables -->
+
+The data are transformed in Power Query. `dim_source` has no relationships. Prices are only exposed through measures.
+
+## Key decisions
 
 ### Cleaning and exclusion rules
 
@@ -115,166 +189,173 @@ The full record of downloads is in `data/manifest.json`.
 | R6c | Price below €25,000 | 4,896 |
 <!-- /figures:rules -->
 
-- R3 and R3b remove rows from the model. R4, R5b and R6c keep the record, with its reason, but leave it out of the price measures. Counts of sales include them.
-- R5b leaves out groups of sales that share date, price and county, on the judgement that many are bulk purchases where the register may show a total or an apportioned price on every address. This is not verified: the register does not mark bulk sales and no sample was checked by hand. Most excluded rows are second-hand dwellings at prices that a single home could have, so ordinary sales that happen to coincide are left out too.
-- R5b is the main rule by choice. The reason is scope: the RPPI covers household purchases only, and in Dublin the median with R5b is closer to the CSO's median for household buyers than the median with no rule, in every year 2015–2025. It is a partial reason: for all dwellings in Dublin the stricter rule R5 (groups of 2 or more) comes closer still, and nationally the rules barely differ.
+- R3 and R3b remove rows from the model. R4, R5b and R6c keep the record, with its reason, but leave it out of the price measures. Sales counts include it.
 - The floor in R6c is the CSO's minimum price for a market sale ([RPPI technical paper](https://www.cso.ie/en/media/csoie/methods/residentialpropertypriceindex/RPPI_Technical_Paper.pdf), table 2).
-- High prices are not excluded. Near duplicates that differ in date or price have no rule.
-- Only the full years 2015–2025 are compared. 2026 is partial and left out.
+- High prices are not excluded. Near-duplicates that differ in date or price have no rule.
+- Only the complete years 2015–2025 are compared. 2026 is partial and is left out.
+- Geography is the county.
+
+### Bulk sales
+
+- R5b leaves out groups of sales with the same date, price and county, on the judgement that many are bulk purchases where the register may show a total or an apportioned price on each address. This is not verified: the register does not mark bulk sales and no sample was checked by hand. Most rows it leaves out are second-hand at prices a single dwelling could have, so some ordinary coincidences are left out too.
+- R5b is the rule used by choice. The reason is scope: the RPPI covers household purchases only, and in Dublin the median under R5b is closer to the CSO median for household buyers than the median with no rule, in every year 2015–2025. The reason is partial: for all dwellings in Dublin the stricter rule R5 is closer still, and nationally the rules differ little.
+- Because the choice is not settled by the data, differences with the raw median and with the RPPI are published only as ranges over the three rules.
 
 ### Mix-adjusted (stratified) index
 
-For each stratum (county × new or second-hand) and year, take the median price of the included sales. The index of a year is the weighted average of each stratum's median divided by its 2015 median, with the number of included sales in 2015 as fixed weights, times 100. If a county has fewer than 30 included sales of new or of second-hand dwellings in any year, its two strata are merged in every year.
-
-<!-- figures:sensitivity -->
-| Area | Rule | Raw median, 2015–2025 | Mix-adjusted |
-| --- | --- | --- | --- |
-| Dublin | No bulk-sale rule | +72.7% | +74.1% |
-| Dublin | R5b (used) | +63.7% | +65.6% |
-| Dublin | R5 | +62.9% | +64.6% |
-| Rest of Ireland | No bulk-sale rule | +146.2% | +128.6% |
-| Rest of Ireland | R5b (used) | +137.4% | +123.9% |
-| Rest of Ireland | R5 | +135.6% | +122.2% |
-
-The stratified index uses 48 strata: 2 in Dublin and 46 in the rest.
-In Dublin the medians under the three bulk-sale rules differ by at most 9.8%, in 2015: €275,000 with no rule, €295,000 with R5b and €302,000 with R5.
-<!-- /figures:sensitivity -->
+For each stratum (county × new or second-hand) and year, the median of the included sales is taken. The index of a year is the weighted average of each stratum's median divided by its median in 2015, with the number of included sales in 2015 as fixed weights, times 100. If a county has fewer than 30 included sales of new or of second-hand homes in any year, its two strata are pooled in all years.
 
 ### Comparison with the official index
 
 The RPPI series used are "Dublin - all residential properties" and "National excluding Dublin - all residential properties" (table HPM09). The annual value is the mean of the twelve monthly values, with 2015 = 100.
 
-- **Mix-adjusted against raw median** is the effect of the observable mix (county and new/second-hand).
-- **Mix-adjusted against RPPI** is what remains: things the register does not record, differences in coverage, differences in method and the treatment of bulk sales.
+- **Mix-adjusted against raw median** is the effect of observable mix (county and new or second-hand).
+- **Mix-adjusted against RPPI** is what is left: things the register does not record, differences in scope and method, and the handling of bulk sales.
 
-Register counts and medians were also compared with the CSO's transaction tables. The tables are in `docs/contrast.md`; which explanations hold up is discussed in `docs/estado_proyecto.md` (`§8`, in Spanish). Blocks A to E of that file only remove exact duplicates and Not Full Market Price rows; block F applies the rules above. Block F sets the medians under the three bulk-sale rules beside the CSO medians for all buyers and for households; it does not settle which rule is right.
+Register counts and medians were also checked against the CSO transaction tables. The tables are in `docs/contrast.md`; which explanations hold is discussed in `docs/estado_proyecto.md` (in Spanish). Blocks A to E of that file only remove exact duplicates and Not Full Market Price rows; block F applies the rules above and sets the medians under the three rules beside the CSO's, for all buyers and for households. It does not settle which rule is right.
 
-## What can and cannot be claimed
+## Limitations
 
-It can be said:
+What can be said: how the median of included sales changed in Dublin, in the rest of the country and in each county; how the official RPPI changed in Dublin and in the country without Dublin; and how much the change in the median differs once the county and new or second-hand mix is held fixed, as a range over the three bulk-sale rules.
 
-- how the median of the included sales changed in Dublin, in the rest of the country and in each county;
-- how the official RPPI changed for Dublin and for the country outside Dublin;
-- how much the median change moves when the county and new/second-hand mix is held fixed, as a range over the three bulk-sale rules.
+What cannot be said: whether the mix-adjusted index rose more or less than the RPPI; that the difference with the RPPI is a composition effect, since size, dwelling type, energy rating, type of buyer and the CSO's method also differ; why prices rose; or anything about price per square metre or areas smaller than a county.
 
-It cannot be said:
-
-- whether the mix-adjusted index rose more or less than the RPPI: it depends on the bulk-sale rule;
-- that the difference from the RPPI is a composition effect: size, dwelling type, energy rating, buyer type and the CSO's hedonic method also differ;
-- why prices rose (wages, supply, interest rates);
-- anything about price per square metre or about places smaller than a county.
-
-### Limitations
-
-- The register does not distinguish houses from apartments and has no usable size field.
+- The register does not distinguish houses from apartments and has no usable floor area.
 - It does not say who bought (household, company or public body). The RPPI covers household purchases at market price only.
-- Prices of new dwellings are meant to exclude VAT, with exceptions in the data, and are used as registered. CSO price levels include VAT, so new-dwelling levels are not comparable.
-- Eircode is missing for most of the period, and addresses are free text.
-- In Dublin the index only holds the new/second-hand mix.
-- In the counties whose strata are merged, the new/second-hand mix is not held fixed.
-- The bulk-sale rule is an unverified judgement, and the size of the headline figures depends on it.
-- The share of new dwellings grew, most of all outside Dublin, and they are mostly registered without VAT. Adding VAT to them would raise the raw median change, and so the apparent mix effect.
-- The index weights strata by their number of sales in 2015. Weighting them by value instead gives a smaller rise outside Dublin, and so a larger mix effect; Dublin barely changes.
-- Some possible duplicates cannot be resolved and are kept. No manual review of a sample was done.
-- Recent months of the register are incomplete because sales are filed after the deed.
+- Prices of new homes are meant to exclude VAT, with exceptions in the data, and are used as registered. CSO price levels include VAT, so they are not comparable for new homes.
+- The share of new homes grew, most outside Dublin, and almost all are recorded without VAT. Adding it would raise the change in the raw median and with it the apparent effect of mix.
+- Eircode is missing for most of the period and addresses are free text.
+- In Dublin the index only holds the new and second-hand mix fixed; in the counties with pooled strata that mix is not held fixed.
+- The bulk-sale rule is an unverified judgement and the size of the headline figures depends on it.
+- The index weights strata by their number of sales in 2015. Weighting them by value gives a smaller rise outside Dublin and so a larger effect of mix; Dublin barely changes.
+- Some possible duplicates cannot be resolved and are kept. No sample was checked by hand.
+- The latest months of the register are incomplete because sales are declared after closing.
+- The report was checked with queries and screenshots; interactive use was not tested by hand.
+- Before publication a separate Claude agent, without the context of the work, reviewed the repository. This is not a review by a person.
 
-## Repository structure
+## Open and reproduce
 
-```text
-data/manifest.json        what was downloaded: URL, date, size, sha256
-data/raw/                 register as downloaded (not in git)
-data/derived/             copy of the register without addresses (not in git)
-data/ref/                 CSO tables used (JSON-stat and CSV)
-docs/estado_proyecto.md   decisions, validations and pending work (in Spanish)
-docs/                     profiling, comparison with official figures, expected values, screenshots
-powerbi/                  Power BI project: ireland-housing.pbip, semantic model (TMDL), report (PBIR)
-script/                   download, preparation, profiling and verification; DAX queries; tests
-LICENSE                   MIT licence of the code
-CLAUDE.md                 working rules given to the AI agent (in Spanish)
-```
+Steps 1 to 3 and the calculation of the expected values were reproduced from a fresh clone on 4 December 2026. Steps 4 and 5 and the comparison with the model were done from a fresh clone the same day with an earlier version of the report, and have not been repeated from a clone since. What else was not tried is marked as such. All commands are for PowerShell.
 
-## Reproduce from a clean clone (Windows)
+### 1. Clone
 
-You need Git, Python 3.11 and Power BI Desktop with support for Power BI projects (PBIP). Tested on Windows 11 with Python 3.11.9 and Power BI Desktop 2.160. All commands are for PowerShell, run from the repository folder.
+Choose a short path, because the report has long file names.
 
-**1. Clone.** Choose a short path, because the report has long file names.
-
-```
+```powershell
 git clone https://github.com/pablooiiribarren/ireland-housing-powerbi.git
 cd ireland-housing-powerbi
 ```
 
-**2. Create the Python environment.**
+Run every command below from this folder (the repository root).
 
-```
+### 2. Python environment
+
+```powershell
 py -3.11 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 ```
 
-If pip fails with a certificate error because an antivirus or proxy inspects HTTPS, add `--use-feature=truststore` to the last command.
+If `pip` fails with `CERTIFICATE_VERIFY_FAILED` (seen with pip 24.0 when an antivirus or proxy inspects HTTPS), run `.venv\Scripts\python -m pip install --use-feature=truststore -r requirements.txt`.
 
-**3. Get the data.** To reproduce the published figures, download `PPR-ALL-no-addresses.zip` from the [v1.0.0 release](https://github.com/pablooiiribarren/ireland-housing-powerbi/releases/tag/v1.0.0), save it **outside** the repository folder and register it. The CSO tables needed are already in git.
+### 3. Download the data
 
-```
-.venv\Scripts\python script\download_data.py --release-copy "$HOME\Downloads\PPR-ALL-no-addresses.zip"
-.venv\Scripts\python script\prepare_ref.py
-git status --short
-```
-
-Change the path if you saved the zip elsewhere. `git status` should print nothing: your files are the ones used here. The first command refuses a zip other than the one recorded in `data/manifest.json`.
-
-To work with current data instead, run `script\download_data.py` with no options. It downloads the register and the CSO tables as they are today, builds the copy without addresses from them and rewrites the manifest. Everything below then works, but the figures differ from the ones published here.
-
-**4. Compute the expected values from the raw data.**
-
-```
-.venv\Scripts\python script\verify.py expected
-git diff --exit-code docs/expected_metrics.json
+```powershell
+.venv\Scripts\python script\download_data.py   # register -> data/raw/, CSO tables -> data/ref/
+.venv\Scripts\python script\prepare_ref.py     # CSO tables as CSV -> data/ref/
 ```
 
-The second command prints nothing when your result is identical to the published one. The tests of the scripts run on synthetic data:
+If the register website returns a web page instead of the zip file (not seen in the tests), download `PPR-ALL.zip` by hand and run `.venv\Scripts\python script\download_data.py --ppr-file <path to the zip>` (not tried against the website).
 
-```
-.venv\Scripts\python script\tests\test_pipeline.py
-.venv\Scripts\python script\tests\test_verify.py
-.venv\Scripts\python script\tests\test_release.py
-```
+**Check that you got the same data.** The script rewrites `data/manifest.json` with your download date, so compare its sha256 values with the published ones:
 
-**5. Open the report and point it to your data.**
-
-1. Open `powerbi\ireland-housing.pbip` in Power BI Desktop. The visuals are empty until the data is loaded.
-2. On the Home ribbon choose Transform data → Edit parameters. Set `DataFolder` to the full path of the `data` folder of your clone, without a final backslash (for example `C:\work\ireland-housing-powerbi\data`). Press OK and apply the change.
-3. Then press Refresh on the Home ribbon, even if applying the change already loaded data, and wait until it finishes. Applying the change can leave the date, county and dwelling tables empty, and the visuals blank. It reads the whole copy of the register and takes a while.
-4. Save with Ctrl+S if you want to keep the data. Desktop may rewrite some report files; `git checkout -- powerbi/ireland-housing.Report powerbi/ireland-housing.SemanticModel/definition/cultures` after closing it brings them back and keeps your `DataFolder`.
-
-**6. Compare the model with the expected values**, with Power BI Desktop still open and no other Desktop window:
-
-```
-.venv\Scripts\python script\verify.py compare
+```powershell
+$published = (git show HEAD:data/manifest.json | Out-String | ConvertFrom-Json).files
+foreach ($f in (Get-Content data\manifest.json -Raw -Encoding UTF8 | ConvertFrom-Json).files) {
+  $same = ($published | Where-Object path -eq $f.path).sha256 -eq $f.sha256
+  "{0}: {1}" -f $f.path, $(if ($same) { "same" } else { "DIFFERENT" })
+}
 ```
 
-It ends with a line starting with `[OK]`. It rewrites `docs/model_export.json` with the values read from your model.
+The published files are these:
 
-To check the figures in both READMEs against the expected values:
+<!-- figures:sources -->
+| File | From | Licence | Downloaded | sha256 |
+| --- | --- | --- | --- | --- |
+| PPR-ALL.zip | [link](https://www.propertypriceregister.ie/website/npsra/ppr/npsra-ppr.nsf/Downloads/PPR-ALL.zip/%24FILE/PPR-ALL.zip) | PSRA re-use terms | 2026-12-04 | `b6e16779f3d0e309951a9ee1bbd1cb83da0525c9d901e816e21bd28d099b3b08` |
+| PPR-ALL.csv | inside PPR-ALL.zip | PSRA re-use terms | 2026-12-04 | `965fe29ddd7a4d86c16aa9cbf14f933250ac28146da33b6d3f187cd9531b4ca1` |
+| CSO HPM09 | [link](https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPM09/JSON-stat/2.0/en) | CC BY 4.0 | 2026-12-04 | `d130557c03cf73fb0af48e69a5a64d8668d4e8c88491b96a43f9e46e75236dda` |
+| CSO HPQ01 | [link](https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPQ01/JSON-stat/2.0/en) | CC BY 4.0 | 2026-12-04 | `cc0b8265ea78955d94127c3b60fe4ab6c63024bf15b7aa82af068c17feb9b3e6` |
+| CSO HPM02 | [link](https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPM02/JSON-stat/2.0/en) | CC BY 4.0 | 2026-12-04 | `e85f4755b5497e2a6c4dbbcff5741c33e9d09f039e86489e4cfb0e31eb40f064` |
+| CSO HPA02 | [link](https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPA02/JSON-stat/2.0/en) | CC BY 4.0 | 2026-12-04 | `2aeb302b2c58aadd3b0e8a4b4ff0f3f8c00db6b2350b80025a0edb282358905f` |
+| CSO HPM05 | [link](https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPM05/JSON-stat/2.0/en) | CC BY 4.0 | 2026-12-04 | `03b8896049b057a4d9ed074bc0ce4511fbb9dff6b0a2698ef16b12bf2906da42` |
+<!-- /figures:sources -->
 
+- **The PSRA updates the register every week.** A download made later will not match `PPR-ALL.csv`, **and the figures may then differ from the ones published here.** Previous versions are not offered by the PSRA as far as this project knows.
+- The CSO revises its tables too. A different sha256 means the publisher revised or added data.
+- The report footer carries the download date of the published files as fixed text. With newer data, the table on page 4 shows your date and the footer does not.
+
+### 4. Point the model to your copy of the data
+
+Open `powerbi\ireland-housing.pbip` in Power BI Desktop. The visuals are empty, because imported data are not stored in the repository.
+
+The Power Query parameter `DataFolder` holds the absolute path of the `data` folder and ships with the author's location. Change it: *Home → Transform data* (the arrow under the button) *→ Edit parameters*, and put the full path of the `data` folder of your clone, without a trailing backslash (for example `C:\work\ireland-housing-powerbi\data`). Press *OK* and apply the change.
+
+### 5. Refresh the whole model
+
+Press **Home → Refresh** and wait until it finishes; it reads the whole register.
+
+- **Applying the new parameter is not enough.** It may leave the date, county and property-type tables empty and the visuals blank.
+- To check that everything loaded, open the table view and compare the row counts with [Data model](#data-model) (with the published files).
+- You do not need to save. Saving from Power BI Desktop rewrites some project files, and Git will show them as changed.
+
+## Check the figures
+
+Result figures are computed twice: by the DAX measures of the model and by `script/verify.py`, which uses only the Python standard library, shares no code with the model or the other scripts and reads the price index from the original JSON file.
+
+```powershell
+.venv\Scripts\python script\verify.py expected   # from the raw files -> docs/expected_metrics.json
+git diff --stat docs/expected_metrics.json       # no output: identical to the published values
+.venv\Scripts\python script\verify.py compare    # the model against those values
+.venv\Scripts\python script\verify.py report     # footer and fixed texts of the report
+.venv\Scripts\python script\verify.py readme     # figures of both READMEs
 ```
-.venv\Scripts\python script\verify.py readme
-```
 
-## How it was validated
-
-- Every result figure of the report is computed twice: by the model's DAX measures, and by `script/verify.py` with only the Python standard library (it shares no code with the model or with the other scripts, and reads the RPPI from the original JSON). On the author's machine it computes from the register as downloaded, addresses included, while the model reads the copy without them; the script gives byte-identical expected values from either file. The result figures on this page are generated from those values, and `verify.py readme` checks them; download dates and sha256 come from the manifest.
-- The comparison is tested by changing values on purpose and checking that each change is reported.
+- `compare` needs the project open in Power BI Desktop and **fully refreshed** (step 5), and it must be the only Power BI Desktop window. It reads the model through the ADOMD.NET library that ships with Power BI Desktop (`script/export_measures.ps1`), tested with the Microsoft Store version only. It rewrites `docs/model_export.json`.
+- `report` checks that every page has the same footer, with the download dates of the manifest, and that no result figure is typed by hand in the report.
+- `readme` checks the figures of both READMEs against the expected values and the manifest, and that the two have the same structure.
+- It does not check drawing (colours, layout, truncated labels): that was done by looking at screenshots.
 
 <!-- figures:validation -->
-`verify.py compare` compares 2,227 values from the model with the ones computed from the raw data (0 differences in the last export, `docs/model_export.json`) and checks that it detects 17 errors injected on purpose.
+`verify.py compare` compares 2,235 values from the model with the ones computed from the raw data (0 differences in the last export, `docs/model_export.json`) and checks that it detects 17 errors injected on purpose.
 <!-- /figures:validation -->
 
-- Row counts per cleaning rule also come out the same in a second script, `script/profile_raw.py`, which needs the file from the PSRA.
-- Rows removed by R3 and R3b separately are checked only between the two scripts, because the model receives the data after both rules.
+- The counts per cleaning rule also come out the same in a second script, `script/profile_raw.py`.
+- The rows removed by R3 and R3b separately are only checked between the two scripts, because the model receives the data after both rules.
+- Tests of the scripts use synthetic data: `.venv\Scripts\python script\tests\test_pipeline.py` and `.venv\Scripts\python script\tests\test_verify.py`.
 
-Two limits of this check: both implementations were written by the same AI agent from the same written definitions, so a mistake in a definition would appear in both; and agreement says nothing about whether a method is the right one.
+Two limits of this check: both implementations were written by the same AI agent from the same definitions, so a mistake in a definition would appear in both; and agreement says nothing about whether a method is the right one.
 
-## Use of AI
+## Licence
 
-The technical work (scripts, semantic model, report, tests and documentation) was done by Claude Code, Anthropic's coding agent. The judgement calls (rules, thresholds, measures, design and wording) were made by Claude under delegation from the author, Pablo, who set the tasks, chose the code licence, ran the steps in Power BI Desktop that needed a person and reviewed the work, in part with a separate Claude chat. Decisions, reasons, rejected alternatives, errors and validations are recorded in `docs/estado_proyecto.md`. Before publication a separate Claude agent, without the context of the work, reviewed the repository; that is not a review by a person.
+The code, the Power BI semantic model and report definitions, and the documentation written for this project are released under the [MIT licence](LICENSE).
+
+The MIT licence does **not** cover third-party material, which keeps its own terms (see [Data sources and attribution](#data-sources-and-attribution)):
+
+- the data, and everything derived from them: the tables in `data/ref/`, the figures in the documentation, the report and `docs/expected_metrics.json` and `docs/model_export.json`, and the screenshots in `docs/img/`. Register data stay under the PSRA re-use terms; CSO data are CC BY 4.0;
+- the texts of the PSRA and the CSO quoted in the documentation;
+- the base theme file shipped by Power BI Desktop under `powerbi/ireland-housing.Report/StaticResources/SharedResources/`, which belongs to Microsoft.
+
+## Repository layout
+
+| Path | Content |
+|---|---|
+| `powerbi/` | Power BI project: semantic model (TMDL) and report (PBIR) |
+| `script/` | Download, preparation, profiling and verification scripts, DAX queries and tests |
+| `data/` | Download manifest and CSO reference tables (`ref/`); the register (`raw/`) is not versioned |
+| `requirements.txt` | Python dependencies of the scripts |
+| `LICENSE` | MIT licence for the code (data keep their own terms) |
+| `CLAUDE.md` | Working rules given to the AI agent (Spanish) |
+| `docs/estado_proyecto.md` | Project log with decisions and validations (Spanish) |
+| `docs/brief_informe.md` | Report design brief (Spanish) |
+| `docs/` | Profiling, contrast with official figures and expected values |
+| `docs/img/` | Report screenshots |

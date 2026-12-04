@@ -712,7 +712,26 @@ def run_compare(export: bool) -> int:
 # generated here from the expected values and the manifest. Outside the blocks the only numbers
 # allowed are the definitions and versions in README_CONSTANTS.
 READMES = {"en": ROOT / "README.md", "es": ROOT / "README.es.md"}
-BLOCKS = ("results", "counties", "records", "rules", "sensitivity", "sources", "validation")
+BLOCKS = ("results", "counties", "records", "rules", "sensitivity", "sources", "tables", "validation")
+MODEL_DIR = ROOT / "powerbi" / "ireland-housing.SemanticModel" / "definition"
+TABLE_TEXT = {  # table of the model -> what it holds (English, Spanish)
+    "fact_sale": ("One register record after the two duplicate rules, with its exclusion reason",
+                  "Un registro del PPR tras las dos reglas de duplicados, con su motivo de exclusión"),
+    "fact_rppi": ("Monthly CSO price index values by series", "Valores mensuales del índice de la CSO por serie"),
+    "fact_cso_transactions": ("CSO transactions by year, county, dwelling status and type of sale",
+                              "Transacciones de la CSO por año, condado, estado de la vivienda y tipo de venta"),
+    "dim_date": ("Calendar", "Calendario"),
+    "dim_geography": ("County and area (Dublin or the rest)", "Condado y zona (Dublín o el resto)"),
+    "dim_property": ("New or second-hand", "Nueva o segunda mano"),
+    "dim_rppi_series": ("Series of the price index", "Series del índice de precios"),
+    "dim_source": ("Sources, licences and download dates, read from the manifest",
+                   "Fuentes, licencias y fechas de descarga, leídas del manifiesto"),
+}
+
+
+def count_measures() -> int:
+    return sum(len(re.findall(r"(?m)^\s+measure ", p.read_text(encoding="utf-8")))
+               for p in (MODEL_DIR / "tables").glob("*.tmdl"))
 BLOCK = re.compile(r"<!-- figures:(\w+) -->\n(.*?)<!-- /figures:\1 -->", re.S)
 README_CONSTANTS = {
     "2010": "first year of the register",
@@ -727,11 +746,16 @@ README_CONSTANTS = {
     "25000": "price floor (definition 4)",
     "4.0": "CC BY 4.0",
     "256": "SHA-256",
-    "1.0.0": "release version",
+    "4": "day of the download and test date",
+    "5": "step number",
+    "2.160.1151.0": "Power BI Desktop version used",
+    "350": "disk space measured, MB",
+    "165": "virtual environment, MB",
+    "24.0": "pip version",
+    "12": "Power BI data cache, MB",
     "3.11": "Python version used",
     "3.11.9": "Python version used",
     "11": "Windows version used",
-    "2.160": "Power BI Desktop version used",
 }
 SPANISH_MONTHS = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
                   "octubre", "noviembre", "diciembre")
@@ -892,15 +916,24 @@ def readme_blocks(E: dict, manifest: dict, lang: str) -> dict[str, str]:
 
     body = []
     for f in manifest["files"]:
-        if f["url"] is None:        # the CSV inside the PPR zip
-            continue
         table_name = f["source"].removeprefix("CSO ")
-        label = "PPR-ALL.zip" if f["source"] == "PPR" else f"CSO {table_name}"
-        body.append([label, f"[{'enlace' if es else 'link'}]({f['url'].replace('$', '%24')})",
+        label = f["path"].rsplit("/", 1)[-1] if f["source"] == "PPR" else f"CSO {table_name}"
+        if f["url"] is None:        # the CSV inside the PPR zip
+            origin = "dentro de PPR-ALL.zip" if es else "inside PPR-ALL.zip"
+        else:
+            origin = f"[{'enlace' if es else 'link'}]({f['url'].replace('$', '%24')})"
+        body.append([label, origin,
                      f["licence"].split(" (")[0], f["downloaded_at_utc"][:10], f"`{f['sha256']}`"])
     blocks["sources"] = table(
         ["Fichero", "Origen", "Licencia", "Fecha de descarga", "sha256"] if es else
         ["File", "From", "Licence", "Downloaded", "sha256"], body)
+
+    rows_by_table = E.get("tables", {})
+    measures = count_measures()
+    blocks["tables"] = table(
+        ["Tabla", "Filas", "Contenido"] if es else ["Table", "Rows", "Content"],
+        [[f"`{name}`", n(value), TABLE_TEXT[name][1 if es else 0]] for name, value in rows_by_table.items()]) + (
+        f"\nEl modelo tiene {measures} medidas DAX.\n" if es else f"\nThe model has {measures} DAX measures.\n")
 
     values = compare(E, expected_tables(E))[1]
     blocks["validation"] = (
@@ -928,7 +961,7 @@ def loose_numbers(text: str, lang: str) -> list[str]:
     """Numbers written in the prose, normalised to the English form (no thousands separators)."""
     found = []
     for token in re.findall(r"(?<![A-Za-z_\d.,])\d+(?:[.,]\d+)*(?![A-Za-z_\d])", prose(text)):
-        if re.fullmatch(r"\d+\.\d+\.\d+|3\.11|2\.160|4\.0", token):      # versions: the same in both
+        if re.fullmatch(r"\d+(?:\.\d+){2,3}|3\.11|4\.0|24\.0", token):      # versions: the same in both
             found.append(token)
         else:
             found.append(token.replace("." if lang == "es" else ",", "").replace(",", "."))

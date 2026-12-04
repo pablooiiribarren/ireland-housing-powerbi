@@ -340,7 +340,12 @@ def part5(E: dict) -> None:
         check("README check exists", False)
         return
     manifest = {"files": [{"source": "PPR", "url": "https://x/a$b.zip", "licence": "L (u)",
-                           "downloaded_at_utc": "2026-12-04T00:00:00+00:00", "sha256": "abc"}]}
+                           "downloaded_at_utc": "2026-12-04T00:00:00+00:00", "sha256": "abc",
+                           "path": "data/raw/PPR-ALL.zip"},
+                          {"source": "PPR", "url": None, "licence": "L (u)", "path": "data/raw/PPR-ALL.csv",
+                           "downloaded_at_utc": "2026-12-04T00:00:00+00:00", "sha256": "def"}]}
+    E["tables"] = {"fact_sale": 819668, "fact_rppi": 4560, "fact_cso_transactions": 3744, "dim_date": 8035,
+                   "dim_geography": 26, "dim_property": 2, "dim_rppi_series": 20, "dim_source": 3}
 
     def readme(lang):
         blocks = verify.readme_blocks(E, manifest, lang)
@@ -348,6 +353,13 @@ def part5(E: dict) -> None:
         return f"# T\n\n## A 2015\n\n![p](docs/p.png)\n\n1. step `x 77`\n\n{body}"
 
     en, es = readme("en"), readme("es")
+    check("README: data model rows in each language",
+          "| `dim_date` | 8,035 |" in en and "| `dim_date` | 8.035 |" in es, en[-1500:])
+    check("README: the CSV inside the register zip is listed with its sha256",
+          "| PPR-ALL.csv | inside PPR-ALL.zip |" in en and "| PPR-ALL.csv | dentro de PPR-ALL.zip |" in es
+          and "`def`" in en, en[-1500:])
+    check("README: measures are counted from the model definition",
+          getattr(verify, "count_measures", lambda: None)() == 75)
     check("README: Dublin median in each language", "| €500,000 |" in en and "| 500.000 € |" in es, es[:300])
     check("README: signed percentage in Spanish", "+12,0 %" in es, es[:600])
 

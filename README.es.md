@@ -1,18 +1,45 @@
-# Precio de la vivienda en Irlanda: Dublín frente al resto del país, 2015–2025
+# Precio de la vivienda en Irlanda: Dublín frente al resto, 2015–2025 (Power BI)
 
-*[English version](README.md)*
+[English](README.md) · **Español**
 
-Un informe de Power BI (PBIP: modelo semántico e informe en ficheros de texto) hecho con datos públicos de Irlanda. Responde a una pregunta:
+## Requisitos
 
-**¿Cuánto ha subido el precio de la vivienda en Dublín frente al resto de Irlanda desde 2015, y qué parte de la subida de la mediana se debe a qué se vende y dónde?**
+- **Windows** (probado en Windows 11).
+- **Power BI Desktop** con soporte para proyectos de Power BI (PBIP) (probado con 2.160.1151.0, versión de Microsoft Store).
+- **Python 3.11** (probado con 3.11.9) y **Git**.
+- **Conexión a Internet** para obtener los paquetes y descargar los datos.
+- **Espacio en disco:** unos 350 MB en total: unos 165 MB de datos descargados, 165 MB de entorno virtual de Python y 12 MB de caché de datos de Power BI.
+- **ADOMD.NET**, solo para `script/verify.py compare` (ver [Comprobar las cifras](#comprobar-las-cifras)). El script usa la copia que viene dentro de Power BI Desktop, así que no hay nada más que instalar.
 
-Son cálculos propios a partir del Residential Property Price Register, contrastados con el índice oficial de precios. No son estadísticas oficiales. El informe está en inglés.
+Las instrucciones paso a paso están en [Abrir y reproducir](#abrir-y-reproducir).
 
-## Resultado principal
+## Acerca del proyecto
 
-Entre 2015 y 2025 los precios subieron mucho menos en Dublín que en el resto de Irlanda. Se cumple en la mediana bruta y en un índice de mezcla fija construido aquí, con cada una de tres formas de tratar las probables ventas en bloque, y en el Residential Property Price Index (RPPI) de la CSO.
+Un proyecto independiente de Power BI hecho con datos abiertos sobre las ventas y los precios de la vivienda en Irlanda. No es una publicación oficial ni cuenta con el respaldo de la Property Services Regulatory Authority, de la Central Statistics Office ni de ningún otro organismo público. Las cifras son cálculos propios, no estadísticas oficiales. El informe está en inglés.
 
-En la tabla, las subidas son las de la regla de bloques principal (R5b), con el rango de las tres reglas entre paréntesis. Las dos últimas filas dan solo el rango.
+**Uso de IA:** el trabajo técnico lo hizo Claude Code, el agente de programación de Anthropic, y las decisiones de criterio las tomó Claude por delegación del autor, Pablo, que eligió la licencia y cómo se publican los datos. Todo está registrado en `docs/estado_proyecto.md`.
+
+## La pregunta
+
+> ¿Cuánto ha subido el precio de la vivienda en Dublín frente al resto de Irlanda desde 2015, y qué parte de la subida de la mediana se debe a qué se vende y dónde?
+
+Se ponen lado a lado tres medidas de la subida:
+
+| Medida | Qué es |
+|---|---|
+| Mediana bruta | Mediana del precio de las ventas incluidas en el año, a partir del registro |
+| Índice de mezcla fija (estratificado) | Construido aquí: mantiene fija la mezcla de 2015 de condado y de vivienda nueva o de segunda mano |
+| RPPI | El índice oficial de precios de la vivienda de la CSO |
+
+Las ventas que parecen compras en bloque se pueden tratar de tres formas: sin regla, con la regla usada aquí (R5b: 3 o más ventas con la misma fecha, precio y condado) o con una más estricta (R5: 2 o más). Aquí solo se afirma lo que se cumple con las tres.
+
+## Respuesta corta
+
+- Entre 2015 y 2025 **los precios subieron mucho menos en Dublín que en el resto de Irlanda**. Se cumple en la mediana bruta y en el índice de mezcla fija con cada una de las tres reglas, y en el índice de la CSO.
+- **Fuera de Dublín, parte de la subida de la mediana es mezcla:** el índice de mezcla fija subió menos que la mediana bruta con las tres reglas. En Dublín subió algo más que la mediana, y allí el ajuste solo puede fijar la mezcla entre nueva y segunda mano, porque Dublín es un solo condado.
+- **No se afirma ninguna diferencia entre el índice de mezcla fija y el RPPI:** cuál de los dos queda por encima depende de la regla de bloques.
+
+Las subidas son las de la regla usada (R5b), con el rango de las tres reglas entre paréntesis. Las dos últimas filas dan solo el rango.
 
 <!-- figures:results -->
 |  | Dublín | Resto de Irlanda |
@@ -25,74 +52,121 @@ En la tabla, las subidas son las de la regla de bloques principal (R5b), con el 
 | Estratificado frente a RPPI (puntos) | de 6,0 por debajo a 3,5 por encima | de 3,1 por debajo a 3,3 por encima |
 <!-- /figures:results -->
 
-Fuera de Dublín, el índice estratificado subió menos que la mediana bruta con las tres reglas: parte de la subida de la mediana desaparece al fijar la mezcla de condado y de vivienda nueva o de segunda mano. En Dublín subió algo más que la mediana, y allí el ajuste solo puede fijar la mezcla entre nueva y segunda mano, porque Dublín es un solo condado.
-
-No se afirma ninguna diferencia entre el índice estratificado y el RPPI: cuál de los dos queda por encima depende de la regla de bloques.
+### Condados
 
 <!-- figures:counties -->
 En el índice estratificado de 2025 (2015 = 100), con las tres reglas de bloque, Dublín está entre 164,6 y 174,1, puesto 26 de 26 condados con las tres; la mediana de los condados va de 231,9 a 237,6.
 En Leitrim, Longford, Monaghan, Offaly la vivienda nueva y la de segunda mano van juntas (demasiado pocas ventas de un tipo en algún año); están entre los 6 condados con menos ventas incluidas en 2025 (de 405 a 732). Su puesto no debe leerse como un hallazgo, incluido el primer puesto de Longford con R5b.
 <!-- /figures:counties -->
 
+### Con cada regla de ventas en bloque
+
+<!-- figures:sensitivity -->
+| Zona | Regla | Mediana bruta, 2015–2025 | Estratificado |
+| --- | --- | --- | --- |
+| Dublín | Sin regla de bloques | +72,7 % | +74,1 % |
+| Dublín | R5b (usada) | +63,7 % | +65,6 % |
+| Dublín | R5 | +62,9 % | +64,6 % |
+| Resto de Irlanda | Sin regla de bloques | +146,2 % | +128,6 % |
+| Resto de Irlanda | R5b (usada) | +137,4 % | +123,9 % |
+| Resto de Irlanda | R5 | +135,6 % | +122,2 % |
+
+El índice estratificado usa 48 estratos: 2 en Dublín y 46 en el resto.
+En Dublín, las medianas con las tres reglas de bloque difieren como mucho un 9,8 %, en 2015: 275.000 € sin regla, 295.000 € con R5b y 302.000 € con R5.
+<!-- /figures:sensitivity -->
+
 ## Páginas del informe
 
-![Dublín frente al resto de Irlanda desde 2015](docs/screenshots/1-dublin-vs-rest.png)
+Los números de los visuales siguen el formato regional de quien abre el informe (la configuración de Windows en Power BI Desktop). Las capturas se hicieron con formato de estilo inglés. Las frases que escribe el modelo están siempre en inglés de Irlanda. Todas las páginas terminan con el mismo pie: fuentes, licencias y fecha de descarga, cambios hechos a los datos y ausencia de respaldo.
 
-![¿Cuánto de la subida es mezcla?](docs/screenshots/2-mix.png)
+### 1. Dublín frente al resto de Irlanda
 
-![Clasificación de los condados](docs/screenshots/3-counties.png)
+Mediana de precio en 2025 y subida del índice de mezcla fija desde 2015 para Dublín y para el resto, y el índice anual de mezcla fija frente al de la CSO.
 
-![Datos, reglas y límites](docs/screenshots/4-data-rules-limits.png)
+![Página Dublín frente al resto de Irlanda](docs/img/page1-dublin-vs-rest.png)
 
-Los números de los visuales siguen el formato regional de quien abre el informe (la configuración de Windows en Power BI Desktop). Las capturas se hicieron con formato de estilo inglés. Las frases que genera el modelo están siempre en inglés de Irlanda.
+### 2. Cuánto es mezcla
 
-## Fuentes de datos y licencias
+Para cada zona, la mediana bruta, el índice de mezcla fija y el de la CSO; una tabla con las subidas y, como rango de las tres reglas, las diferencias entre ellas; y qué pueden y qué no pueden mostrar.
 
-El código de este repositorio (scripts, DAX, Power Query y definición del informe) tiene [licencia MIT](LICENSE). La licencia no cubre los datos: los datos del registro, y las cifras y capturas que los reproducen, siguen bajo las condiciones de reutilización de la PSRA, y los datos de la CSO bajo CC BY 4.0, descritas más abajo.
+![Página Cuánto es mezcla](docs/img/page2-mix.png)
 
-### Residential Property Price Register (PPR)
+### 3. Condados
 
-Fuente: Residential Property Price Register, © Property Services Regulatory Authority (PSRA). [Web del registro](https://www.propertypriceregister.ie/website/npsra/pprweb.nsf/page/ppr-home-en).
+Condados ordenados por su índice de mezcla fija en 2025, con una nota sobre los cuatro condados en los que la vivienda nueva y la de segunda mano van juntas.
 
-La PSRA permite reutilizar la información gratis en cualquier formato según sus [condiciones de reutilización](https://www.psr.ie/re-use-of-public-sector-information/). No nombra una licencia abierta. Las condiciones son:
+![Página Condados](docs/img/page3-counties.png)
 
-- citar la fuente y el copyright de la PSRA al facilitar la información a otros;
-- reproducir la información con exactitud;
-- no usarla de forma engañosa;
-- no usarla con el fin principal de anunciar o promocionar un producto o servicio;
-- no usarla para fines ilegales, inmorales, fraudulentos o deshonestos, ni en su apoyo.
+### 4. Datos, reglas y límites
 
-La PSRA no responde de la reutilización y no certifica que la información esté al día ni libre de errores. También advierte de que el registro no es un índice de precios.
+Fuentes con licencia y fecha de descarga, registros por motivo de exclusión, la mediana de Dublín cada año con cada regla de bloques, las subidas con cada regla y los límites.
 
-### Central Statistics Office (CSO)
+![Página Datos, reglas y límites](docs/img/page4-data-rules-limits.png)
 
-Fuente: Central Statistics Office, © Government of Ireland, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([política de copyright de la CSO](https://www.cso.ie/en/aboutus/whoweare/copyrightpolicy/)). Los ficheros `data/ref/rppi_hpm09.csv` y `data/ref/cso_hpa02.csv` son versiones modificadas: las tablas JSON-stat convertidas a CSV ordenado, sin filtrar ni limpiar.
+## Fuentes de datos y atribución
 
-### Ficheros usados
+| Datos | Editor | Licencia o condiciones de reutilización |
+|---|---|---|
+| Residential Property Price Register (PPR): todas las ventas de vivienda declaradas desde 2010, [web del registro](https://www.propertypriceregister.ie/website/npsra/pprweb.nsf/page/ppr-home-en) | © Property Services Regulatory Authority (PSRA) | [Condiciones de reutilización de la PSRA](https://www.psr.ie/re-use-of-public-sector-information/); no se nombra ninguna licencia abierta |
+| Residential Property Price Index (tabla HPM09) y transacciones de viviendas (tabla HPA02) | Central Statistics Office (CSO), © Government of Ireland | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([política de copyright de la CSO](https://www.cso.ie/en/aboutus/whoweare/copyrightpolicy/)) |
+| Tablas HPM02, HPQ01 y HPM05 de la CSO, descargadas al explorar; HPM02 solo se usa para contrastar con cifras oficiales y ninguna cifra de aquí usa las otras dos | Central Statistics Office (CSO), © Government of Ireland | CC BY 4.0 |
 
-HPM09 (RPPI mensual) y HPA02 (transacciones anuales) alimentan el modelo. HPM02 solo se usó para contrastar con cifras oficiales. HPQ01 y HPM05 se descargaron al explorar; ninguna cifra de aquí los usa.
+La PSRA permite reutilizar el registro gratis en cualquier formato con cinco condiciones:
 
-<!-- figures:sources -->
-| Fichero | Origen | Licencia | Fecha de descarga | sha256 |
-| --- | --- | --- | --- | --- |
-| PPR-ALL.zip | [enlace](https://www.propertypriceregister.ie/website/npsra/ppr/npsra-ppr.nsf/Downloads/PPR-ALL.zip/%24FILE/PPR-ALL.zip) | PSRA re-use terms | 2026-12-04 | `b6e16779f3d0e309951a9ee1bbd1cb83da0525c9d901e816e21bd28d099b3b08` |
-| CSO HPM09 | [enlace](https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPM09/JSON-stat/2.0/en) | CC BY 4.0 | 2026-12-04 | `d130557c03cf73fb0af48e69a5a64d8668d4e8c88491b96a43f9e46e75236dda` |
-| CSO HPQ01 | [enlace](https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPQ01/JSON-stat/2.0/en) | CC BY 4.0 | 2026-12-04 | `cc0b8265ea78955d94127c3b60fe4ab6c63024bf15b7aa82af068c17feb9b3e6` |
-| CSO HPM02 | [enlace](https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPM02/JSON-stat/2.0/en) | CC BY 4.0 | 2026-12-04 | `e85f4755b5497e2a6c4dbbcff5741c33e9d09f039e86489e4cfb0e31eb40f064` |
-| CSO HPA02 | [enlace](https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPA02/JSON-stat/2.0/en) | CC BY 4.0 | 2026-12-04 | `2aeb302b2c58aadd3b0e8a4b4ff0f3f8c00db6b2350b80025a0edb282358905f` |
-| CSO HPM05 | [enlace](https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPM05/JSON-stat/2.0/en) | CC BY 4.0 | 2026-12-04 | `03b8896049b057a4d9ed074bc0ce4511fbb9dff6b0a2698ef16b12bf2906da42` |
-<!-- /figures:sources -->
+1. citar la fuente y el copyright de la PSRA al facilitar la información a otros;
+2. reproducir la información con exactitud;
+3. no usarla de forma engañosa;
+4. no usarla con el fin principal de anunciar o promocionar un producto o servicio;
+5. no usarla para fines ilegales, inmorales, fraudulentos o deshonestos, ni en su apoyo.
 
-Los datos del registro no están en el repositorio. Hay dos formas de obtenerlos:
+La PSRA no responde de la reutilización y no certifica que la información esté al día ni libre de errores. También advierte de que el registro no es un índice de precios. Los datos han sido transformados por este proyecto; ninguna de las dos instituciones lo respalda.
 
-- **La copia de la [release v1.0.0](https://github.com/pablooiiribarren/ireland-housing-powerbi/releases/tag/v1.0.0)** (`PPR-ALL-no-addresses.zip`) da exactamente las cifras publicadas aquí.
-- **El fichero vigente de la web de la PSRA** cambia cada semana, así que las cifras serán distintas.
+**Cambios hechos a los datos originales:**
 
-La copia de la release es una versión modificada del registro, hecha por `script/make_release_data.py` a partir del `PPR-ALL.zip` de la tabla: tiene la fecha, el condado, el precio, las marcas Not Full Market Price e IVA, la descripción y el tamaño tal como figuran, y sustituye la dirección y el Eircode por dos hashes SHA-256 (de ambos tal como están escritos, para la regla R3, y de la dirección normalizada, para R3b, R5b y R5). Ni aquí ni en la release se publica ninguna dirección ni Eircode. Esto es minimizar datos personales, no anonimizarlos: el registro es público, así que una fila puede volver a cruzarse con él, y quien tenga una dirección puede calcular su hash.
+- Registros duplicados eliminados: filas idénticas en todas las columnas, y filas con la misma fecha, condado, precio y dirección normalizada.
+- Las ventas marcadas Not Full Market Price, las probables ventas en bloque y los precios inferiores a 25.000 € se conservan como registros pero quedan fuera de las medidas de precio.
+- La descripción de la vivienda, escrita en inglés o en irlandés, se traduce a nueva o de segunda mano.
+- Los precios se usan tal como figuran: no se añade el IVA.
+- La dirección y el Eircode solo los usan las reglas de duplicados y de ventas en bloque; el modelo no los carga.
+- Las medianas, el índice de mezcla fija y las subidas los calcula este proyecto.
+- Las tablas de la CSO se convierten de JSON-stat a CSV ordenado sin filtrar (`data/ref/rppi_hpm09.csv`, `data/ref/cso_hpa02.csv`); los valores mensuales del índice se promedian por año; en el modelo, HPA02 se limita a las transacciones ejecutadas de todos los tipos de comprador por condado.
 
-El registro completo de las descargas está en `data/manifest.json`.
+**El registro no está en este repositorio, ni tampoco ninguna dirección ni Eircode.** Lo que se publica es el manifiesto, `data/manifest.json`, con la dirección web, el tamaño, el sha256 y la fecha de descarga de cada fichero usado (ver [Descargar los datos](#3-descargar-los-datos)).
 
-## Método
+## Modelo de datos
+
+Un esquema en estrella en modo Import. Todas las relaciones son de varios a uno con filtro en una sola dirección.
+
+```mermaid
+erDiagram
+    dim_date ||--o{ fact_sale : sale_date
+    dim_geography ||--o{ fact_sale : county
+    dim_property ||--o{ fact_sale : dwelling_status
+    dim_date ||--o{ fact_rppi : month_start
+    dim_rppi_series ||--o{ fact_rppi : series_code
+    dim_date ||--o{ fact_cso_transactions : year_start
+    dim_geography ||--o{ fact_cso_transactions : county
+    dim_source
+```
+
+<!-- figures:tables -->
+| Tabla | Filas | Contenido |
+| --- | --- | --- |
+| `fact_sale` | 819.668 | Un registro del PPR tras las dos reglas de duplicados, con su motivo de exclusión |
+| `fact_rppi` | 4.560 | Valores mensuales del índice de la CSO por serie |
+| `fact_cso_transactions` | 3.744 | Transacciones de la CSO por año, condado, estado de la vivienda y tipo de venta |
+| `dim_date` | 8.035 | Calendario |
+| `dim_geography` | 26 | Condado y zona (Dublín o el resto) |
+| `dim_property` | 2 | Nueva o segunda mano |
+| `dim_rppi_series` | 20 | Series del índice de precios |
+| `dim_source` | 3 | Fuentes, licencias y fechas de descarga, leídas del manifiesto |
+
+El modelo tiene 75 medidas DAX.
+<!-- /figures:tables -->
+
+Los datos se transforman en Power Query. `dim_source` no tiene relaciones. Los precios solo se exponen mediante medidas.
+
+## Decisiones principales
 
 ### Reglas de limpieza y exclusión
 
@@ -116,165 +190,172 @@ El registro completo de las descargas está en `data/manifest.json`.
 <!-- /figures:rules -->
 
 - R3 y R3b eliminan filas del modelo. R4, R5b y R6c conservan el registro, con su motivo, pero lo dejan fuera de las medidas de precio. Los recuentos de ventas lo incluyen.
-- R5b deja fuera los grupos de ventas con la misma fecha, precio y condado, por el juicio de que muchas son compras en bloque en las que el registro puede mostrar en cada dirección un total o un precio repartido. No está verificado: el registro no marca las ventas en bloque y no se ha revisado a mano ninguna muestra. La mayoría de las filas excluidas son de vivienda de segunda mano con precios que podría tener una sola vivienda, así que también quedan fuera ventas normales que coinciden.
-- R5b es la regla principal por elección. El motivo es el ámbito: el RPPI cubre solo compras de hogares, y en Dublín la mediana con R5b queda más cerca de la mediana de la CSO para compradores que son hogares que la mediana sin regla, en todos los años 2015–2025. Es un motivo parcial: para el total de viviendas de Dublín, la regla más estricta R5 (grupos de 2 o más) queda aún más cerca, y en el total nacional las reglas apenas difieren.
 - El suelo de R6c es el precio mínimo de una venta de mercado según la CSO ([documento técnico del RPPI](https://www.cso.ie/en/media/csoie/methods/residentialpropertypriceindex/RPPI_Technical_Paper.pdf), tabla 2).
 - Los precios altos no se excluyen. Los casi duplicados que difieren en fecha o precio no tienen regla.
 - Solo se comparan los años completos 2015–2025. 2026 está incompleto y queda fuera.
+- La geografía es el condado.
+
+### Ventas en bloque
+
+- R5b deja fuera los grupos de ventas con la misma fecha, precio y condado, por el juicio de que muchas son compras en bloque en las que el registro puede mostrar en cada dirección un total o un precio repartido. No está verificado: el registro no marca las ventas en bloque y no se ha revisado a mano ninguna muestra. La mayoría de las filas que excluye son de segunda mano con precios que podría tener una sola vivienda, así que también quedan fuera algunas coincidencias normales.
+- R5b es la regla usada por elección. El motivo es el ámbito: el RPPI cubre solo compras de hogares, y en Dublín la mediana con R5b queda más cerca de la mediana de la CSO para compradores que son hogares que la mediana sin regla, en todos los años 2015–2025. Es un motivo parcial: para el total de viviendas de Dublín, la regla más estricta R5 queda aún más cerca, y en el total nacional las reglas apenas difieren.
+- Como los datos no resuelven la elección, las diferencias con la mediana bruta y con el RPPI solo se publican como rango de las tres reglas.
 
 ### Índice de mezcla fija (estratificado)
 
 Para cada estrato (condado × nueva o segunda mano) y año se toma la mediana de las ventas incluidas. El índice de un año es la media ponderada de la mediana de cada estrato dividida por su mediana de 2015, con el número de ventas incluidas en 2015 como pesos fijos, por 100. Si un condado tiene menos de 30 ventas incluidas de vivienda nueva o de segunda mano en algún año, sus dos estratos se unen en todos los años.
 
-<!-- figures:sensitivity -->
-| Zona | Regla | Mediana bruta, 2015–2025 | Estratificado |
-| --- | --- | --- | --- |
-| Dublín | Sin regla de bloques | +72,7 % | +74,1 % |
-| Dublín | R5b (usada) | +63,7 % | +65,6 % |
-| Dublín | R5 | +62,9 % | +64,6 % |
-| Resto de Irlanda | Sin regla de bloques | +146,2 % | +128,6 % |
-| Resto de Irlanda | R5b (usada) | +137,4 % | +123,9 % |
-| Resto de Irlanda | R5 | +135,6 % | +122,2 % |
-
-El índice estratificado usa 48 estratos: 2 en Dublín y 46 en el resto.
-En Dublín, las medianas con las tres reglas de bloque difieren como mucho un 9,8 %, en 2015: 275.000 € sin regla, 295.000 € con R5b y 302.000 € con R5.
-<!-- /figures:sensitivity -->
-
 ### Contraste con el índice oficial
 
 Las series del RPPI usadas son "Dublin - all residential properties" y "National excluding Dublin - all residential properties" (tabla HPM09). El valor anual es la media de los doce valores mensuales, con 2015 = 100.
 
-- **Estratificado frente a mediana bruta** es el efecto de la mezcla observable (condado y nueva o segunda mano).
-- **Estratificado frente a RPPI** es lo que queda: cosas que el registro no anota, diferencias de ámbito, diferencias de método y el tratamiento de las ventas en bloque.
+- **Mezcla fija frente a mediana bruta** es el efecto de la mezcla observable (condado y nueva o segunda mano).
+- **Mezcla fija frente a RPPI** es lo que queda: cosas que el registro no anota, diferencias de ámbito y de método y el tratamiento de las ventas en bloque.
 
-Los recuentos y las medianas del registro se contrastaron además con las tablas de transacciones de la CSO. Las tablas están en `docs/contrast.md` (en inglés); qué explicaciones se sostienen se analiza en `docs/estado_proyecto.md` (`§8`). Los bloques A a E de ese fichero solo quitan duplicados exactos y filas Not Full Market Price; el bloque F aplica las reglas anteriores. El bloque F pone las medianas con las tres reglas de bloque junto a las de la CSO para todos los compradores y para hogares; no decide qué regla es la correcta.
+Los recuentos y las medianas del registro se contrastaron además con las tablas de transacciones de la CSO. Las tablas están en `docs/contrast.md` (en inglés); qué explicaciones se sostienen se analiza en `docs/estado_proyecto.md`. Los bloques A a E de ese fichero solo quitan duplicados exactos y filas Not Full Market Price; el bloque F aplica las reglas anteriores y pone las medianas con las tres reglas junto a las de la CSO, para todos los compradores y para hogares. No decide qué regla es la correcta.
 
-## Qué se puede y qué no se puede afirmar
+## Limitaciones
 
-Se puede decir:
+Se puede decir: cómo cambió la mediana de las ventas incluidas en Dublín, en el resto del país y en cada condado; cómo cambió el RPPI oficial en Dublín y en el país sin Dublín; y cuánto difiere el cambio de la mediana al fijar la mezcla de condado y de nueva o segunda mano, como rango de las tres reglas de bloque.
 
-- cómo cambió la mediana de las ventas incluidas en Dublín, en el resto del país y en cada condado;
-- cómo cambió el RPPI oficial en Dublín y en el país sin Dublín;
-- cuánto varía el cambio de la mediana al fijar la mezcla de condado y de nueva o segunda mano, como rango de las tres reglas de bloque.
-
-No se puede decir:
-
-- si el índice estratificado subió más o menos que el RPPI: depende de la regla de bloques;
-- que la diferencia con el RPPI sea un efecto composición: también difieren la superficie, el tipo de vivienda, la calificación energética, el tipo de comprador y el método hedónico de la CSO;
-- por qué subieron los precios (salarios, oferta, tipos de interés);
-- nada sobre el precio por metro cuadrado ni sobre ámbitos menores que el condado.
-
-### Limitaciones
+No se puede decir: si el índice de mezcla fija subió más o menos que el RPPI; que la diferencia con el RPPI sea un efecto composición, porque también difieren la superficie, el tipo de vivienda, la calificación energética, el tipo de comprador y el método de la CSO; por qué subieron los precios; ni nada sobre el precio por metro cuadrado o sobre ámbitos menores que el condado.
 
 - El registro no distingue casas de pisos y no tiene un campo de superficie utilizable.
 - No dice quién compró (hogar, empresa u organismo público). El RPPI cubre solo compras de hogares a precio de mercado.
 - Los precios de la vivienda nueva deberían ir sin IVA, con excepciones en los datos, y se usan tal como figuran. Los niveles de precio de la CSO incluyen IVA, así que en vivienda nueva no son comparables.
+- El peso de la vivienda nueva creció, sobre todo fuera de Dublín, y casi toda figura sin IVA. Añadírselo subiría el cambio de la mediana bruta y, con él, el efecto aparente de la mezcla.
 - Falta el Eircode en la mayor parte del periodo y las direcciones son texto libre.
-- En Dublín el índice solo fija la mezcla entre nueva y segunda mano.
-- En los condados con los estratos unidos no queda fijada la mezcla entre nueva y segunda mano.
+- En Dublín el índice solo fija la mezcla entre nueva y segunda mano; en los condados con los estratos unidos esa mezcla no queda fijada.
 - La regla de ventas en bloque es un juicio no verificado, y el tamaño de las cifras principales depende de ella.
-- El peso de la vivienda nueva creció, sobre todo fuera de Dublín, y casi toda figura sin IVA. Añadirle el IVA subiría el cambio de la mediana bruta y, con él, el efecto mezcla aparente.
-- El índice pondera los estratos por su número de ventas de 2015. Ponderarlos por valor da una subida menor fuera de Dublín y, por tanto, un efecto mezcla mayor; Dublín apenas cambia.
+- El índice pondera los estratos por su número de ventas de 2015. Ponderarlos por valor da una subida menor fuera de Dublín y, por tanto, un efecto de la mezcla mayor; Dublín apenas cambia.
 - Algunos posibles duplicados no se pueden resolver y se conservan. No se ha revisado a mano una muestra.
 - Los últimos meses del registro están incompletos porque las ventas se declaran después de la escritura.
+- El informe se comprobó con consultas y capturas; el uso interactivo no se probó a mano.
+- Antes de publicar, un agente de Claude aparte, sin el contexto del trabajo, revisó el repositorio. No es una revisión hecha por una persona.
 
-## Estructura del repositorio
+## Abrir y reproducir
 
-```text
-data/manifest.json        qué se descargó: URL, fecha, tamaño, sha256
-data/raw/                 registro tal como se descarga (fuera de git)
-data/derived/             copia del registro sin direcciones (fuera de git)
-data/ref/                 tablas de la CSO usadas (JSON-stat y CSV)
-docs/estado_proyecto.md   decisiones, validaciones y pendientes
-docs/                     perfilado, contraste con cifras oficiales, valores esperados, capturas
-powerbi/                  proyecto de Power BI: ireland-housing.pbip, modelo semántico (TMDL), informe (PBIR)
-script/                   descarga, preparación, perfilado y verificación; consultas DAX; pruebas
-LICENSE                   licencia MIT del código
-CLAUDE.md                 reglas de trabajo dadas al agente de IA
-```
+Los pasos 1 a 3 y el cálculo de los valores esperados se reprodujeron desde un clon limpio el 4 de diciembre de 2026. Los pasos 4 y 5 y la comparación con el modelo se hicieron desde un clon limpio el mismo día con una versión anterior del informe, y no se han repetido desde un clon. Lo demás que no se probó está marcado como tal. Todos los comandos son de PowerShell.
 
-## Reproducir desde un clon limpio (Windows)
+### 1. Clonar
 
-Hace falta Git, Python 3.11 y Power BI Desktop con soporte para proyectos de Power BI (PBIP). Probado en Windows 11 con Python 3.11.9 y Power BI Desktop 2.160. Todos los comandos son de PowerShell y se ejecutan desde la carpeta del repositorio.
+Elige una ruta corta, porque el informe tiene nombres de fichero largos.
 
-**1. Clonar.** Elige una ruta corta, porque el informe tiene nombres de fichero largos.
-
-```
+```powershell
 git clone https://github.com/pablooiiribarren/ireland-housing-powerbi.git
 cd ireland-housing-powerbi
 ```
 
-**2. Crear el entorno de Python.**
+Ejecuta todos los comandos siguientes desde esta carpeta (la raíz del repositorio).
 
-```
+### 2. Entorno de Python
+
+```powershell
 py -3.11 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 ```
 
-Si pip falla con un error de certificado porque un antivirus o un proxy inspecciona HTTPS, añade `--use-feature=truststore` al último comando.
+Si `pip` falla con `CERTIFICATE_VERIFY_FAILED` (visto con pip 24.0 cuando un antivirus o un proxy inspecciona HTTPS), ejecuta `.venv\Scripts\python -m pip install --use-feature=truststore -r requirements.txt`.
 
-**3. Obtener los datos.** Para reproducir las cifras publicadas, descarga `PPR-ALL-no-addresses.zip` de la [release v1.0.0](https://github.com/pablooiiribarren/ireland-housing-powerbi/releases/tag/v1.0.0), guárdalo **fuera** de la carpeta del repositorio y regístralo. Las tablas de la CSO necesarias ya están en git.
+### 3. Descargar los datos
 
-```
-.venv\Scripts\python script\download_data.py --release-copy "$HOME\Downloads\PPR-ALL-no-addresses.zip"
-.venv\Scripts\python script\prepare_ref.py
-git status --short
-```
-
-Cambia la ruta si guardaste el zip en otro sitio. `git status` no debe imprimir nada: tus ficheros son los usados aquí. El primer comando rechaza un zip que no sea el anotado en `data/manifest.json`.
-
-Para trabajar con datos actuales, ejecuta `script\download_data.py` sin opciones. Descarga el registro y las tablas de la CSO tal como están hoy, construye con ellos la copia sin direcciones y reescribe el manifiesto. Todo lo que sigue funciona igual, pero las cifras serán distintas de las publicadas aquí.
-
-**4. Calcular los valores esperados desde los datos brutos.**
-
-```
-.venv\Scripts\python script\verify.py expected
-git diff --exit-code docs/expected_metrics.json
+```powershell
+.venv\Scripts\python script\download_data.py   # register -> data/raw/, CSO tables -> data/ref/
+.venv\Scripts\python script\prepare_ref.py     # CSO tables as CSV -> data/ref/
 ```
 
-El segundo comando no imprime nada cuando tu resultado es idéntico al publicado. Las pruebas de los scripts usan datos sintéticos:
+Si la web del registro devuelve una página en lugar del zip (no ha ocurrido en las pruebas), descarga `PPR-ALL.zip` a mano y ejecuta `.venv\Scripts\python script\download_data.py --ppr-file <ruta del zip>` (no probado contra la web).
 
-```
-.venv\Scripts\python script\tests\test_pipeline.py
-.venv\Scripts\python script\tests\test_verify.py
-.venv\Scripts\python script\tests\test_release.py
-```
+**Comprueba que has obtenido los mismos datos.** El script reescribe `data/manifest.json` con tu fecha de descarga, así que compara sus sha256 con los publicados:
 
-**5. Abrir el informe y apuntarlo a tus datos.**
-
-1. Abre `powerbi\ireland-housing.pbip` en Power BI Desktop. Los visuales salen vacíos hasta que se cargan los datos.
-2. En la cinta Inicio elige Transformar datos → Editar parámetros. Pon en `DataFolder` la ruta completa de la carpeta `data` de tu clon, sin barra invertida al final (por ejemplo `C:\work\ireland-housing-powerbi\data`). Pulsa Aceptar y aplica el cambio.
-3. Después pulsa Actualizar en la cinta Inicio, aunque al aplicar el cambio ya se hayan cargado datos, y espera a que termine. Aplicar el cambio puede dejar vacías las tablas de fechas, condados y tipo de vivienda, y los visuales en blanco. Lee toda la copia del registro y tarda un rato.
-4. Guarda con Ctrl+S si quieres conservar los datos. Desktop puede reescribir algunos ficheros del informe; `git checkout -- powerbi/ireland-housing.Report powerbi/ireland-housing.SemanticModel/definition/cultures` después de cerrarlo los recupera y conserva tu `DataFolder`.
-
-**6. Comparar el modelo con los valores esperados**, con Power BI Desktop todavía abierto y sin otra ventana de Desktop:
-
-```
-.venv\Scripts\python script\verify.py compare
+```powershell
+$published = (git show HEAD:data/manifest.json | Out-String | ConvertFrom-Json).files
+foreach ($f in (Get-Content data\manifest.json -Raw -Encoding UTF8 | ConvertFrom-Json).files) {
+  $same = ($published | Where-Object path -eq $f.path).sha256 -eq $f.sha256
+  "{0}: {1}" -f $f.path, $(if ($same) { "same" } else { "DIFFERENT" })
+}
 ```
 
-Termina con una línea que empieza por `[OK]`. Reescribe `docs/model_export.json` con los valores leídos de tu modelo.
+Los ficheros publicados son estos:
 
-Para comprobar las cifras de los dos README contra los valores esperados:
+<!-- figures:sources -->
+| Fichero | Origen | Licencia | Fecha de descarga | sha256 |
+| --- | --- | --- | --- | --- |
+| PPR-ALL.zip | [enlace](https://www.propertypriceregister.ie/website/npsra/ppr/npsra-ppr.nsf/Downloads/PPR-ALL.zip/%24FILE/PPR-ALL.zip) | PSRA re-use terms | 2026-12-04 | `b6e16779f3d0e309951a9ee1bbd1cb83da0525c9d901e816e21bd28d099b3b08` |
+| PPR-ALL.csv | dentro de PPR-ALL.zip | PSRA re-use terms | 2026-12-04 | `965fe29ddd7a4d86c16aa9cbf14f933250ac28146da33b6d3f187cd9531b4ca1` |
+| CSO HPM09 | [enlace](https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPM09/JSON-stat/2.0/en) | CC BY 4.0 | 2026-12-04 | `d130557c03cf73fb0af48e69a5a64d8668d4e8c88491b96a43f9e46e75236dda` |
+| CSO HPQ01 | [enlace](https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPQ01/JSON-stat/2.0/en) | CC BY 4.0 | 2026-12-04 | `cc0b8265ea78955d94127c3b60fe4ab6c63024bf15b7aa82af068c17feb9b3e6` |
+| CSO HPM02 | [enlace](https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPM02/JSON-stat/2.0/en) | CC BY 4.0 | 2026-12-04 | `e85f4755b5497e2a6c4dbbcff5741c33e9d09f039e86489e4cfb0e31eb40f064` |
+| CSO HPA02 | [enlace](https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPA02/JSON-stat/2.0/en) | CC BY 4.0 | 2026-12-04 | `2aeb302b2c58aadd3b0e8a4b4ff0f3f8c00db6b2350b80025a0edb282358905f` |
+| CSO HPM05 | [enlace](https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPM05/JSON-stat/2.0/en) | CC BY 4.0 | 2026-12-04 | `03b8896049b057a4d9ed074bc0ce4511fbb9dff6b0a2698ef16b12bf2906da42` |
+<!-- /figures:sources -->
 
+- **La PSRA actualiza el registro cada semana.** Una descarga posterior no coincidirá en `PPR-ALL.csv`, **y entonces las cifras pueden ser distintas de las publicadas aquí.** Que este proyecto sepa, la PSRA no ofrece versiones anteriores.
+- La CSO también revisa sus tablas. Un sha256 distinto significa que el editor ha revisado o añadido datos.
+- El pie del informe lleva como texto fijo la fecha de descarga de los ficheros publicados. Con datos más nuevos, la tabla de la página 4 muestra tu fecha y el pie no.
+
+### 4. Apuntar el modelo a tus datos
+
+Abre `powerbi\ireland-housing.pbip` en Power BI Desktop. Los visuales salen vacíos, porque los datos importados no se guardan en el repositorio.
+
+El parámetro de Power Query `DataFolder` contiene la ruta absoluta de la carpeta `data` y viene con la del autor. Cámbiala: *Inicio → Transformar datos* (la flecha bajo el botón) *→ Editar parámetros*, y pon la ruta completa de la carpeta `data` de tu clon, sin barra invertida al final (por ejemplo `C:\work\ireland-housing-powerbi\data`). Pulsa *Aceptar* y aplica el cambio.
+
+### 5. Actualizar todo el modelo
+
+Pulsa **Inicio → Actualizar** y espera a que termine; lee el registro entero.
+
+- **No basta con aplicar el parámetro.** Puede dejar vacías las tablas de fechas, condados y tipo de vivienda, y los visuales en blanco.
+- Para comprobar que se cargó todo, abre la vista de tabla y compara los recuentos de filas con [Modelo de datos](#modelo-de-datos) (con los ficheros publicados).
+- No hace falta guardar. Guardar desde Power BI Desktop reescribe algunos ficheros del proyecto, y Git los mostrará como cambiados.
+
+## Comprobar las cifras
+
+Las cifras de resultado se calculan dos veces: con las medidas DAX del modelo y con `script/verify.py`, que solo usa la biblioteca estándar de Python, no comparte código con el modelo ni con los demás scripts y lee el índice de precios del fichero JSON original.
+
+```powershell
+.venv\Scripts\python script\verify.py expected   # from the raw files -> docs/expected_metrics.json
+git diff --stat docs/expected_metrics.json       # no output: identical to the published values
+.venv\Scripts\python script\verify.py compare    # the model against those values
+.venv\Scripts\python script\verify.py report     # footer and fixed texts of the report
+.venv\Scripts\python script\verify.py readme     # figures of both READMEs
 ```
-.venv\Scripts\python script\verify.py readme
-```
 
-## Cómo se validó
-
-- Cada cifra de resultado del informe se calcula dos veces: con las medidas DAX del modelo y con `script/verify.py`, solo con la biblioteca estándar de Python (no comparte código con el modelo ni con los otros scripts, y lee el RPPI del JSON original). En el ordenador del autor calcula desde el registro tal como se descarga, direcciones incluidas, mientras el modelo lee la copia sin ellas; el script da valores esperados idénticos byte a byte desde cualquiera de los dos ficheros. Las cifras de resultado de esta página se generan a partir de esos valores y `verify.py readme` las comprueba; las fechas de descarga y los sha256 salen del manifiesto.
-- La comparación se prueba cambiando valores a propósito y comprobando que cada cambio se detecta.
+- `compare` necesita el proyecto abierto en Power BI Desktop y **totalmente actualizado** (paso 5), y debe ser la única ventana de Power BI Desktop. Lee el modelo con la biblioteca ADOMD.NET que viene con Power BI Desktop (`script/export_measures.ps1`), probado solo con la versión de Microsoft Store. Reescribe `docs/model_export.json`.
+- `report` comprueba que todas las páginas tienen el mismo pie, con las fechas de descarga del manifiesto, y que ninguna cifra de resultado está escrita a mano en el informe.
+- `readme` comprueba las cifras de los dos README contra los valores esperados y el manifiesto, y que ambos tienen la misma estructura.
+- No comprueba el dibujo (colores, disposición, etiquetas cortadas): eso se hizo mirando capturas.
 
 <!-- figures:validation -->
-`verify.py compare` compara 2.227 valores del modelo con los calculados desde los datos brutos (0 diferencias en la última exportación, `docs/model_export.json`) y comprueba que detecta 17 errores introducidos a propósito.
+`verify.py compare` compara 2.235 valores del modelo con los calculados desde los datos brutos (0 diferencias en la última exportación, `docs/model_export.json`) y comprueba que detecta 17 errores introducidos a propósito.
 <!-- /figures:validation -->
 
-- Los recuentos por regla de limpieza salen además iguales en un segundo script, `script/profile_raw.py`, que necesita el fichero de la PSRA.
+- Los recuentos por regla de limpieza salen además iguales en un segundo script, `script/profile_raw.py`.
 - Las filas que eliminan R3 y R3b por separado solo se contrastan entre los dos scripts, porque el modelo recibe los datos después de ambas reglas.
+- Las pruebas de los scripts usan datos sintéticos: `.venv\Scripts\python script\tests\test_pipeline.py` y `.venv\Scripts\python script\tests\test_verify.py`.
 
 Dos límites de esta comprobación: las dos implementaciones las escribió el mismo agente de IA a partir de las mismas definiciones, así que un error en una definición aparecería en ambas; y que coincidan no dice si un método es el correcto.
 
-## Uso de IA
+## Licencia
 
-El trabajo técnico (scripts, modelo semántico, informe, pruebas y documentación) lo hizo Claude Code, el agente de programación de Anthropic. Las decisiones de criterio (reglas, umbrales, medidas, diseño y redacción) las tomó Claude por delegación del autor, Pablo, que encargó las tareas, eligió la licencia del código, ejecutó en Power BI Desktop los pasos que requerían una persona y revisó el trabajo, en parte con un chat de Claude aparte. Las decisiones, sus motivos, las alternativas descartadas, los errores y las validaciones están registrados en `docs/estado_proyecto.md`. Antes de publicar, un agente de Claude aparte, sin el contexto del trabajo, revisó el repositorio; no es una revisión hecha por una persona.
+El código, las definiciones del modelo semántico y del informe de Power BI y la documentación escrita para este proyecto se publican con [licencia MIT](LICENSE).
+
+La licencia MIT **no** cubre el material de terceros, que conserva sus propias condiciones (ver [Fuentes de datos y atribución](#fuentes-de-datos-y-atribución)):
+
+- los datos, y todo lo derivado de ellos: las tablas de `data/ref/`, las cifras de la documentación, del informe y de `docs/expected_metrics.json` y `docs/model_export.json`, y las capturas de `docs/img/`. Los datos del registro siguen bajo las condiciones de reutilización de la PSRA; los de la CSO son CC BY 4.0;
+- los textos de la PSRA y de la CSO citados en la documentación;
+- el fichero del tema base que incluye Power BI Desktop en `powerbi/ireland-housing.Report/StaticResources/SharedResources/`, que es de Microsoft.
+
+## Estructura del repositorio
+
+| Ruta | Contenido |
+|---|---|
+| `powerbi/` | Proyecto de Power BI: modelo semántico (TMDL) e informe (PBIR) |
+| `script/` | Scripts de descarga, preparación, perfilado y verificación, consultas DAX y pruebas |
+| `data/` | Manifiesto de descarga y tablas de referencia de la CSO (`ref/`); el registro (`raw/`) no se versiona |
+| `requirements.txt` | Dependencias de Python de los scripts |
+| `LICENSE` | Licencia MIT del código (los datos mantienen sus condiciones) |
+| `CLAUDE.md` | Reglas de trabajo dadas al agente de IA |
+| `docs/estado_proyecto.md` | Registro del proyecto con decisiones y validaciones |
+| `docs/brief_informe.md` | Brief de diseño del informe |
+| `docs/` | Perfilado, contraste con cifras oficiales y valores esperados |
+| `docs/img/` | Capturas del informe |
