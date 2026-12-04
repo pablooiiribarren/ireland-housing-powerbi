@@ -360,11 +360,13 @@ Decisiones 8–15, tomadas por Claude por delegación de Pablo (2026-12-04), al 
 | 2026-12-04 | Capturas de las 4 páginas con Windows en `es-ES` | `1,234` y € delante | **Falló:** cards, tablas y gráficos en formato español; solo los textos con `FORMAT` en `en-IE` salían bien |
 | 2026-12-04 | Capturas con formato regional Español (Estados Unidos) | `1,234.5`, €, fechas en inglés | Como se esperaba; ningún `$` ni mes en español |
 | 2026-12-04 | Revisión de capturas: correcciones | Sin cortes ni solapes | Corregidos: tablas cortadas (3), ranking sin 2 condados, nota de condados agrupados truncada, líneas suavizadas (ahora rectas), botón «Filtro (n)» sobre las tablas (tema propio) |
+| 2026-12-04 | Captura final de la página 4 | Los 11 años de la tabla de sensibilidad y las 3 fuentes, sin cortes | Como se esperaba. Queda una barra de desplazamiento sobrante en la tabla de fuentes (todas las filas visibles) |
 
 ## 11. Siguiente paso
 1. README en inglés y `README.es.md`: atribución a PSRA y CSO, capturas de `docs/screenshots/`, cómo cambiar `DataFolder`, y que el formato de las cifras sigue la configuración regional de quien mira.
 2. Pendiente además: revisión manual de una muestra de casi duplicados (§6), revisión por un agente independiente, reproducción desde un clon limpio y la Release con el zip.
-3. Menor: el motivo de exclusión se llama «Below EUR 25,000» (texto de la consulta, no se ha tocado) y no «Below €25,000».
+3. Menor: la tabla de fuentes de la página 4 muestra una barra de desplazamiento sobrante (subir unas unidades su altura en la próxima edición del informe).
+4. Menor: el motivo de exclusión se llama «Below EUR 25,000» (texto de la consulta, no se ha tocado) y no «Below €25,000».
 
 ## 12. Informe: diseño y motivos
 
