@@ -397,12 +397,14 @@ def run_compare(export: bool) -> int:
         print(f"[FAIL] expected_metrics.json was computed from other versions of {stale}")
         return 1
     if export:
-        EXPORT.unlink(missing_ok=True)
+        fresh = EXPORT.with_name(EXPORT.name + ".new")  # keep the last good export if this one fails
+        fresh.unlink(missing_ok=True)
         done = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-                               str(EXPORT_SCRIPT), "-Out", str(EXPORT)], timeout=600)
-        if done.returncode != 0 or not EXPORT.exists():
+                               str(EXPORT_SCRIPT), "-Out", str(fresh)], timeout=600)
+        if done.returncode != 0 or not fresh.exists():
             print("[FAIL] could not export from the model")
             return 1
+        fresh.replace(EXPORT)
     result = json.loads(EXPORT.read_text(encoding="utf-8-sig"))
     diffs, n = compare(E, result)
     for d in diffs[:40]:

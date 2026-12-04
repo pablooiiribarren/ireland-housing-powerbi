@@ -1,0 +1,369 @@
+/// One row per record of the Residential Property Price Register after removing exact duplicates (R3) and near-duplicates (R3b). Rows excluded from price measures stay here, with their reason.
+table fact_sale
+	lineageTag: d78b7018-dcd6-40ed-b926-b4600855bee3
+
+	/// Register records (after removing duplicates), including those excluded from price measures.
+	measure Sales = COUNTROWS ( fact_sale )
+		formatString: #,0
+		displayFolder: Counts
+		lineageTag: 4da40243-2f64-4298-bcc9-7a2f948f0277
+
+	/// Sales that enter the price measures: not NFMP, not an R5b bulk sale, price at least EUR 25,000.
+	measure 'Included Sales' = CALCULATE ( [Sales], KEEPFILTERS ( fact_sale[include_in_price] = TRUE () ) )
+		formatString: #,0
+		displayFolder: Counts
+		lineageTag: 8260ef8e-4539-4a19-bef7-18707b489392
+
+	/// Sales left out of the price measures.
+	measure 'Excluded Sales' = [Sales] - [Included Sales]
+		formatString: #,0
+		displayFolder: Counts
+		lineageTag: 6d69af84-c75d-4189-bcbb-ea830fa47069
+
+	/// Median recorded price of the included sales. New dwellings are normally recorded without VAT. Always show it with Included Sales.
+	measure 'Median Price' = CALCULATE ( MEDIAN ( fact_sale[price_eur] ), KEEPFILTERS ( fact_sale[include_in_price] = TRUE () ) )
+		formatString: \€#,0
+		displayFolder: Price
+		lineageTag: 0fb1790f-786c-4fce-baf9-d0c027edc14e
+
+	/// Median Price in the base year, for the current geography and dwelling status.
+	measure 'Median Price 2015' = CALCULATE ( [Median Price], REMOVEFILTERS ( dim_date ), dim_date[year] = 2015 )
+		formatString: \€#,0
+		displayFolder: Price
+		lineageTag: b7468ae4-8036-4d9b-955b-e7c289e5feab
+
+	/// TRUE when the filter context is exactly one whole year between 2015 and 2025.
+	measure 'Is Comparison Year' =
+			VAR y = SELECTEDVALUE ( dim_date[year] )
+			RETURN
+			    NOT ISBLANK ( y ) && y >= 2015 && y <= 2025 && COUNTROWS ( dim_date ) >= 365
+		isHidden
+		displayFolder: Helpers
+		lineageTag: 4b78003d-1c8c-47e8-ad5f-0447d236da4c
+
+	/// Median Price of a year divided by the 2015 median, x 100. Annual, 2015-2025 only. Moves with prices and with what is sold.
+	measure 'Median Index (2015=100)' = IF ( [Is Comparison Year], DIVIDE ( [Median Price], [Median Price 2015] ) * 100 )
+		formatString: 0.0
+		displayFolder: Index
+		lineageTag: d4dbd6a7-fd24-4a9d-b6d3-4997290ec0db
+
+	/// Laspeyres index of median-price ratios by stratum (county x new/second-hand; the two are merged where either has under 30 sales in some year), weighted by each stratum's included sales in 2015. Holds county and new/second-hand mix fixed, nothing else. Annual, 2015-2025; ignores dwelling-status filters.
+	measure 'Stratified Index (2015=100)' =
+			VAR IsYear = [Is Comparison Year]
+			VAR BaseStrata =
+			    CALCULATETABLE (
+			        ADDCOLUMNS (
+			            VALUES ( fact_sale[stratum] ),
+			            "@weight", CALCULATE ( COUNTROWS ( fact_sale ) ),
+			            "@base", CALCULATE ( MEDIAN ( fact_sale[price_eur] ) )
+			        ),
+			        REMOVEFILTERS ( dim_date ),
+			        REMOVEFILTERS ( dim_property ),
+			        dim_date[year] = 2015,
+			        fact_sale[include_in_price] = TRUE ()
+			    )
+			VAR Strata =
+			    ADDCOLUMNS (
+			        BaseStrata,
+			        "@current",
+			            CALCULATE (
+			                MEDIAN ( fact_sale[price_eur] ),
+			                REMOVEFILTERS ( dim_property ),
+			                fact_sale[include_in_price] = TRUE ()
+			            )
+			    )
+			VAR Missing = COUNTROWS ( FILTER ( Strata, ISBLANK ( [@current] ) ) )
+			RETURN
+			    IF (
+			        IsYear && ISBLANK ( Missing ),
+			        DIVIDE (
+			            SUMX ( Strata, [@weight] * DIVIDE ( [@current], [@base] ) ),
+			            SUMX ( Strata, [@weight] )
+			        ) * 100
+			    )
+		formatString: 0.0
+		displayFolder: Index
+		lineageTag: 5658e647-d6c4-400e-a79c-7cb989328510
+
+	/// Median Index minus Stratified Index: the part of the median's change due to the observable mix (county and new/second-hand).
+	measure 'Mix Gap (pts)' =
+			VAR Raw = [Median Index (2015=100)]
+			VAR Strat = [Stratified Index (2015=100)]
+			RETURN
+			    IF ( NOT ISBLANK ( Raw ) && NOT ISBLANK ( Strat ), Raw - Strat )
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Gaps
+		lineageTag: 48a26898-06ff-4e4a-8e9a-d78cbea00139
+
+	/// Stratified Index minus RPPI. What remains: unobserved attributes (location within county, size, type, energy rating), scope and method differences. It cannot be assigned to a single cause.
+	measure 'Residual Gap (pts)' =
+			VAR Strat = [Stratified Index (2015=100)]
+			VAR Official = [RPPI (Selected Area)]
+			RETURN
+			    IF ( NOT ISBLANK ( Strat ) && NOT ISBLANK ( Official ), Strat - Official )
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Gaps
+		lineageTag: ec57f9fc-aeab-4f7d-90d5-a0514332c761
+
+	measure 'Median Price Dublin' = CALCULATE ( [Median Price], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Dublin" )
+		formatString: \€#,0
+		displayFolder: Dublin vs Rest
+		lineageTag: c0107db9-8731-4f8b-a815-b6cd8f879d36
+
+	measure 'Median Price Rest of Ireland' = CALCULATE ( [Median Price], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Rest of Ireland" )
+		formatString: \€#,0
+		displayFolder: Dublin vs Rest
+		lineageTag: d930c153-483b-4429-8303-90f7d5758c69
+
+	measure 'Median Index Dublin' = CALCULATE ( [Median Index (2015=100)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Dublin" )
+		formatString: 0.0
+		displayFolder: Dublin vs Rest
+		lineageTag: 53405a5b-accf-40b6-af6a-74eb88046617
+
+	measure 'Median Index Rest of Ireland' = CALCULATE ( [Median Index (2015=100)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Rest of Ireland" )
+		formatString: 0.0
+		displayFolder: Dublin vs Rest
+		lineageTag: 590cd6f0-d0e7-42ad-9f6e-c07bffdfd97c
+
+	measure 'Stratified Index Dublin' = CALCULATE ( [Stratified Index (2015=100)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Dublin" )
+		formatString: 0.0
+		displayFolder: Dublin vs Rest
+		lineageTag: f6045d57-2847-49f7-a318-fd021ff6e4f8
+
+	measure 'Stratified Index Rest of Ireland' = CALCULATE ( [Stratified Index (2015=100)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Rest of Ireland" )
+		formatString: 0.0
+		displayFolder: Dublin vs Rest
+		lineageTag: 983e6cf8-788e-48a5-b667-666d0a24498a
+
+	measure 'Median Index Gap Dublin minus Rest (pts)' =
+			VAR D = [Median Index Dublin]
+			VAR R = [Median Index Rest of Ireland]
+			RETURN
+			    IF ( NOT ISBLANK ( D ) && NOT ISBLANK ( R ), D - R )
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Gaps
+		lineageTag: 2c5e175d-579c-4f30-8303-923eadc8e123
+
+	measure 'Stratified Index Gap Dublin minus Rest (pts)' =
+			VAR D = [Stratified Index Dublin]
+			VAR R = [Stratified Index Rest of Ireland]
+			RETURN
+			    IF ( NOT ISBLANK ( D ) && NOT ISBLANK ( R ), D - R )
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Gaps
+		lineageTag: f6f12ffb-ff9c-4445-9a6e-4de561e0bf79
+
+	/// Sales in the price measures if no bulk rule were applied (NFMP and below EUR 25,000 still excluded).
+	measure 'Sales (No Bulk Rule)' =
+			CALCULATE (
+			    [Sales],
+			    REMOVEFILTERS ( fact_sale[include_in_price], fact_sale[exclusion_reason] ),
+			    fact_sale[is_nfmp] = FALSE (),
+			    fact_sale[is_below_25k] = FALSE ()
+			)
+		formatString: #,0
+		displayFolder: Bulk sensitivity
+		lineageTag: a7bab9e5-c548-443a-8548-ed3b3acde4f6
+
+	measure 'Median Price (No Bulk Rule)' =
+			CALCULATE (
+			    MEDIAN ( fact_sale[price_eur] ),
+			    REMOVEFILTERS ( fact_sale[include_in_price], fact_sale[exclusion_reason] ),
+			    fact_sale[is_nfmp] = FALSE (),
+			    fact_sale[is_below_25k] = FALSE ()
+			)
+		formatString: \€#,0
+		displayFolder: Bulk sensitivity
+		lineageTag: 87a5fc13-9150-4b84-8a0c-88f46482ec74
+
+	/// Sales in the price measures if bulk groups of 2 or more rows were excluded (R5).
+	measure 'Sales (R5 Rule)' =
+			CALCULATE (
+			    [Sales],
+			    REMOVEFILTERS ( fact_sale[include_in_price], fact_sale[exclusion_reason] ),
+			    fact_sale[is_nfmp] = FALSE (),
+			    fact_sale[is_below_25k] = FALSE (),
+			    fact_sale[is_bulk_r5] = FALSE ()
+			)
+		formatString: #,0
+		displayFolder: Bulk sensitivity
+		lineageTag: a92c3434-8974-4c51-8c93-014b67b22b86
+
+	measure 'Median Price (R5 Rule)' =
+			CALCULATE (
+			    MEDIAN ( fact_sale[price_eur] ),
+			    REMOVEFILTERS ( fact_sale[include_in_price], fact_sale[exclusion_reason] ),
+			    fact_sale[is_nfmp] = FALSE (),
+			    fact_sale[is_below_25k] = FALSE (),
+			    fact_sale[is_bulk_r5] = FALSE ()
+			)
+		formatString: \€#,0
+		displayFolder: Bulk sensitivity
+		lineageTag: f1c2c800-6fd5-41d9-b2f0-b51028eaf73d
+
+	/// Highest of the three medians (no rule, R5b, R5) over the lowest, minus 1.
+	measure 'Bulk Rule Max Difference %' =
+			VAR Medians = { [Median Price (No Bulk Rule)], [Median Price], [Median Price (R5 Rule)] }
+			RETURN
+			    DIVIDE ( MAXX ( Medians, [Value] ), MINX ( Medians, [Value] ) ) - 1
+		formatString: 0.0%
+		displayFolder: Bulk sensitivity
+		lineageTag: 0707a63a-3810-483d-bfb7-2b9e5da21c51
+
+	/// 1-based data row number in PPR-ALL.csv of the record kept.
+	column row_id
+		dataType: int64
+		isHidden
+		lineageTag: 649a061c-0b0c-4093-9030-cec2d079f30c
+		summarizeBy: none
+		sourceColumn: row_id
+
+	/// Date of Sale (deed date as filed).
+	column sale_date
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 769dd192-3017-4d1b-b5cf-96295a785c53
+		summarizeBy: none
+		sourceColumn: sale_date
+
+	column county
+		dataType: string
+		isHidden
+		lineageTag: d2daff54-5a43-423c-8ee2-7e8614afcf50
+		summarizeBy: none
+		sourceColumn: county
+
+	column dwelling_status
+		dataType: string
+		isHidden
+		lineageTag: 6cedd062-46c2-4560-adc2-105d1d2483fd
+		summarizeBy: none
+		sourceColumn: dwelling_status
+
+	/// Price as recorded in the register (new dwellings are normally recorded without VAT).
+	column price_eur
+		dataType: decimal
+		formatString: \€#,0
+		lineageTag: 33033c38-585e-491f-a24a-91d84fbf3671
+		summarizeBy: none
+		sourceColumn: price_eur
+
+	/// Register flag Not Full Market Price.
+	column is_nfmp
+		dataType: boolean
+		lineageTag: 53a7ed2b-6b9b-487f-a538-c7c2303c2e7b
+		summarizeBy: none
+		sourceColumn: is_nfmp
+
+	/// Register flag VAT Exclusive.
+	column is_vat_exclusive
+		dataType: boolean
+		lineageTag: 0b2881b1-62f9-47f4-8525-4abed3cab60a
+		summarizeBy: none
+		sourceColumn: is_vat_exclusive
+
+	/// Same date, price and county in a group of 3 or more rows with at least 2 different addresses (main bulk-sale rule).
+	column is_bulk_r5b
+		dataType: boolean
+		lineageTag: f360b72e-e13f-4e0b-8a6c-f49735dcec40
+		summarizeBy: none
+		sourceColumn: is_bulk_r5b
+
+	/// As is_bulk_r5b but with groups of 2 or more rows (sensitivity only).
+	column is_bulk_r5
+		dataType: boolean
+		lineageTag: f989e381-0716-4f7e-8e34-7303d286cfec
+		summarizeBy: none
+		sourceColumn: is_bulk_r5
+
+	/// Price below EUR 25,000, the CSO's floor for a market sale.
+	column is_below_25k
+		dataType: boolean
+		lineageTag: f4404831-5e25-49a8-ab99-7c548ec899fb
+		summarizeBy: none
+		sourceColumn: is_below_25k
+
+	/// TRUE when the sale enters the price measures (not NFMP, not R5b bulk, not below EUR 25,000).
+	column include_in_price
+		dataType: boolean
+		lineageTag: 3d270623-49e0-49b8-8637-13463fbaf49f
+		summarizeBy: none
+		sourceColumn: include_in_price
+
+	/// First rule that excludes the sale from price measures, or Included.
+	column exclusion_reason
+		dataType: string
+		lineageTag: c6d45d84-7dfd-4119-ad56-2df9b4166a30
+		summarizeBy: none
+		sourceColumn: exclusion_reason
+
+	/// County and dwelling status used by the stratified index; 'All' where the county's two statuses are merged.
+	column stratum
+		dataType: string
+		isHidden
+		lineageTag: df4f2e17-efe4-4573-9952-825f40563d08
+		summarizeBy: none
+		sourceColumn: stratum
+
+	partition fact_sale = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\raw\PPR-ALL.csv"), [Delimiter = ",", Columns = 9, Encoding = 1252, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Prefixes = {"Date of Sale", "Address", "County", "Eircode", "Price", "Not Full Market Price", "VAT Exclusive", "Description of Property", "Property Size Description"},
+				    Names = {"date_raw", "address", "county", "eircode", "price_raw", "nfmp_raw", "vat_raw", "description", "size_desc"},
+				    Headers = Table.ColumnNames(Promoted),
+				    Checked = if List.Count(Headers) = 9 and List.AllTrue(List.Transform({0..8}, each Text.StartsWith(Headers{_}, Prefixes{_}))) then Promoted else error "Unexpected PPR header",
+				    Renamed = Table.RenameColumns(Checked, List.Zip({Headers, Names})),
+				    Indexed = Table.AddIndexColumn(Renamed, "row_id", 1, 1, Int64.Type),
+				
+				    // R3: rows identical in all nine columns -> keep one
+				    R3 = Table.Group(Indexed, Names, {{"row_id", each List.Min([row_id]), Int64.Type}}),
+				
+				    // Typing. Dates and prices are parsed with en-IE, whatever the machine locale.
+				    Allowed = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ#(00C1)#(00C9)#(00CD)#(00D3)#(00DA)",
+				    Separators = Text.Combine(List.Select(Text.ToList(Text.FromBinary(Binary.FromList({0..255}), 1252)) & {"#(039C)"}, each not Text.Contains(Allowed, _))),
+				    YesNo = (v as text) => if v = "Yes" then true else if v = "No" then false else error ("Unexpected Yes/No value: " & v),
+				    // Description of Property -> status, value by value (English and Irish labels; one has a damaged encoding)
+				    Status = (d as text) =>
+				        if d = "New Dwelling house /Apartment" then "New"
+				        else if d = "Second-Hand Dwelling house /Apartment" then "Second-hand"
+				        else if d = "Teach/#(00C1)ras#(00E1)n C#(00F3)naithe Nua" then "New"
+				        else if d = "Teach/?ras?n C?naithe Nua" then "New"
+				        else if d = "Teach/#(00C1)ras#(00E1)n C#(00F3)naithe Ath#(00E1)imhe" then "Second-hand"
+				        else error ("Unmapped Description of Property: " & d),
+				    SaleDate = Table.AddColumn(R3, "sale_date", each Date.FromText(Text.Trim([date_raw]), [Format = "dd/MM/yyyy", Culture = "en-IE"]), type date),
+				    Price = Table.AddColumn(SaleDate, "price_eur", each Number.FromText(Text.Trim(Text.Replace(Text.Replace([price_raw], "#(20AC)", ""), ",", "")), "en-IE"), Currency.Type),
+				    DwellingStatus = Table.AddColumn(Price, "dwelling_status", each Status([description]), type text),
+				    Nfmp = Table.AddColumn(DwellingStatus, "is_nfmp", each YesNo([nfmp_raw]), type logical),
+				    VatExcl = Table.AddColumn(Nfmp, "is_vat_exclusive", each YesNo([vat_raw]), type logical),
+				    AddressKey = Table.AddColumn(VatExcl, "addr_key", each Text.Combine(List.Select(Text.SplitAny(Text.Upper([address], "en-IE"), Separators), each _ <> ""), " "), type text),
+				    KeepOrder = Table.AddColumn(AddressKey, "keep_order", each (if [is_nfmp] then 0 else 10000000) + [row_id], Int64.Type),
+				    Slim = Table.SelectColumns(KeepOrder, {"row_id", "sale_date", "county", "price_eur", "dwelling_status", "is_nfmp", "is_vat_exclusive", "addr_key", "keep_order"}),
+				
+				    // R3b: same date, county, price and normalised address -> keep one (an NFMP copy if there is one, else the first)
+				    Near = Table.Group(Slim, {"sale_date", "county", "price_eur", "addr_key"}, {{"keep", each Table.Min(_, "keep_order"), type record}}),
+				    R3b = Table.ExpandRecordColumn(Near, "keep", {"row_id", "dwelling_status", "is_nfmp", "is_vat_exclusive"}),
+				
+				    // Bulk groups (same date, price and county, at least 2 different addresses), formed after R3 and R3b
+				    Bulk = Table.Group(R3b, {"sale_date", "county", "price_eur"}, {{"n", each Table.RowCount(_), Int64.Type}, {"addresses", each List.Count(List.Distinct([addr_key])), Int64.Type}, {"rows", each _, type table}}),
+				    Expanded = Table.ExpandTableColumn(Bulk, "rows", {"row_id", "dwelling_status", "is_nfmp", "is_vat_exclusive"}),
+				    R5b = Table.AddColumn(Expanded, "is_bulk_r5b", each [addresses] >= 2 and [n] >= 3, type logical),
+				    R5 = Table.AddColumn(R5b, "is_bulk_r5", each [addresses] >= 2 and [n] >= 2, type logical),
+				    Below = Table.AddColumn(R5, "is_below_25k", each [price_eur] < 25000, type logical),
+				    Include = Table.AddColumn(Below, "include_in_price", each not [is_nfmp] and not [is_bulk_r5b] and not [is_below_25k], type logical),
+				    Reason = Table.AddColumn(Include, "exclusion_reason", each if [is_nfmp] then "Not full market price" else if [is_bulk_r5b] then "Bulk sale (R5b)" else if [is_below_25k] then "Below EUR 25,000" else "Included", type text),
+				    Year = Table.AddColumn(Reason, "sale_year", each Date.Year([sale_date]), Int64.Type),
+				    Buffered = Table.Buffer(Table.SelectColumns(Year, {"row_id", "sale_date", "sale_year", "county", "dwelling_status", "price_eur", "is_nfmp", "is_vat_exclusive", "is_bulk_r5b", "is_bulk_r5", "is_below_25k", "include_in_price", "exclusion_reason"})),
+				
+				    // Strata: a county keeps New and Second-hand apart only if both have at least 30 included sales in every year 2015-2025
+				    Cells = Table.Group(Table.SelectRows(Buffered, each [include_in_price] and [sale_year] >= 2015 and [sale_year] <= 2025), {"county", "sale_year", "dwelling_status"}, {{"n", each Table.RowCount(_), Int64.Type}}),
+				    Big = Table.Group(Table.SelectRows(Cells, each [n] >= 30), {"county"}, {{"cells", each Table.RowCount(_), Int64.Type}}),
+				    SplitCounties = List.Buffer(Table.SelectRows(Big, each [cells] = 22)[county]),
+				    Stratum = Table.AddColumn(Buffered, "stratum", each [county] & " | " & (if List.Contains(SplitCounties, [county]) then [dwelling_status] else "All"), type text),
+				    Final = Table.TransformColumnTypes(Table.RemoveColumns(Stratum, {"sale_year"}), {{"row_id", Int64.Type}, {"sale_date", type date}, {"county", type text}, {"dwelling_status", type text}, {"price_eur", Currency.Type}, {"is_nfmp", type logical}, {"is_vat_exclusive", type logical}, {"is_bulk_r5b", type logical}, {"is_bulk_r5", type logical}, {"is_below_25k", type logical}, {"include_in_price", type logical}, {"exclusion_reason", type text}, {"stratum", type text}})
+				in
+				    Final
+

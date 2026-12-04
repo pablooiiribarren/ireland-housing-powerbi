@@ -1,0 +1,28 @@
+relationship fact_sale_sale_date_dim_date_date
+	fromColumn: fact_sale.sale_date
+	toColumn: dim_date.date
+
+relationship fact_sale_county_dim_geography_county
+	fromColumn: fact_sale.county
+	toColumn: dim_geography.county
+
+relationship fact_sale_dwelling_status_dim_property_dwelling_status
+	fromColumn: fact_sale.dwelling_status
+	toColumn: dim_property.dwelling_status
+
+relationship fact_rppi_month_start_dim_date_date
+	fromColumn: fact_rppi.month_start
+	toColumn: dim_date.date
+
+relationship fact_rppi_series_code_dim_rppi_series_series_code
+	fromColumn: fact_rppi.series_code
+	toColumn: dim_rppi_series.series_code
+
+relationship fact_cso_transactions_year_start_dim_date_date
+	fromColumn: fact_cso_transactions.year_start
+	toColumn: dim_date.date
+
+relationship fact_cso_transactions_county_dim_geography_county
+	fromColumn: fact_cso_transactions.county
+	toColumn: dim_geography.county
+

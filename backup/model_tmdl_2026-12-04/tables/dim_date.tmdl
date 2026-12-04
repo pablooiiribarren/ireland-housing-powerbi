@@ -1,0 +1,79 @@
+/// One row per day, 2005-01-01 to 2026-12-31 (covers the RPPI and the register).
+table dim_date
+	lineageTag: 9503441e-37ba-43f3-a6b3-096643da9365
+	dataCategory: Time
+
+	column date
+		dataType: dateTime
+		isUnique
+		formatString: yyyy-mm-dd
+		lineageTag: f339cb0c-cb27-4daf-9968-c12285e35ef5
+		summarizeBy: none
+		sourceColumn: date
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: f693eb05-bfa8-497c-870b-ad673ec0de7f
+		summarizeBy: none
+		sourceColumn: year
+
+	column quarter
+		dataType: string
+		lineageTag: f34787af-3c6d-498f-bb2e-c9f26590caec
+		summarizeBy: none
+		sourceColumn: quarter
+
+	column month_number
+		dataType: int64
+		isHidden
+		lineageTag: adcd8904-dc03-4f72-b8ed-49e21108eeaf
+		summarizeBy: none
+		sourceColumn: month_number
+
+	column month_name
+		dataType: string
+		lineageTag: 41d6c824-457c-40e0-b43f-62acf9a7646a
+		summarizeBy: none
+		sourceColumn: month_name
+		sortByColumn: month_number
+
+	column month_start
+		dataType: dateTime
+		formatString: yyyy-mm
+		lineageTag: 216760a3-d823-4311-8efd-1b209d6e35f0
+		summarizeBy: none
+		sourceColumn: month_start
+
+	/// TRUE for 2015-2025, the years of the annual comparisons.
+	column is_annual_comparison_year
+		dataType: boolean
+		lineageTag: 4244dc9b-10cd-4c98-aa11-e25af4eef271
+		summarizeBy: none
+		sourceColumn: is_annual_comparison_year
+
+	/// TRUE up to December 2025. Monthly charts must filter on it (rule R8).
+	column is_complete_month
+		dataType: boolean
+		lineageTag: bdafed0b-4442-4d9a-8a40-89044376805f
+		summarizeBy: none
+		sourceColumn: is_complete_month
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Start = #date(2005, 1, 1),
+				    End = #date(2026, 12, 31),
+				    Dates = Table.FromList(List.Dates(Start, Duration.Days(End - Start) + 1, #duration(1, 0, 0, 0)), Splitter.SplitByNothing(), {"date"}),
+				    Typed = Table.TransformColumnTypes(Dates, {{"date", type date}}),
+				    Year = Table.AddColumn(Typed, "year", each Date.Year([date]), Int64.Type),
+				    Quarter = Table.AddColumn(Year, "quarter", each "Q" & Text.From(Date.QuarterOfYear([date])), type text),
+				    MonthNumber = Table.AddColumn(Quarter, "month_number", each Date.Month([date]), Int64.Type),
+				    MonthName = Table.AddColumn(MonthNumber, "month_name", each Date.ToText([date], [Format = "MMM", Culture = "en-IE"]), type text),
+				    MonthStart = Table.AddColumn(MonthName, "month_start", each Date.StartOfMonth([date]), type date),
+				    Annual = Table.AddColumn(MonthStart, "is_annual_comparison_year", each [year] >= 2015 and [year] <= 2025, type logical),
+				    Complete = Table.AddColumn(Annual, "is_complete_month", each [date] <= #date(2025, 12, 31), type logical)
+				in
+				    Complete
+

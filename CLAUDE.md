@@ -9,7 +9,8 @@
 ## Forma de trabajar
 1. Antes de cambiar el modelo o el informe: `git commit` del estado actual.
 2. Modelo: cambios mediante el Power BI Modeling MCP. Informe: PBIR con la skill de informes y su CLI. No escribir JSON de PBIR de memoria.
-3. Orden con Power BI Desktop: primero el modelo, después pedir Ctrl+S y hacer commit, y solo entonces tocar el informe. Si Ctrl+S reescribe ficheros del informe que no tocaba, restaurarlos desde git antes del commit. No pedir Ctrl+S mientras Desktop tenga una versión del informe más antigua que la del disco: recargar antes.
+3. No crear ni modificar consultas de Power Query en el modelo en vivo de Desktop desde herramientas externas; escribir en el TMDL con Desktop cerrado.
+   Orden con Power BI Desktop: primero el modelo, después pedir Ctrl+S y hacer commit, y solo entonces tocar el informe. Si Ctrl+S reescribe ficheros del informe que no tocaba, restaurarlos desde git antes del commit. No pedir Ctrl+S mientras Desktop tenga una versión del informe más antigua que la del disco: recargar antes.
 4. Después de cada cambio, validar:
    - Modelo: consultas DAX `EVALUATE` con el resultado esperado escrito **antes** de ejecutarlas.
    - Informe: validar PBIR → recargar Desktop → captura → revisar la imagen.

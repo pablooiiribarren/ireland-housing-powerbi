@@ -1,0 +1,23 @@
+model Model
+	culture: es-ES
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: es-ES
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_ProTooling = ["DevMode","MCP-PBIModeling"]
+
+ref table fact_sale
+ref table dim_date
+ref table dim_geography
+ref table dim_property
+ref table dim_rppi_series
+ref table fact_rppi
+ref table fact_cso_transactions
+
+ref cultureInfo es-ES
+
