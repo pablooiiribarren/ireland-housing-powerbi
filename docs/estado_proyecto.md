@@ -123,23 +123,25 @@ Decisiones de diseño y por qué:
 - `fact_rppi` va aparte porque tiene otra granularidad (mes × serie). Se relaciona con `dim_date` (por inicio de mes) y con `dim_rppi_series`; la comparación con el PPR se hace en medidas DAX, sin relación muchos-a-muchos.
 - La correspondencia condado → región RPPI está en `dim_geography`, no en los hechos.
 
-## 6. Reglas de limpieza y exclusión (propuesta; recuentos pendientes)
+## 6. Reglas de limpieza y exclusión (propuesta; sin aprobar)
 
-Los recuentos de cada regla los calcula `profile_raw.py` (sección 10 de `docs/profiling.md`): por separado y aplicadas en orden.
+Los recuentos de cada regla los calcula `profile_raw.py` (sección 10 de `docs/profiling.md`): por separado y aplicadas en orden R1–R7. Datos descargados el 04/12/2026: 820.884 filas.
 
-| Regla | Criterio | Tratamiento propuesto | Filas |
-|---|---|---|---|
-| R1 | Fecha no dd/mm/aaaa o precio no numérico | Eliminar | pendiente |
-| R2 | Fecha anterior a 2010 o posterior a la descarga | Eliminar | pendiente |
-| R3 | Duplicado exacto (todas las columnas brutas iguales) | Dejar uno | pendiente |
-| R4 | Not Full Market Price = Yes | Fuera de medidas de precio; dentro de recuentos | pendiente |
-| R5 | Posible venta en bloque: misma fecha, precio y condado con ≥2 direcciones distintas (variante R5b: ≥3) | Fuera de medidas de precio. Elegir R5 o R5b tras revisar el perfilado (en Dublín dos ventas al mismo precio redondo el mismo día pueden ser casualidad) | pendiente |
-| R6 | Precio < 10.000 € (variante < 30.000 €) | Fuera de medidas de precio; umbral final tras ver la cola baja | pendiente |
-| R7 | Precio > 5 M€ | Revisar, no excluir por defecto (la mediana es robusta); excluir solo si es bloque | pendiente |
-| R8 | Ventas de los 2 últimos meses con datos | Fuera de gráficos de tendencia (incompletos) | pendiente |
-| R9 | Valores inesperados en Not Full Market Price / VAT Exclusive | Revisar antes de decidir | pendiente |
-| — | Casi duplicados (misma dirección y precio a ≤30 días; misma dirección y fecha con precios distintos) | Revisión manual de una muestra; sin regla automática hasta verla | pendiente |
-| — | Descripción en irlandés | Unificar con su equivalente en inglés (correspondencia explícita, valor a valor) | pendiente |
+| Regla | Criterio | Tratamiento propuesto | Filas (regla sola) | Filas (en orden) |
+|---|---|---|---|---|
+| R1 | Fecha no dd/mm/aaaa o precio no numérico | Eliminar | 0 | 0 |
+| R2 | Fecha anterior a 2010 o posterior a la descarga | Eliminar | 0 | 0 |
+| R3 | Duplicado exacto (todas las columnas brutas iguales) | Dejar uno | 1.093 | 1.093 |
+| R4 | Not Full Market Price = Yes | Fuera de medidas de precio; dentro de recuentos | 41.759 | 41.519 |
+| R5 | Posible venta en bloque: misma fecha, precio y condado con ≥2 direcciones distintas (variante R5b: ≥3) | Fuera de medidas de precio. Elegir R5 o R5b tras revisar el perfilado (en Dublín dos ventas al mismo precio redondo el mismo día pueden ser casualidad) | R5: 112.891; R5b: 46.947 | R5: 102.744 (R5b no se aplica en la secuencia) |
+| R6 | Precio < 10.000 € (variante < 30.000 €) | Fuera de medidas de precio; umbral final tras ver la cola baja | < 10.000 €: 1.105; < 30.000 €: 11.986 | < 10.000 €: 422 (la variante no se aplica) |
+| R7 | Precio > 5 M€ | Revisar, no excluir por defecto (la mediana es robusta); excluir solo si es bloque | 1.078 | 981 |
+| R8 | Ventas de los 2 últimos meses con datos | Fuera de gráficos de tendencia (incompletos) | 9.157 (ventas desde el 01/10/2026) | fuera de la secuencia |
+| R9 | Valores inesperados en Not Full Market Price / VAT Exclusive | Revisar antes de decidir | 0 | fuera de la secuencia |
+| — | Casi duplicados (misma dirección y precio a ≤30 días; misma dirección y fecha con precios distintos) | Revisión manual de una muestra; sin regla automática hasta verla | (§7 del perfilado) misma fecha, condado, precio y dirección normalizada con texto distinto: 228 filas, 123 sobrantes; misma dirección y precio a 1–30 días: 203 pares; misma dirección y fecha con precios distintos: 822 grupos | fuera de la secuencia |
+| — | Descripción en irlandés | Unificar con su equivalente en inglés (correspondencia explícita, valor a valor) | (§4 del perfilado) 49 filas en 3 variantes (45, 3 y 1) | fuera de la secuencia |
+
+Filas que quedan para las medidas de precio tras la secuencia R1–R7: **674.125** de 820.884. La secuencia del script incluye la exclusión de R7, aunque la propuesta de R7 es no excluir por defecto: sin ella quedarían 675.106.
 
 ## 7. Cómo medir el precio
 
@@ -179,9 +181,10 @@ Diferencias esperables, por comprobar con las cifras (hipótesis, no hallazgos):
 | 2026-12-03 | `script/tests/test_pipeline.py` sobre datos sintéticos (27 comprobaciones, incluidas 8 con entradas rotas a propósito: zip truncado, vacío, HTML, inexistente; CSV truncado y desactualizado; JSON-stat con longitud errónea y truncado) | 27/27 | 27/27 |
 | 2026-12-03 | Integración de fase0 en main: revisión del diff de estado_proyecto.md | Sin pérdidas de contenido | Faltaban columnas del PPR, el marcador `**` y dos riesgos; restaurados |
 | 2026-12-03 | `script/tests/test_pipeline.py` en el PC (Python 3.11.9, pandas 2.3.3, numpy 2.3.4), antes del commit de integración | 27/27 | 27/27 |
-| — | Descarga real + manifiesto | exit 0, 7 ficheros con sha256 | pendiente |
-| — | Perfilado real | — | pendiente |
-| — | Contraste con CSO | — | pendiente |
+| 2026-12-04 | Descarga real + manifiesto (`download_data.py`) | exit 0, 7 ficheros con sha256 | exit 0; 7 ficheros con sha256, sin errores. PPR: 820.884 filas, 01/01/2010–27/11/2026; tablas CSO actualizadas el 18/11/2026 |
+| 2026-12-04 | Perfilado real (`profile_raw.py`) y recuento independiente de la §10 (solo biblioteca estándar, script temporal fuera del repo) | exit 0; `profiling.md` y `profiling_summary.json`; los dos recuentos coinciden | exit 0; ficheros generados; coinciden todas las cifras de la §10 (por separado, en orden, 674.125 restantes y corte de R8) |
+| 2026-12-04 | Contraste con CSO (`contrast_official.py`) y recálculo independiente desde el CSV y los JSON-stat | exit 0; `contrast.md` con A, B y C y sin condados sin emparejar; los dos cálculos coinciden | exit 0; sin condados sin emparejar; coinciden A (nacional y condados de 2025), B y C |
+| 2026-12-03 | `test_pipeline.py` con Python 3.13, pandas 2.3.3 y numpy 2.3.4 (en el entorno de la fase 0) | 27/27 | 27/27 |
 
 ## 11. Siguiente paso
 En el PC: ejecutar los cuatro comandos de §0, revisar `docs/profiling.md` y `docs/contrast.md`, rellenar los recuentos de §6 y cerrar las decisiones de §9. Después, fase 1 (Power Query y modelo).

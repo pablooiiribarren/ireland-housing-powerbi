@@ -1,0 +1,235 @@
+{
+  "generated_at_utc": "2026-12-04T09:36:07+00:00",
+  "script": "script/download_data.py",
+  "files": [
+    {
+      "source": "PPR",
+      "url": "https://www.propertypriceregister.ie/website/npsra/ppr/npsra-ppr.nsf/Downloads/PPR-ALL.zip/$FILE/PPR-ALL.zip",
+      "path": "data\\raw\\PPR-ALL.zip",
+      "bytes": 19456289,
+      "sha256": "b6e16779f3d0e309951a9ee1bbd1cb83da0525c9d901e816e21bd28d099b3b08",
+      "downloaded_at_utc": "2026-12-04T09:36:01+00:00",
+      "licence": "PSRA re-use terms (https://www.psr.ie/re-use-of-public-sector-information/): free re-use, acknowledge source and PSRA copyright, reproduce accurately, not misleading, not mainly for advertising. No named open licence on the PSRA site; data.gov.ie lists the PSRA Dublin subset as CC BY.",
+      "http": {
+        "http_content_type": "application/x-zip",
+        "http_content_length": 19456289,
+        "http_last_modified": "Wed, 02 Dec 2026 17:56:08 GMT",
+        "http_etag": "W/\"MTAtMDAwMi0wLTgwMjU4RUMxMDA2Mjg1QzQtOTA3REY4RUM3MkUwMEY4ODgwMjU4MDc2MDA1NDE3NjE=\""
+      },
+      "checks": {
+        "encoding": "cp1252",
+        "rows": 820884,
+        "header": [
+          "Date of Sale (dd/mm/yyyy)",
+          "Address",
+          "County",
+          "Eircode",
+          "Price (€)",
+          "Not Full Market Price",
+          "VAT Exclusive",
+          "Description of Property",
+          "Property Size Description"
+        ],
+        "unmapped_headers": [],
+        "min_sale_date": "2010-01-01",
+        "max_sale_date": "2026-11-27",
+        "rows_by_year": {
+          "2010": 21007,
+          "2011": 18446,
+          "2012": 25375,
+          "2013": 30228,
+          "2014": 43676,
+          "2015": 49166,
+          "2016": 49942,
+          "2017": 55025,
+          "2018": 57467,
+          "2019": 59070,
+          "2020": 49561,
+          "2021": 59609,
+          "2022": 62769,
+          "2023": 63392,
+          "2024": 61576,
+          "2025": 62111,
+          "2026": 52464
+        },
+        "zip_member": "PPR-ALL.csv",
+        "extracted_csv": "data\\raw\\PPR-ALL.csv"
+      }
+    },
+    {
+      "source": "PPR",
+      "url": null,
+      "path": "data\\raw\\PPR-ALL.csv",
+      "bytes": 112360536,
+      "sha256": "965fe29ddd7a4d86c16aa9cbf14f933250ac28146da33b6d3f187cd9531b4ca1",
+      "downloaded_at_utc": "2026-12-04T09:36:01+00:00",
+      "licence": "PSRA re-use terms (https://www.psr.ie/re-use-of-public-sector-information/): free re-use, acknowledge source and PSRA copyright, reproduce accurately, not misleading, not mainly for advertising. No named open licence on the PSRA site; data.gov.ie lists the PSRA Dublin subset as CC BY.",
+      "http": null,
+      "checks": {
+        "extracted_from": "PPR-ALL.zip"
+      }
+    },
+    {
+      "source": "CSO HPM09",
+      "url": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPM09/JSON-stat/2.0/en",
+      "path": "data\\ref\\HPM09.json",
+      "bytes": 112179,
+      "sha256": "d130557c03cf73fb0af48e69a5a64d8668d4e8c88491b96a43f9e46e75236dda",
+      "downloaded_at_utc": "2026-12-04T09:36:02+00:00",
+      "licence": "CC BY 4.0 (https://www.cso.ie/en/aboutus/whoweare/copyrightpolicy/). Copyright Government of Ireland / CSO; acknowledge the source.",
+      "http": {
+        "http_content_type": "application/json",
+        "http_content_length": null,
+        "http_last_modified": null,
+        "http_etag": null
+      },
+      "checks": {
+        "label": "Residential Property Price Index",
+        "updated": "2026-11-18T11:00:00.000Z",
+        "dimensions": {
+          "STATISTIC": 4,
+          "TLIST(M1)": 261,
+          "C02803V03373": 20
+        },
+        "cells": 20880,
+        "non_null": 17920,
+        "last_period": {
+          "code": "202609",
+          "label": "2026 September"
+        }
+      }
+    },
+    {
+      "source": "CSO HPQ01",
+      "url": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPQ01/JSON-stat/2.0/en",
+      "path": "data\\ref\\HPQ01.json",
+      "bytes": 6947,
+      "sha256": "cc0b8265ea78955d94127c3b60fe4ab6c63024bf15b7aa82af068c17feb9b3e6",
+      "downloaded_at_utc": "2026-12-04T09:36:02+00:00",
+      "licence": "CC BY 4.0 (https://www.cso.ie/en/aboutus/whoweare/copyrightpolicy/). Copyright Government of Ireland / CSO; acknowledge the source.",
+      "http": {
+        "http_content_type": "application/json",
+        "http_content_length": null,
+        "http_last_modified": null,
+        "http_etag": null
+      },
+      "checks": {
+        "label": "Residential Property Price Index",
+        "updated": "2026-11-18T11:00:00.000Z",
+        "dimensions": {
+          "STATISTIC": 3,
+          "TLIST(Q1)": 67,
+          "C03346V04033": 3
+        },
+        "cells": 603,
+        "non_null": 588,
+        "last_period": {
+          "code": "20263",
+          "label": "2026Q3"
+        }
+      }
+    },
+    {
+      "source": "CSO HPM02",
+      "url": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPM02/JSON-stat/2.0/en",
+      "path": "data\\ref\\HPM02.json",
+      "bytes": 14214533,
+      "sha256": "e85f4755b5497e2a6c4dbbcff5741c33e9d09f039e86489e4cfb0e31eb40f064",
+      "downloaded_at_utc": "2026-12-04T09:36:05+00:00",
+      "licence": "CC BY 4.0 (https://www.cso.ie/en/aboutus/whoweare/copyrightpolicy/). Copyright Government of Ireland / CSO; acknowledge the source.",
+      "http": {
+        "http_content_type": "application/json",
+        "http_content_length": null,
+        "http_last_modified": null,
+        "http_etag": null
+      },
+      "checks": {
+        "label": "Residential Dwelling Property Transactions",
+        "updated": "2026-11-18T11:00:00.000Z",
+        "dimensions": {
+          "STATISTIC": 4,
+          "TLIST(M1)": 201,
+          "C02339V02812": 27,
+          "C03346V04033": 3,
+          "C03341V04028": 2,
+          "C03344V04031": 6,
+          "C03342V04029": 3
+        },
+        "cells": 2344464,
+        "non_null": 2163276,
+        "last_period": {
+          "code": "202609",
+          "label": "2026 September"
+        }
+      }
+    },
+    {
+      "source": "CSO HPA02",
+      "url": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPA02/JSON-stat/2.0/en",
+      "path": "data\\ref\\HPA02.json",
+      "bytes": 1242277,
+      "sha256": "2aeb302b2c58aadd3b0e8a4b4ff0f3f8c00db6b2350b80025a0edb282358905f",
+      "downloaded_at_utc": "2026-12-04T09:36:05+00:00",
+      "licence": "CC BY 4.0 (https://www.cso.ie/en/aboutus/whoweare/copyrightpolicy/). Copyright Government of Ireland / CSO; acknowledge the source.",
+      "http": {
+        "http_content_type": "application/json",
+        "http_content_length": null,
+        "http_last_modified": null,
+        "http_etag": null
+      },
+      "checks": {
+        "label": "Residential Dwelling Property Transactions",
+        "updated": "2026-11-18T11:00:00.000Z",
+        "dimensions": {
+          "STATISTIC": 4,
+          "TLIST(A1)": 16,
+          "C02339V02812": 27,
+          "C03346V04033": 3,
+          "C03341V04028": 2,
+          "C03344V04031": 6,
+          "C03342V04029": 3
+        },
+        "cells": 186624,
+        "non_null": 184596,
+        "last_period": {
+          "code": "2025",
+          "label": "2025"
+        }
+      }
+    },
+    {
+      "source": "CSO HPM05",
+      "url": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/HPM05/JSON-stat/2.0/en",
+      "path": "data\\ref\\HPM05.json",
+      "bytes": 4034903,
+      "sha256": "03b8896049b057a4d9ed074bc0ce4511fbb9dff6b0a2698ef16b12bf2906da42",
+      "downloaded_at_utc": "2026-12-04T09:36:07+00:00",
+      "licence": "CC BY 4.0 (https://www.cso.ie/en/aboutus/whoweare/copyrightpolicy/). Copyright Government of Ireland / CSO; acknowledge the source.",
+      "http": {
+        "http_content_type": "application/json",
+        "http_content_length": null,
+        "http_last_modified": null,
+        "http_etag": null
+      },
+      "checks": {
+        "label": "Market-based Household Purchases of Residential Dwellings",
+        "updated": "2026-11-18T11:00:00.000Z",
+        "dimensions": {
+          "STATISTIC": 4,
+          "TLIST(M1)": 201,
+          "C03347V04034": 3,
+          "C03346V04033": 3,
+          "C03341V04028": 2,
+          "C03348V04035": 42
+        },
+        "cells": 607824,
+        "non_null": 583506,
+        "last_period": {
+          "code": "202609",
+          "label": "2026 September"
+        }
+      }
+    }
+  ],
+  "errors": []
+}

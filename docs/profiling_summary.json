@@ -1,0 +1,401 @@
+{
+  "rows": 820884,
+  "csv": "PPR-ALL.csv",
+  "encoding": "cp1252",
+  "headers": [
+    "Date of Sale (dd/mm/yyyy)",
+    "Address",
+    "County",
+    "Eircode",
+    "Price (€)",
+    "Not Full Market Price",
+    "VAT Exclusive",
+    "Description of Property",
+    "Property Size Description"
+  ],
+  "bad_dates": 0,
+  "bad_prices": 0,
+  "price_formats": {
+    "€#,###.## (euro sign, thousands comma, 2 decimals)": 820884
+  },
+  "rows_by_year": {
+    "2010": 21007,
+    "2011": 18446,
+    "2012": 25375,
+    "2013": 30228,
+    "2014": 43676,
+    "2015": 49166,
+    "2016": 49942,
+    "2017": 55025,
+    "2018": 57467,
+    "2019": 59070,
+    "2020": 49561,
+    "2021": 59609,
+    "2022": 62769,
+    "2023": 63392,
+    "2024": 61576,
+    "2025": 62111,
+    "2026": 52464
+  },
+  "rows_by_county": {
+    "Dublin": 257243,
+    "Cork": 90892,
+    "Kildare": 44860,
+    "Galway": 39437,
+    "Meath": 34171,
+    "Limerick": 30048,
+    "Wexford": 28717,
+    "Wicklow": 27748,
+    "Louth": 23175,
+    "Waterford": 22475,
+    "Kerry": 22211,
+    "Tipperary": 21914,
+    "Donegal": 21759,
+    "Mayo": 19536,
+    "Clare": 18338,
+    "Westmeath": 15868,
+    "Laois": 13695,
+    "Kilkenny": 13266,
+    "Cavan": 12055,
+    "Sligo": 11944,
+    "Roscommon": 11531,
+    "Offaly": 10529,
+    "Carlow": 8918,
+    "Leitrim": 7189,
+    "Longford": 6896,
+    "Monaghan": 6469
+  },
+  "categoricals": {
+    "county": {
+      "Dublin": 257243,
+      "Cork": 90892,
+      "Kildare": 44860,
+      "Galway": 39437,
+      "Meath": 34171,
+      "Limerick": 30048,
+      "Wexford": 28717,
+      "Wicklow": 27748,
+      "Louth": 23175,
+      "Waterford": 22475,
+      "Kerry": 22211,
+      "Tipperary": 21914,
+      "Donegal": 21759,
+      "Mayo": 19536,
+      "Clare": 18338,
+      "Westmeath": 15868,
+      "Laois": 13695,
+      "Kilkenny": 13266,
+      "Cavan": 12055,
+      "Sligo": 11944,
+      "Roscommon": 11531,
+      "Offaly": 10529,
+      "Carlow": 8918,
+      "Leitrim": 7189,
+      "Longford": 6896,
+      "Monaghan": 6469
+    },
+    "nfmp_raw": {
+      "No": 779125,
+      "Yes": 41759
+    },
+    "vat_excl_raw": {
+      "No": 675494,
+      "Yes": 145390
+    },
+    "description": {
+      "Second-Hand Dwelling house /Apartment": 673050,
+      "New Dwelling house /Apartment": 147785,
+      "Teach/Árasán Cónaithe Atháimhe": 45,
+      "Teach/Árasán Cónaithe Nua": 3,
+      "Teach/?ras?n C?naithe Nua": 1
+    },
+    "size_desc": {
+      "": 768036,
+      "greater than or equal to 38 sq metres and less than 125 sq metres": 38107,
+      "greater than 125 sq metres": 6846,
+      "greater than or equal to 125 sq metres": 4625,
+      "less than 38 sq metres": 3267,
+      "níos mó ná nó cothrom le 38 méadar cearnach agus níos lú ná 125 méadar cearnach": 2,
+      "n?os l? n? 38 m?adar cearnach": 1
+    }
+  },
+  "coverage_by_year": {
+    "2010": {
+      "rows": 21007,
+      "eircode_filled_%": 0.0,
+      "size_desc_filled_%": 25.3
+    },
+    "2011": {
+      "rows": 18446,
+      "eircode_filled_%": 0.01,
+      "size_desc_filled_%": 16.01
+    },
+    "2012": {
+      "rows": 25375,
+      "eircode_filled_%": 0.0,
+      "size_desc_filled_%": 12.51
+    },
+    "2013": {
+      "rows": 30228,
+      "eircode_filled_%": 0.1,
+      "size_desc_filled_%": 12.88
+    },
+    "2014": {
+      "rows": 43676,
+      "eircode_filled_%": 0.14,
+      "size_desc_filled_%": 12.42
+    },
+    "2015": {
+      "rows": 49166,
+      "eircode_filled_%": 0.09,
+      "size_desc_filled_%": 12.7
+    },
+    "2016": {
+      "rows": 49942,
+      "eircode_filled_%": 0.16,
+      "size_desc_filled_%": 13.77
+    },
+    "2017": {
+      "rows": 55025,
+      "eircode_filled_%": 0.21,
+      "size_desc_filled_%": 17.0
+    },
+    "2018": {
+      "rows": 57467,
+      "eircode_filled_%": 0.21,
+      "size_desc_filled_%": 16.49
+    },
+    "2019": {
+      "rows": 59070,
+      "eircode_filled_%": 0.34,
+      "size_desc_filled_%": 0.18
+    },
+    "2020": {
+      "rows": 49561,
+      "eircode_filled_%": 0.78,
+      "size_desc_filled_%": 0.04
+    },
+    "2021": {
+      "rows": 59609,
+      "eircode_filled_%": 51.4,
+      "size_desc_filled_%": 0.02
+    },
+    "2022": {
+      "rows": 62769,
+      "eircode_filled_%": 76.9,
+      "size_desc_filled_%": 0.0
+    },
+    "2023": {
+      "rows": 63392,
+      "eircode_filled_%": 76.3,
+      "size_desc_filled_%": 0.0
+    },
+    "2024": {
+      "rows": 61576,
+      "eircode_filled_%": 75.2,
+      "size_desc_filled_%": 0.0
+    },
+    "2025": {
+      "rows": 62111,
+      "eircode_filled_%": 74.13,
+      "size_desc_filled_%": 0.0
+    },
+    "2026": {
+      "rows": 52464,
+      "eircode_filled_%": 76.61,
+      "size_desc_filled_%": 0.0
+    }
+  },
+  "flags_by_year": {
+    "2010": {
+      "rows": 21007,
+      "nfmp_yes_%": 5.246,
+      "nfmp_unexpected": 0,
+      "vat_excl_yes_%": 24.763,
+      "vat_excl_unexpected": 0
+    },
+    "2011": {
+      "rows": 18446,
+      "nfmp_yes_%": 5.942,
+      "nfmp_unexpected": 0,
+      "vat_excl_yes_%": 15.402,
+      "vat_excl_unexpected": 0
+    },
+    "2012": {
+      "rows": 25375,
+      "nfmp_yes_%": 6.711,
+      "nfmp_unexpected": 0,
+      "vat_excl_yes_%": 11.949,
+      "vat_excl_unexpected": 0
+    },
+    "2013": {
+      "rows": 30228,
+      "nfmp_yes_%": 5.733,
+      "nfmp_unexpected": 0,
+      "vat_excl_yes_%": 12.531,
+      "vat_excl_unexpected": 0
+    },
+    "2014": {
+      "rows": 43676,
+      "nfmp_yes_%": 2.564,
+      "nfmp_unexpected": 0,
+      "vat_excl_yes_%": 12.142,
+      "vat_excl_unexpected": 0
+    },
+    "2015": {
+      "rows": 49166,
+      "nfmp_yes_%": 3.401,
+      "nfmp_unexpected": 0,
+      "vat_excl_yes_%": 12.442,
+      "vat_excl_unexpected": 0
+    },
+    "2016": {
+      "rows": 49942,
+      "nfmp_yes_%": 3.876,
+      "nfmp_unexpected": 0,
+      "vat_excl_yes_%": 13.464,
+      "vat_excl_unexpected": 0
+    },
+    "2017": {
+      "rows": 55025,
+      "nfmp_yes_%": 4.869,
+      "nfmp_unexpected": 0,
+      "vat_excl_yes_%": 16.674,
+      "vat_excl_unexpected": 0
+    },
+    "2018": {
+      "rows": 57467,
+      "nfmp_yes_%": 5.779,
+      "nfmp_unexpected": 0,
+      "vat_excl_yes_%": 18.927,
+      "vat_excl_unexpected": 0
+    },
+    "2019": {
+      "rows": 59070,
+      "nfmp_yes_%": 6.406,
+      "nfmp_unexpected": 0,
+      "vat_excl_yes_%": 19.008,
+      "vat_excl_unexpected": 0
+    },
+    "2020": {
+      "rows": 49561,
+      "nfmp_yes_%": 5.379,
+      "nfmp_unexpected": 0,
+      "vat_excl_yes_%": 18.749,
+      "vat_excl_unexpected": 0
+    },
+    "2021": {
+      "rows": 59609,
+      "nfmp_yes_%": 4.392,
+      "nfmp_unexpected": 0,
+      "vat_excl_yes_%": 15.808,
+      "vat_excl_unexpected": 0
+    },
+    "2022": {
+      "rows": 62769,
+      "nfmp_yes_%": 4.649,
+      "nfmp_unexpected": 0,
+      "vat_excl_yes_%": 17.268,
+      "vat_excl_unexpected": 0
+    },
+    "2023": {
+      "rows": 63392,
+      "nfmp_yes_%": 5.75,
+      "nfmp_unexpected": 0,
+      "vat_excl_yes_%": 18.86,
+      "vat_excl_unexpected": 0
+    },
+    "2024": {
+      "rows": 61576,
+      "nfmp_yes_%": 6.624,
+      "nfmp_unexpected": 0,
+      "vat_excl_yes_%": 20.742,
+      "vat_excl_unexpected": 0
+    },
+    "2025": {
+      "rows": 62111,
+      "nfmp_yes_%": 5.271,
+      "nfmp_unexpected": 0,
+      "vat_excl_yes_%": 23.125,
+      "vat_excl_unexpected": 0
+    },
+    "2026": {
+      "rows": 52464,
+      "nfmp_yes_%": 4.599,
+      "nfmp_unexpected": 0,
+      "vat_excl_yes_%": 23.746,
+      "vat_excl_unexpected": 0
+    }
+  },
+  "duplicates": {
+    "exact_rows_in_groups": 2068,
+    "exact_excess_rows": 1093,
+    "nd1_rows": 228,
+    "nd1_excess_rows": 123,
+    "nd2_pairs_same_addr_price_within_30d": 203,
+    "nd3_groups_same_addr_date_diff_price": 822
+  },
+  "bulk": {
+    "groups": 41990,
+    "rows": 112891,
+    "rows_in_groups_ge3": 46947,
+    "by_size": {
+      "2": {
+        "groups": 32972,
+        "rows": 65944
+      },
+      "3-5": {
+        "groups": 6990,
+        "rows": 24086
+      },
+      "6-10": {
+        "groups": 1426,
+        "rows": 10614
+      },
+      "11-50": {
+        "groups": 579,
+        "rows": 10216
+      },
+      ">50": {
+        "groups": 23,
+        "rows": 2031
+      }
+    }
+  },
+  "extremes": {
+    "lt": {
+      "1000": 0,
+      "10000": 1105,
+      "30000": 11986,
+      "50000": 34919
+    },
+    "gt": {
+      "2000000": 4156,
+      "5000000": 1078,
+      "10000000": 519
+    }
+  },
+  "rule_impact": {
+    "R1 unparseable date or price": 0,
+    "R2 sale date before 2010 or after profiling date": 0,
+    "R3 exact duplicate (excess copies)": 1093,
+    "R4 Not Full Market Price = Yes": 41759,
+    "R5 bulk candidate (same date+price+county, >=2 addresses)": 112891,
+    "R5b bulk candidate, group size >= 3": 46947,
+    "R6 price < €10,000": 1105,
+    "R6b price < €30,000": 11986,
+    "R7 price > €5,000,000": 1078,
+    "R8 sale in the latest 2 months of data (incomplete, filing lag)": 9157,
+    "R9 unexpected NFMP/VAT flag value": 0
+  },
+  "rule_sequential": {
+    "R1 unparseable date or price": 0,
+    "R2 sale date before 2010 or after profiling date": 0,
+    "R3 exact duplicate (excess copies)": 1093,
+    "R4 Not Full Market Price = Yes": 41519,
+    "R5 bulk candidate (same date+price+county, >=2 addresses)": 102744,
+    "R6 price < €10,000": 422,
+    "R7 price > €5,000,000": 981
+  },
+  "rows_after_price_rules": 674125
+}
