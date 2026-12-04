@@ -1,14 +1,18 @@
 # Estado del proyecto — Power BI · Vivienda en Irlanda
 
-Última actualización: 2026-12-04 (fase 0 cerrada: datos reales perfilados y contrastados; decisiones de §9 tomadas).
+Última actualización: 2026-12-04 (fase 1: modelo escrito en el PBIP y validado; pendiente el aviso de consultas sin aplicar de Desktop).
 
-## 0. Resumen de la fase 0
+## 0. Estado actual
+
+**Fase 1 (modelo):** el modelo semántico está en `powerbi/` (TMDL) y sus resultados coinciden con `docs/expected_metrics.json` (1.976 valores, 0 diferencias). **Abierto:** al actualizar el proyecto, Power BI Desktop muestra «cambios pendientes en sus consultas» (§10). No pulsar «Aplicar cambios» ni «Descartar cambios» sobre el original. El informe no se ha tocado.
+
+### Resumen de la fase 0
 
 | Paso | Estado |
 |---|---|
 | 1. Fuentes: URL, licencia, frecuencia, tablas CSO | Hecho (verificado en web el 03/12/2026; definiciones de la CSO leídas el 04/12/2026). Ver §1. |
 | 2. `script/download_data.py` | Ejecutado contra las fuentes reales el 04/12/2026 sin errores. |
-| 3. `script/profile_raw.py` → `docs/profiling.md` | Generado con los datos reales, incluida la §8b (diagnóstico de bloques). Su §10 aún aplica la secuencia propuesta (R5, R6), no la aprobada (§6). |
+| 3. `script/profile_raw.py` → `docs/profiling.md` | Generado con los datos reales, incluida la §8b (diagnóstico de bloques). Su §10 aplica la secuencia aprobada (§6). |
 | 4. Contraste con cifras oficiales → `docs/contrast.md` | Generado (bloques A–E). Resultados en §8. |
 | 5. Pregunta, modelo, reglas y medida | §4–§7 reescritas según las decisiones del 04/12/2026 (§9). |
 
@@ -20,6 +24,10 @@ python script/tests/test_pipeline.py    # pruebas con datos sintéticos (sin red
 python script/download_data.py          # descarga + manifiesto; exit 1 si algo falla
 python script/profile_raw.py            # -> docs/profiling.md + docs/profiling_summary.json
 python script/contrast_official.py      # -> docs/contrast.md
+python script/prepare_ref.py            # -> data/ref/rppi_hpm09.csv y cso_hpa02.csv
+python script/tests/test_verify.py      # pruebas de verify.py
+python script/verify.py expected        # -> docs/expected_metrics.json
+python script/verify.py compare         # con el proyecto abierto y actualizado en Desktop
 ```
 
 En este PC, Avast intercepta el TLS y `pip` necesita `--use-feature=truststore` (usa el almacén de certificados de Windows; la verificación sigue activa).
@@ -84,7 +92,7 @@ Metodología del RPPI (notas de la CSO):
 - **Varias viviendas en una declaración:** cada una cuenta como unidad, al precio medio del lote; el volumen son viviendas, no transacciones.
 - **Escrituras (Executions):** las cifras se dan por definitivas 12 meses después de la escritura; las declaraciones posteriores se ignoran.
 
-**En git (decisión 6):** `HPM09.json`, `HPQ01.json` y `HPA02.json` en `data/ref/` (CC BY 4.0: hay que atribuir a la CSO en el README). HPM02 y HPM05 solo constan en el manifiesto. `.gitattributes` evita que git cambie sus bytes.
+**En git (decisión 6):** `HPM09.json`, `HPQ01.json` y `HPA02.json` en `data/ref/` (CC BY 4.0: hay que atribuir a la CSO en el README). HPM02 y HPM05 solo constan en el manifiesto. También se versionan `data/ref/rppi_hpm09.csv` y `cso_hpa02.csv` (unos 18 MB el segundo), que genera `prepare_ref.py` sin filtrar y que lee el modelo; su sha256 y el de su fuente están en `data/manifest.json`. `.gitattributes` evita que git cambie sus bytes.
 
 **Recomendación:** HPM09 como índice de contraste (mensual, Dublín y regiones, casas/pisos) y HPQ01 solo para nueva/existente a nivel nacional. HPM02/HPA02 para contrastar recuentos y medianas: el PPR no tiene tipo de comprador, así que la comparación correcta es contra "All Buyer Types" y fechas de escritura ("Executions").
 
@@ -118,7 +126,17 @@ Decidida el 04/12/2026: P1 por condado (§4 y §9). El borrador original fue la 
 
 P2 (dónde ha subido más, con distritos de Dublín) y P3 (peso y precio de la vivienda nueva) no se eligieron.
 
-## 5. Modelo en estrella (a construir en la fase 1)
+## 5. Modelo en estrella (construido en la fase 1)
+
+Como se ha construido (`powerbi/ireland-housing.SemanticModel/definition`):
+- Parámetro `DataFolder`: ruta absoluta de `data/`. **Hay que cambiarlo al clonar** (documentarlo en el README).
+- 7 tablas, 7 relaciones de un solo sentido y 30 medidas; `dim_date` marcada como tabla de fechas; sin fecha automática. Cultura del modelo es-ES (la del proyecto vacío); el informe en inglés tendrá que fijar formatos.
+- `fact_sale` no carga la dirección; lleva además `dwelling_status`, `county` y `stratum`.
+- `dim_geography` **no** tiene la región RPPI: ninguna medida la necesita (se usan las series de Dublín, nacional sin Dublín y nacional).
+- `fact_cso_transactions`: solo condados (sin «All Counties»), *Executions* y *All Buyer Types*.
+- El índice estratificado ignora los filtros de `dim_property` y queda en blanco si no hay exactamente un año completo de 2015–2025.
+
+Diseño previsto:
 
 | Tabla | Tipo | Granularidad | Contenido |
 |---|---|---|---|
@@ -173,8 +191,8 @@ R3b: 115 grupos, 123 filas sobrantes. Dentro de un grupo pueden diferir NFMP (30
 ## 7. Cómo medir el precio
 
 1. **Mediana** de las ventas incluidas (R3, R4, R5b, R6c), no la media: la distribución tiene cola larga. Siempre con su n.
-2. **Índice de mediana estratificada** (propio): mediana por estrato **condado × nueva/segunda mano**, agregada con pesos fijos del año base 2015 (número de ventas incluidas). Anual, 2015–2025. Corrige la composición **solo en lo observable**. El resto de Irlanda tiene 50 estratos; Dublín, 2.
-   - **Aviso: habrá estratos con n pequeño.** Con las reglas aprobadas, 21 de los 572 estrato-año (26 condados × 2 × 11 años) tienen menos de 30 ventas, todos de vivienda nueva: Longford (9), Leitrim (5), Offaly (4) y Monaghan (3); el mínimo es 3 y uno cae en 2015, el año de los pesos. **A resolver en la fase 1** (umbral de n y qué hacer con esos estratos); el 30 es solo la propuesta inicial.
+2. **Índice de mediana estratificada** (propio): mediana por estrato **condado × nueva/segunda mano**, agregada con pesos fijos del año base 2015 (número de ventas incluidas). Anual, 2015–2025. Corrige la composición **solo en lo observable**. Tras la decisión 14, el resto de Irlanda tiene 46 estratos; Dublín, 2.
+   - **Aviso: habrá estratos con n pequeño.** Con las reglas aprobadas, 21 de los 572 estrato-año (26 condados × 2 × 11 años) tienen menos de 30 ventas, todos de vivienda nueva: Longford (9), Leitrim (5), Offaly (4) y Monaghan (3); el mínimo es 3 y uno cae en 2015, el año de los pesos. **Resuelto** (decisión 14): umbral 30; la nueva de Leitrim, Longford, Monaghan y Offaly se une a su segunda mano en todos los años. Quedan 48 estratos (2 de Dublín, 46 del resto). Las cifras de este punto son anteriores a R3b.
 3. **Tres líneas en el mismo gráfico (2015=100):** mediana bruta, mediana estratificada y RPPI (HPM09), para Dublín (serie "Dublin") y el resto (serie nacional sin Dublín).
    - Bruta − estratificada = efecto de la mezcla observable (condado y nueva/segunda mano). Se puede afirmar.
    - Estratificada − RPPI = lo que queda: atributos no observados (zona dentro del condado, superficie, tipo, BER), diferencias de ámbito (comprador, ventas no de mercado no marcadas) y de método. No se puede atribuir a una sola causa.
@@ -302,6 +320,16 @@ Decisiones 8–15, tomadas por Claude por delegación de Pablo (2026-12-04), al 
 | 2026-12-04 | `.gitignore`: qué JSON de `data/ref/` entran | Solo HPM09, HPQ01 y HPA02 | Solo esos tres; HPM02, HPM05 y `data/raw/` ignorados |
 | 2026-12-04 | **Incidente: Desktop descartó consultas creadas desde fuera.** Modelo creado con el Modeling MCP sobre Desktop abierto (parámetro, 7 tablas, relaciones, 30 medidas) y validado (1.976 valores, 0 diferencias). Al guardar, Desktop pidió aplicar cambios de consultas pendientes; Claude recomendó "Aplicar cambios" | El modelo se recarga igual y sigue validando | Desktop eliminó 6 de las 7 tablas y las 7 relaciones (quedaron `fact_sale` y 23 medidas, 14 en error); `verify.py compare` no pudo ejecutarse. Nada se había guardado: el disco no cambió. Causa no determinada (sobrevivió la tabla creada sola; se perdieron las seis creadas en un segundo lote). La exportación TMDL del MCP seguía mostrando el modelo anterior hasta reconectar: no sirve para comprobar cambios hechos por Desktop |
 | 2026-12-04 | Copia del modelo anterior al incidente (`backup/model_tmdl_2026-12-04/`) | 7 tablas con su M, `DataFolder`, 30 medidas, 7 relaciones | 7, 7 consultas M, 1 parámetro, 30 y 7. Le faltaba marcar `dim_date[date]` como clave |
+| 2026-12-04 | Secuencia aprobada (R3→R3b→R4→R5b→R6c) por dos implementaciones: `profile_raw.py` y `verify.py` | Mismos recuentos | 819.668 filas; 732.622 incluidas; NFMP 41.503; bloque 40.647; < 25.000 € 4.896. Las dos implementaciones las escribió Claude |
+| 2026-12-04 | `prepare_ref.py`: CSV de HPM09 y HPA02 | Todas las celdas, ordenadas, con sha256 en el manifiesto | 20.880 y 186.624 filas |
+| 2026-12-04 | Modelo en Desktop (antes del incidente): casos límite con el esperado escrito antes | Blanco en 2026, 2014, un mes, RPPI por condado y sin año; Dublín 2025 solo nueva con otra mediana e igual índice estratificado | Como se esperaba (mediana nueva 466.960,35 €, n 3.271) |
+| 2026-12-04 | `verify.py compare`: errores introducidos a propósito | Los 13 se detectan | 13/13 |
+| 2026-12-04 | TMDL escrito sin conexión desde la copia (commit `d32f9a2`) | Igual que la copia salvo `isKey`; carga con 7 tablas, 30 medidas, 7 relaciones | Como se esperaba |
+| 2026-12-04 | Primera comparación tras abrir el proyecto | 0 diferencias | **Falló:** 429 diferencias porque la actualización no se había ejecutado (tablas sin datos). La exportación vacía sobrescribió `model_export.json`; restaurado desde git |
+| 2026-12-04 | Proyecto abierto desde disco y actualizado | Definición igual al commit; `fact_sale` 819.668; 0 errores; `verify.py compare` 0 diferencias y 13 detectados | Igual (solo cambian metadatos de `database.tmdl` en la exportación); 819.668 / 4.560 / 3.744 / 8.035 / 26 / 2 / 20 filas; 1.976 valores, 0 diferencias, 13/13 |
+| 2026-12-04 | **Aviso tras actualizar:** «cambios pendientes en sus consultas» con las consultas ya cargadas desde el TMDL | Sin aviso | Barra roja. Sin `unappliedChanges.json`; el MCP solo había leído. No se pulsó ningún botón ni se guardó; se cerró Desktop. Causa en estudio con una copia desechable |
 
 ## 11. Siguiente paso
-Fase 1: Power Query y modelo según §5–§7. Antes: confirmar R3, R4, R7 y R8 (§6) y llevar la secuencia aprobada a `profile_raw.py` o a `script/verify.py` para que salga de un script del repo. En la fase 1: umbral de n y tratamiento de estratos pequeños (§7) y correspondencia condado → región RPPI. Pendiente además: revisión manual de una muestra de casi duplicados (§6), `script/verify.py`, los README (con la atribución a PSRA y CSO) y la Release con el zip.
+1. Averiguar con una copia desechable por qué Desktop marca consultas pendientes y corregirlo en el original antes de tocar el informe.
+2. Informe (PBIR) en inglés, incluida la página de metodología con la sensibilidad de bloques.
+3. Pendiente además: revisión manual de una muestra de casi duplicados (§6), README en inglés y `README.es.md` (atribución a PSRA y CSO, cómo cambiar `DataFolder`), revisión por un agente independiente, reproducción desde un clon limpio y la Release con el zip.

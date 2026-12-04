@@ -35,7 +35,7 @@ Tomadas por Claude por delegación de Pablo (2026-12-04). Son obligatorias (moti
 3. **Ventas en bloque:** regla principal R5b: se excluyen de las medidas de precio las ventas con la misma fecha, precio y condado en grupos de 3 o más filas con al menos 2 direcciones distintas. La sensibilidad sin regla y con R5 (grupos de 2 o más) se publica en la página de metodología.
 4. **Umbral bajo de precio:** R6c: se excluyen de las medidas de precio las ventas de menos de 25.000 €, mínimo de una venta de mercado según la CSO (RPPI Technical Paper, tabla 2: https://www.cso.ie/en/media/csoie/methods/residentialpropertypriceindex/RPPI_Technical_Paper.pdf).
 5. **Geografía:** condado.
-6. **Datos de referencia:** se versionan en git `data/ref/HPM09.json`, `HPQ01.json` y `HPA02.json`; HPM02 y HPM05 solo constan en el manifiesto.
+6. **Datos de referencia:** se versionan en git `data/ref/HPM09.json`, `HPQ01.json` y `HPA02.json`; HPM02 y HPM05 solo constan en el manifiesto. También se versionan `data/ref/rppi_hpm09.csv` y `cso_hpa02.csv` (los genera `script/prepare_ref.py`).
 7. **Reproducibilidad:** al publicar, el zip del PPR usado se adjunta como asset de una Release.
 8. **Duplicados:** R3 (filas idénticas en todas las columnas): se deja una. R3b (misma fecha, condado, precio y dirección normalizada): se deja una, la marcada Not Full Market Price si la hay y si no la primera del fichero. Los casi duplicados B (misma dirección y precio a 1–30 días) y C (misma dirección y fecha, precios distintos) no tienen regla: son una limitación. Los grupos de bloque se forman después de R3 y R3b.
 9. **R4:** las ventas Not Full Market Price quedan fuera de las medidas de precio y dentro de los recuentos.
