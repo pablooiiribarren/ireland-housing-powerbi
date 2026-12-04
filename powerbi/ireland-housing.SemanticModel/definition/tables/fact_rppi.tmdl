@@ -1,0 +1,96 @@
+/// CSO Residential Property Price Index, monthly, base 2015 = 100 (HPM09, CC BY 4.0).
+table fact_rppi
+	lineageTag: 8b1be3ee-af45-4b59-b7d1-1c44d71bee75
+
+	/// Average of the 12 monthly CSO index values (2015=100) of one selected series in one year. Blank for incomplete years or if several series are selected.
+	measure 'RPPI Annual Index' =
+			IF (
+			    HASONEVALUE ( dim_rppi_series[series_code] )
+			        && HASONEVALUE ( dim_date[year] )
+			        && COUNTROWS ( fact_rppi ) = 12,
+			    AVERAGE ( fact_rppi[index_value] )
+			)
+		formatString: 0.0
+		displayFolder: RPPI
+		lineageTag: 90580744-c11c-4e31-aada-d4c330556c5b
+
+	/// RPPI Annual Index of the series matching the selected geography: Dublin, National excluding Dublin (all 25 other counties) or National. Blank for any other selection: the CSO publishes no county series.
+	measure 'RPPI (Selected Area)' =
+			VAR Counties = COUNTROWS ( dim_geography )
+			VAR AllCounties = CALCULATE ( COUNTROWS ( dim_geography ), REMOVEFILTERS ( dim_geography ) )
+			VAR DublinCounties = COUNTROWS ( FILTER ( dim_geography, dim_geography[is_dublin] ) )
+			VAR Code =
+			    SWITCH (
+			        TRUE (),
+			        Counties = 1 && DublinCounties = 1, "05",
+			        Counties = AllCounties - 1 && ISBLANK ( DublinCounties ), "03",
+			        Counties = AllCounties, "-"
+			    )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( Code ),
+			        CALCULATE (
+			            [RPPI Annual Index],
+			            REMOVEFILTERS ( dim_rppi_series ),
+			            dim_rppi_series[series_code] = Code
+			        )
+			    )
+		formatString: 0.0
+		displayFolder: RPPI
+		lineageTag: 3035d09d-2439-44a8-a9a5-cbc6db5e3085
+
+	measure 'RPPI Dublin' = CALCULATE ( [RPPI (Selected Area)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Dublin" )
+		formatString: 0.0
+		displayFolder: RPPI
+		lineageTag: 838cd69d-7bdc-49ce-be14-d22a9e9d50ad
+
+	measure 'RPPI Rest of Ireland' = CALCULATE ( [RPPI (Selected Area)], REMOVEFILTERS ( dim_geography ), dim_geography[area] = "Rest of Ireland" )
+		formatString: 0.0
+		displayFolder: RPPI
+		lineageTag: e470372a-7cdb-47d1-9fb6-3a3349d364c2
+
+	measure 'RPPI Gap Dublin minus Rest (pts)' =
+			VAR D = [RPPI Dublin]
+			VAR R = [RPPI Rest of Ireland]
+			RETURN
+			    IF ( NOT ISBLANK ( D ) && NOT ISBLANK ( R ), D - R )
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Gaps
+		lineageTag: 2a5ce087-6e77-4d23-b01f-97dc065c1872
+
+	column month_start
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm
+		lineageTag: 3b414ca7-dc32-4d34-9718-3dd74794f3e9
+		summarizeBy: none
+		sourceColumn: month_start
+
+	column series_code
+		dataType: string
+		isHidden
+		lineageTag: 3560faf3-3746-40e2-8aaa-7da6445f158f
+		summarizeBy: none
+		sourceColumn: series_code
+
+	column index_value
+		dataType: double
+		formatString: 0.0
+		lineageTag: f34935d9-5a42-4c12-8bf2-3f4dc7a987e5
+		summarizeBy: none
+		sourceColumn: index_value
+
+	partition fact_rppi = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\ref\rppi_hpm09.csv"), [Delimiter = ",", Columns = 5, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    IndexOnly = Table.SelectRows(Promoted, each [statistic] = "Residential Property Price Index" and [value] <> ""),
+				    MonthStart = Table.AddColumn(IndexOnly, "month_start", each #date(Number.FromText(Text.Start([month], 4), "en-IE"), Number.FromText(Text.End([month], 2), "en-IE"), 1), type date),
+				    Value = Table.AddColumn(MonthStart, "index_value", each Number.FromText([value], "en-IE"), type number),
+				    Selected = Table.SelectColumns(Value, {"month_start", "series_code", "index_value"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"series_code", type text}})
+				in
+				    Typed
+

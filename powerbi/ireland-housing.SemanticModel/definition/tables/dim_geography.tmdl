@@ -1,0 +1,35 @@
+/// The 26 counties of the register.
+table dim_geography
+	lineageTag: 478ea28a-4cf9-4266-bb00-37c0142efa39
+
+	column county
+		dataType: string
+		lineageTag: 9a484b39-dfd6-4d24-abe6-1d6c01f67335
+		summarizeBy: none
+		sourceColumn: county
+
+	column is_dublin
+		dataType: boolean
+		lineageTag: cf932844-e137-431d-8fde-cc48adfa588c
+		summarizeBy: none
+		sourceColumn: is_dublin
+
+	/// Dublin or Rest of Ireland.
+	column area
+		dataType: string
+		lineageTag: dde7a8b3-ea69-45ac-90e5-cd23ce0b29ff
+		summarizeBy: none
+		sourceColumn: area
+
+	partition dim_geography = m
+		mode: import
+		source =
+				let
+				    Counties = {"Carlow", "Cavan", "Clare", "Cork", "Donegal", "Dublin", "Galway", "Kerry", "Kildare", "Kilkenny", "Laois", "Leitrim", "Limerick", "Longford", "Louth", "Mayo", "Meath", "Monaghan", "Offaly", "Roscommon", "Sligo", "Tipperary", "Waterford", "Westmeath", "Wexford", "Wicklow"},
+				    T = Table.FromList(Counties, Splitter.SplitByNothing(), {"county"}),
+				    Typed = Table.TransformColumnTypes(T, {{"county", type text}}),
+				    IsDublin = Table.AddColumn(Typed, "is_dublin", each [county] = "Dublin", type logical),
+				    Area = Table.AddColumn(IsDublin, "area", each if [county] = "Dublin" then "Dublin" else "Rest of Ireland", type text)
+				in
+				    Area
+
