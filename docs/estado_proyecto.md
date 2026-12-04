@@ -429,12 +429,12 @@ Las medidas y la tabla añadidas tras la revisión son posteriores a este clon.
 | `contrast.md` generado desde la copia | Mismas cifras | Mismas |
 | Pruebas | Todas pasan | pipeline 91/91, verify 103/103, release 20/20 |
 | **Modelo en Desktop leyendo la copia** (`verify.py compare`) | 0 diferencias | **Pendiente** |
+| Clon limpio desde GitHub (commit `a2ca9d5`), pasos 1–4 del README con la copia derivada y sin el fichero original | `git status` vacío y `expected_metrics.json` idéntico | Vacío e idéntico byte a byte; pruebas 91/91, 103/103 y 20/20. El zip fue una copia local: **la descarga desde la Release no está probada** |
 
 ### Siguiente paso
 1. Pablo: actualizar y guardar el proyecto original en Desktop (formato regional Español (Estados Unidos)); después `verify.py compare`, capturas y commit.
-2. Prueba de reproducción desde un clon limpio con la copia derivada (hasta `verify.py expected`).
-3. Pablo: crear la Release v1.0.0 con `docs/release_notes_v1.0.0.md`.
-4. Pendiente además: revisión manual de una muestra de casi duplicados (§6).
+2. Pablo: crear la Release v1.0.0 con `docs/release_notes_v1.0.0.md`.
+3. Pendiente además: revisión manual de una muestra de casi duplicados (§6).
 
 ## 12. Informe: diseño y motivos
 
