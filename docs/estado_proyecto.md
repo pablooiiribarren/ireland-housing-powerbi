@@ -1,10 +1,10 @@
 # Estado del proyecto — Power BI · Vivienda en Irlanda
 
-Última actualización: 2026-12-04 (fase 3: README escritos y revisión independiente corregida; pendientes la comprobación en Desktop, la prueba del clon y las notas de la Release).
+Última actualización: 2026-12-04 (fase 3: README escritos y revisión independiente corregida; prueba del clon limpio superada; pendientes la comprobación en Desktop de las medidas nuevas y las notas de la Release).
 
 ## 0. Estado actual
 
-**Fase 3 en curso.** Hecho: correcciones del informe, `README.md` y `README.es.md`, revisión independiente (§11). Pendiente: actualizar y guardar en Desktop el proyecto original (medidas de sensibilidad nuevas), `verify.py compare` y capturas; terminar la prueba del clon limpio; notas de la Release. **Fase 2 (informe) y fase 1 (modelo): cerradas** (§5, §10, §12).
+**Fase 3 en curso.** Hecho: correcciones del informe, `README.md` y `README.es.md`, revisión independiente (§11). Pendiente: actualizar y guardar en Desktop el proyecto original (medidas de sensibilidad nuevas), `verify.py compare` y capturas; notas de la Release. **Fase 2 (informe) y fase 1 (modelo): cerradas** (§5, §10, §12).
 
 ### Aviso «cambios pendientes en sus consultas»: causa probable y solución
 
@@ -391,11 +391,22 @@ La hizo un subagente de Claude sin el contexto del trabajo; no es una revisión 
 
 La lista de casi duplicados sin regla (§6) y la falta de revisión manual de una muestra siguen como limitaciones.
 
+### Prueba de reproducción desde un clon limpio (2026-12-04)
+Clon en una carpeta temporal en el commit `e304be8`, siguiendo solo el README. El zip del PPR fue una copia local del que se adjuntará a la Release, porque la Release aún no existe: **la descarga desde la Release no está probada**.
+
+| Paso | Esperado | Obtenido |
+|---|---|---|
+| 1–3 (clonar, `.venv`, datos) | `git status` vacío | Vacío (pip necesitó `--use-feature=truststore`, ya previsto en el README) |
+| 4 (`verify.py expected`) | `expected_metrics.json` idéntico al versionado | Idéntico byte a byte; pruebas 90/90 y 85/85 |
+| 5 (Desktop, a cargo de Pablo) | Todas las tablas cargadas | A la primera, fechas, condados y tipo de vivienda quedaron vacías (visuales en blanco); tras Actualizar, completas. No consta si se había pulsado Actualizar la primera vez. README aclarado en los dos idiomas |
+| 6 (`verify.py compare`) | 0 diferencias | 2.205 valores, 0 diferencias, 17 de 17 errores introducidos detectados |
+
+Las medidas y la tabla añadidas tras la revisión son posteriores a este clon.
+
 ### Siguiente paso
 1. Pablo: actualizar y guardar el proyecto original en Desktop (formato regional Español (Estados Unidos)); después `verify.py compare`, capturas y commit.
-2. Pablo: terminar la prueba del clon limpio en Desktop; después `verify.py compare` en el clon.
-3. Notas de la Release v1.0.0 (la Release la crea Pablo).
-4. Pendiente además: revisión manual de una muestra de casi duplicados (§6).
+2. Notas de la Release v1.0.0 (la Release la crea Pablo).
+3. Pendiente además: revisión manual de una muestra de casi duplicados (§6).
 
 ## 12. Informe: diseño y motivos
 
